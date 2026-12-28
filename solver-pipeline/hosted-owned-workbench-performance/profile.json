@@ -2231,8 +2231,8 @@
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",
-      "sha256": "0f7a42e5f033d785164b8d0eb861f9db41c3eb57b609fe5e71e26a6716f041a6",
-      "bytes": 23406
+      "sha256": "e080b131d27ad3a062ff7b010fc53b518c97f8261022f042282d4a86c9bda85d",
+      "bytes": 24211
     },
     {
       "path": "scripts/verify-owned-workbench-performance.mjs",

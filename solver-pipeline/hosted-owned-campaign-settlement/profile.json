@@ -10,8 +10,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES",
-      "gitBlob": "3c28b1b9dee6cddd41692b7c8d632f74122a36c8",
-      "sha256": "4e3ce42604c7cfd0a9bcf94d77a3fb4c892381d06a59aee6f2e0980d983e3595"
+      "gitBlob": "4a607f7df8a4806c3598bd254504cc664a0fa3b4",
+      "sha256": "5098ae93d8a4a8bdb4d7b9bb5e7e9b22aa7bb16b9ddf3e8918b2f60ea3a97bfa"
     },
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -50,8 +50,8 @@
     },
     {
       "path": "apps/headless/src/cafes-field-records.mjs",
-      "gitBlob": "3f684c70b46544537092effa3dd7510d2b9618a5",
-      "sha256": "eddd97e9f03aa251692a26f412e57f06054ea308e51fddcf426f86584abd1adb"
+      "gitBlob": "103fe0b9072c893ad66484c8abf04c5a49b22411",
+      "sha256": "1bd6daca430da65c1d3646f8121ecf6ab598488669379f6d3d07e3f1103514cf"
     },
     {
       "path": "apps/headless/src/candidate-terminal-project.ts",
@@ -75,8 +75,8 @@
     },
     {
       "path": "apps/headless/src/generated-discovery-project-core.ts",
-      "gitBlob": "c750870744c414ec48eb544e4809eac3d86d1c6d",
-      "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3"
+      "gitBlob": "bbb21101da701f0029fedf4bd9a241dd455852c9",
+      "sha256": "5985c93271759446882320b02696cfa31c510b82dbc7e0156e4ffa7dc2a80873"
     },
     {
       "path": "apps/headless/src/mgo-eia-reference-save.ts",
@@ -115,18 +115,18 @@
     },
     {
       "path": "apps/headless/src/project-import-compat.ts",
-      "gitBlob": "c5a430accd2fabc34f059880caf670f25495d0ec",
-      "sha256": "a4b0202a8552d1871ec3f09c35af45df7eeae6345a0098d277b6df074b4b0a2f"
+      "gitBlob": "63a637fed405a38cbb5965234687aee68fcabad9",
+      "sha256": "1a027bf180af50b6e150ad515fa6c2f6495c975769256b8910ed907b0c4a8e69"
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "gitBlob": "f5a56f38c771d9933c595737cb69f0b5d97c4ab5",
-      "sha256": "ab0cf3148d975ba76545ee134704cc74d1e5906337100b82ca45581fa1cff33f"
+      "gitBlob": "cae8a0f59a17c03fe463bbe9263376c1b6e9ce82",
+      "sha256": "3634ac3cdcdf82a5a1c0660a6bd527828d6a92839ba03a13a370c45421b991e9"
     },
     {
       "path": "apps/headless/src/project-session.ts",
-      "gitBlob": "145c7d4da8124ec1fbd35dab7c4110120cd247a2",
-      "sha256": "721b02814d6528cbae31e12cb02124be1a232cd150e1584a79de8747f428f776"
+      "gitBlob": "3de4d631e7a9783c39a0b057140c7d1cbf1058b2",
+      "sha256": "d5ceeeb2438cf906068f2740b261c748979d0cf0b73f85615e46421198a09e15"
     },
     {
       "path": "apps/headless/src/r1-process.ts",
@@ -135,8 +135,8 @@
     },
     {
       "path": "apps/headless/src/research-import-staging.ts",
-      "gitBlob": "1c6443c4af29ea26e1b5a887020e0d5653ed2eb1",
-      "sha256": "fc82e7428477a9dc0b2a8d99d2cec8bd6babfc3e4a596e5c8e88efb1d042155b"
+      "gitBlob": "0292b050819bbd9bf06a10c0d2d1a2f4a1a89469",
+      "sha256": "acd6e9aff0e15f22d4c17587da9b92aaf0af0000f67cb89986b1815938461426"
     },
     {
       "path": "apps/headless/src/retained-chain-evidence.ts",
@@ -175,8 +175,8 @@
     },
     {
       "path": "apps/web/cafes-field/view.mjs",
-      "gitBlob": "b1d8b8b59e60619b2dd954544ea889d05144a26e",
-      "sha256": "d854a25e5b41c788dad2f46366e5f85ca7713316711902c974f90beecd5ba7c2"
+      "gitBlob": "31f06a1f14b09f569909d9966736e3ff154932e4",
+      "sha256": "77b41a2fd0a340046c191a1f99963d5380b70abd879b44bfe37f5a569a22e386"
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
@@ -185,8 +185,8 @@
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",
-      "gitBlob": "49acf530557d95dde5378fbfe1647940732b1e93",
-      "sha256": "1c495df016fd811c224a4c6f69973dacbde1037d42a1c19999f7ce766ff2ff19"
+      "gitBlob": "1bb86d7bc3032a1c1e044145804822cb97febd4d",
+      "sha256": "7bb8d8000ec209dad583bf942a5b0e2d81a8096e675adb6249cf26e120d302cd"
     },
     {
       "path": "apps/web/chain-a/entry.mjs",
@@ -240,8 +240,8 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "gitBlob": "d2ea26f47b1702b22d1f3b5c82d53ef5730e3cf6",
-      "sha256": "a3a230505f6dd8f86a6a56858e4160c693846edf8602932799d5b063f758f970"
+      "gitBlob": "c07f2808582b43f5553272c0cf47a6c48a27d097",
+      "sha256": "c159a35e1ea64d27a1047c45239461d5c7426495a53799e14abcfc80ee11b347"
     },
     {
       "path": "apps/web/chain-ceramic/entry.mjs",
@@ -320,13 +320,13 @@
     },
     {
       "path": "apps/web/generated-discovery/campaign-view.mjs",
-      "gitBlob": "1b79c231048abb0a278c3f7c13b3e77d84900433",
-      "sha256": "c07234e5fdccbf89e3ebae02c6d4ab330076435de40b499ee8ce881fa9bfba6d"
+      "gitBlob": "167ce30d9f676a7a6de174c38261fcf95e7a15b9",
+      "sha256": "0ee63d2d2448d273726f247e719760f1b6670ea86e5404ed323e729a59ca8820"
     },
     {
       "path": "apps/web/generated-discovery/view.mjs",
-      "gitBlob": "fb90d97b3ed1e15ae783c28a5c08a92a75a77e62",
-      "sha256": "aa1981de2e6ff0df0061c6143a18bdd6cd86029453834984f2e95d3e30086086"
+      "gitBlob": "dfdc989dc031be73234ce5c5c717fa875e67afb7",
+      "sha256": "2d153c3c7eb3887b8465a8220ecc40302e73413c4b2a011b96bf2406f8071b4f"
     },
     {
       "path": "apps/web/native-command-console/exact.mjs",
@@ -365,23 +365,23 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "gitBlob": "a7ed19af56098aadc9c136f48d9f384327fbb55e",
-      "sha256": "a31d2880b35af613c2cc492fa48bd8f43745a9b3e55510d2178b2bfa83453858"
+      "gitBlob": "5911f2179d8654756a43d53002492f950bd39d67",
+      "sha256": "faf86719830fb2982d8e1fda17627a6371338f46157cd89b089a7222c468e1f8"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-project.ts",
-      "gitBlob": "aac5b956eaf07d6c8b69a63b4d51b4df5707675a",
-      "sha256": "86138d31a0397d82c2d992a28003e4da8b39584534887fc286454dd1483afd8f"
+      "gitBlob": "ff2edea071625a8d71b1e8e19af57cd89e19de33",
+      "sha256": "0c00edd2d50cc26ad803b931d2611e5a6493d16a6a9177dc9b8c8e818436126b"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
-      "gitBlob": "112a0cb0f28d7325c0f2070ef42a46def1164d09",
-      "sha256": "776e8f0799a44e9ea0a10a3ff9b195c338b50099ad290dbf8cced72a69758457"
+      "gitBlob": "ba99ca38894b9e2ced0045fee8938d6671146fc7",
+      "sha256": "7185e2dfe6c354333c6cc637fb3eef32dd686d131803133a0bbdc635125626a2"
     },
     {
       "path": "apps/web/owned-workbench/gpujs-workbench-view.mjs",
-      "gitBlob": "7ec9b5cceaaf01caa167be6fe5787955933658d9",
-      "sha256": "8dfe4f0cfd48d0400d3baf1a340dafa27c894c033196a651a22ad0102d1e0391"
+      "gitBlob": "fb97f01a237218f7961d04191792a0c66c1dd7d0",
+      "sha256": "e6816940f31629349948b7bb623596de1e2952e96c11634e8287166103d5696b"
     },
     {
       "path": "apps/web/owned-workbench/heat-spreader-example.mjs",
@@ -395,9 +395,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "f10c49d5f2602d04d6869c6be08ba17899d23160",
-      "sha256": "322d1fc95db145764b54d6b501b38f28960eb6cc5f5fd87627391eedd9af6550",
-      "bytes": 41357
+      "gitBlob": "b1c4a90ec71cb3bc17e8a8f4f4bf1bd295b3d77a",
+      "sha256": "75568fbd44d530d781731cff6d2b1a2249afb828bdf3b0e1bba00cf19b8d921f",
+      "bytes": 73569
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -461,8 +461,8 @@
     },
     {
       "path": "apps/web/owned-workbench/project-restore-view.mjs",
-      "gitBlob": "19f786f3f834c05b65a5d51881128c9a374ae847",
-      "sha256": "eb6d688789015a46f6b9b6ccb72d828c75694a5504f8d0d7901393af5dd009ed"
+      "gitBlob": "16fd51fbbb9f82461d77514d54cf53e24097888c",
+      "sha256": "0184b9184771fae6857bfd07a89d7e96fb6f84dd1a9c7d36280bc5594904219d"
     },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
@@ -476,14 +476,14 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-mmff94-view.mjs",
-      "gitBlob": "a2b95532bcfd7292ca21bbace4d55f9aba650562",
-      "sha256": "842df191e8ce81621b8f04782042c7a80b56dacf4232078faf5f64a9cbf32e8c"
+      "gitBlob": "4d6873931541925d1b7b5dde67b4eae38ffb7ecc",
+      "sha256": "1b22f723dfb9b4ed556e93c5f18f85004b3514391a257ecedb5d414232dc7ed3"
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "gitBlob": "7cfd33921e1a4e8791730951c191903be1373c06",
-      "sha256": "4b831c7b5794ae4068a49893d539cd75e6ba2169e0aa2a41278ffdab37536c69",
-      "bytes": 68599
+      "gitBlob": "78dcae6ab00cf810feb6c008c43595539cdf0c78",
+      "sha256": "ce70e65f5b92735845ad84bdd406d89debcc58c4944aeb7b9ae79cc414ac08a3",
+      "bytes": 148380
     },
     {
       "path": "apps/web/owned-workbench/sapphire-absorption-example.mjs",
@@ -547,13 +547,13 @@
     },
     {
       "path": "apps/web/owned-workbench/thermal-substrate-screen-view.mjs",
-      "gitBlob": "1b8c6f051b811f0e00765d4eb78f7b63feed5b25",
-      "sha256": "8b0aaa088f51537ec2afaad376a4ee9bf2acf1fbc94b22874886f0e0915b6635"
+      "gitBlob": "da16ede61a74332748ec7f374eeb0fde25af8687",
+      "sha256": "09d83e693049da475713c3e9e139e0fb07d6db35ff29c42f5e63a5ae0e4e7cfe"
     },
     {
       "path": "apps/web/owned-workbench/workbench.css",
-      "gitBlob": "c9ad2616b50e6d1adc6bd13038e8803509455cbb",
-      "sha256": "5272137c7a01ec5d650d98e8e6c86cde2deaae099654c0520ca25bba3aa9bd4d"
+      "gitBlob": "8b3b1e4647ea36eab983fa66c57e59da6be1b642",
+      "sha256": "3b9b90844c57be5ad45c81fad44dbcd17439fa3383c4829401748722edd9e144"
     },
     {
       "path": "apps/web/project-feedback.mjs",
@@ -582,8 +582,8 @@
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
-      "gitBlob": "000b198e9dd3e333166dfa5c4fa95627e5e90ae1",
-      "sha256": "1b21715205a98094fce830a43f182f17a1272d7b12cab069c37af3fd9b5a464e"
+      "gitBlob": "13172ac9ced68a1dcd95c1f373f5c46b07fd5d56",
+      "sha256": "abeedcb1d9e04cfd753e0869fc2b09eddad9a655bb835044c12629446c228e8e"
     },
     {
       "path": "dataviewer/clients/provider-pacing.mjs",
@@ -607,8 +607,8 @@
     },
     {
       "path": "dataviewer/crystal/lattice.mjs",
-      "gitBlob": "c6e02f419c2f6586d9c4b29591ab759acebc3788",
-      "sha256": "bf6813dceb2d5f444847aca91e09b4a9a092cef122dc8d8ac9603ce252c662c4"
+      "gitBlob": "86dc2ef0314ee97f2389a4a3de7464c510e1dce6",
+      "sha256": "8689766ad9d9f6a3604d5ab9e7246a798e9dd5582171b57d3efccdeaeb52dd86"
     },
     {
       "path": "dataviewer/crystal/record-geometry.mjs",
@@ -652,8 +652,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
-      "gitBlob": "b2ac12b421bb11b2227cd9454880be8d440e9498",
-      "sha256": "3e0b932e612f088c26336819d002ef29b55eec285699955c7b9c0b1dd3d09619"
+      "gitBlob": "b6f0ae5f3f4907d4d4dcbbc36cddf1b08a6840d7",
+      "sha256": "addc687310ed21ab42067ea413e48a0b8dabc61a311c3a6c1de3cc62785146c1"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
@@ -692,8 +692,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-pool.mjs",
-      "gitBlob": "276a345f1dc1f536596e484ef275d2978ec954d5",
-      "sha256": "e9c10803f58d19af04f55ead75560cd3a3f9b2e96eeadb44f679bfde588d28a7"
+      "gitBlob": "c16f7b0b18afa388a03f5ed1ee7aae40d7ed3c8a",
+      "sha256": "728b087c677e781f55fca3e8ae27ee16fb29ace157606ea7129029a68727bc7f"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-validation.mjs",
@@ -727,8 +727,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-adapter.mjs",
-      "gitBlob": "b230aa5324193ff0d0f59c12ecc80577ae2e3b24",
-      "sha256": "c0ef664f5018ca5cb7e044b1eb44425d0c494cf00c716201df5f5854db98308e"
+      "gitBlob": "bd970c5b42f65fde4d8ec2f42532af5e0c64047b",
+      "sha256": "982bce0eb36a4fd51a5d478fc50624c56b5399dc7fd5901fa59d45440a5d1a65"
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs",
@@ -967,13 +967,13 @@
     },
     {
       "path": "packages/chains/src/chain-a-graph-controller.ts",
-      "gitBlob": "844a3aa96f357b6d0afcbcf8ea918e8aa100283a",
-      "sha256": "24a011fcaf28592271ad55487e609c0b3b8c3c18cd7605a35b72c59051e802ef"
+      "gitBlob": "c1be96e8c1eff5f75db3caa0451eea55550666df",
+      "sha256": "77a72393ad5ff90f86353aaf6f1beeb424d012e3fc84b491bab61ec0f8a2603f"
     },
     {
       "path": "packages/chains/src/chain-a-graph.ts",
-      "gitBlob": "60d5d35708d83c1e08b24543ad99154d3be2ab2d",
-      "sha256": "122da8b8d81c46eef69af133f1969d2cc87cfc64c9f06ee825b4d235ac038b4b"
+      "gitBlob": "5a820e551ac464918c51dfd64befa5f33038d8e7",
+      "sha256": "d8acc148e3a55c215459bed47d5f95883262d267f6e37b13ea4ae1c63c210ea8"
     },
     {
       "path": "packages/chains/src/chain-a-result-cache.ts",
@@ -1002,13 +1002,13 @@
     },
     {
       "path": "packages/chains/src/chain-b-study.ts",
-      "gitBlob": "ef36fe839ddf1740e5a9b6680da433a26bbad55a",
-      "sha256": "e788b379225e4d284c62ab661441c486fd9a9573bb2ee578b32c70ff6484954b"
+      "gitBlob": "6a2622e9b6f0f5221cb9c3a1616b63d9d5e68b9d",
+      "sha256": "885879e7018e2e31b9afe95cc70ba475dc6b4f9ad56efa741024820345cd7133"
     },
     {
       "path": "packages/chains/src/chain-campaign-controller.ts",
-      "gitBlob": "e023e3e8c84542f0c3904e778ebaf0a97bcb65c7",
-      "sha256": "c049859bce758a4fafd1370c9f060d397688eaa947c642a592c032be620a4872"
+      "gitBlob": "db3b4c6dbea23addf9065d21f7619ce6b8e14708",
+      "sha256": "8d7ce57f3c20b1bea1a03e18a4d6a1ed30ef0618d4c3793b031c3435da1ab494"
     },
     {
       "path": "packages/chains/src/chain-campaign-coverage.ts",
@@ -1022,8 +1022,8 @@
     },
     {
       "path": "packages/chains/src/chain-campaign.ts",
-      "gitBlob": "56a5e0dfee2edbad5c64f1228858faa5fefed453",
-      "sha256": "658a29ade9fd10d82551bab4f0647638f543bc3915104a0da507d9d78db3a509"
+      "gitBlob": "6320f1df660ad4a37df600814f741572a28fccbe",
+      "sha256": "1a69cdcdb4cfaaa61751e0b75860e4a13ae920c22ba99c56123540819a3780c0"
     },
     {
       "path": "packages/chains/src/chain-ceramic-controller.ts",
@@ -1067,8 +1067,8 @@
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
-      "gitBlob": "57db9e7bba6b36bbed11e75c3d91059c2ee063ab",
-      "sha256": "25419ee5128efdbee9c82c20935ddcc9ebea2eb965f5c897f67318f70174028f"
+      "gitBlob": "7729e74fd95de38c1044d8fe7bf5bec2031518f1",
+      "sha256": "d2d81f9b21767957a75e344bd3b45474826c9f928c4fa57fa77cf121910e8eb1"
     },
     {
       "path": "packages/chains/src/chain-f-comparison.ts",
@@ -1142,8 +1142,8 @@
     },
     {
       "path": "packages/chains/src/declared-thermal-substrate-service.ts",
-      "gitBlob": "bd0f6d93cad3c27d0dce3a2c88b98c0021a10e61",
-      "sha256": "a56099862b490d3dca71db9da8d286d9969702bf0749ffed0f1a6cba747b16c4"
+      "gitBlob": "c8f4c46430f39bd4c0a5a8941c38ed3b6dea881f",
+      "sha256": "044bc8b6c843babd4cccd2d7836b264f491a5999353cc37279bac70255fcde63"
     },
     {
       "path": "packages/chains/src/generated-discovery-campaign.ts",
@@ -1157,8 +1157,8 @@
     },
     {
       "path": "packages/chains/src/gpujs-matmul-study.ts",
-      "gitBlob": "066893c18303207522b821fc5fca3f78c8774517",
-      "sha256": "c5c37480263fad777136e458d62f4e6b7e1601e5439baec1c5e6cfb7190b04cb"
+      "gitBlob": "12c2a66e1dc6f7a0c4e62de096764ec6986448a8",
+      "sha256": "89bbb86aa9fc39fa0ff80dd97f77f51b73a411b3c60c39835e9201b1530c574c"
     },
     {
       "path": "packages/chains/src/lithium-niobate-screen.ts",
@@ -1462,8 +1462,8 @@
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
-      "gitBlob": "ff587a2b9e92c2323adef35446d1838fd8fd1f13",
-      "sha256": "2b899652f9b5287ac3a54df76418be68925e8d5c5d07696652628f304076ebd2"
+      "gitBlob": "0bc5ef26cf019cd621eb1c3e549f6b03304beec9",
+      "sha256": "2f68d755eb8f1380b62128cfef2e2fb6b987781446f14964ceb501d66f26f4e1"
     },
     {
       "path": "packages/data/src/cafes-catalogue-selection.mjs",
@@ -1472,8 +1472,8 @@
     },
     {
       "path": "packages/data/src/cafes-derived-field.mjs",
-      "gitBlob": "0c80aaad4141a45a089d3b3fa5191bbdcdb0690b",
-      "sha256": "2d9d4eb03b9b27ea63b0c6110461e265add7f54eabe678550b8c5e46e102412a"
+      "gitBlob": "6f68007fcf386f62cafb8c30f7c87d0b5f99eca1",
+      "sha256": "2b0ff7280dda7079b5d1aaff60e233747e63f4ded9b83a83bc5278853b1a2178"
     },
     {
       "path": "packages/data/src/catalogue.ts",
@@ -1482,8 +1482,8 @@
     },
     {
       "path": "packages/data/src/cod-crystal-lookup.mjs",
-      "gitBlob": "e26c0f01a56d5d41688bd1a13f4d79a4b7997cb3",
-      "sha256": "a9f7d960ec1c57fe35a5795d17ca5db563c2920bb007d66b1ce4caa3b32b7071"
+      "gitBlob": "9a6c4d26161954aa1391e2416c086fd35349659b",
+      "sha256": "2556f6dd3171a0ca6acad0047e544efca729a61c8e585eeb9d47e2c726e2283a"
     },
     {
       "path": "packages/data/src/documentary-evidence/nist-jv1002-transport-observation-v1.json",
@@ -1492,8 +1492,8 @@
     },
     {
       "path": "packages/data/src/external-periodic-structure.ts",
-      "gitBlob": "f13f34962f58c75dfe3db1b67198db6b31ee65da",
-      "sha256": "4be527ad30f76e9edafc5dffddf6447b000817345d7eb3dbca28b96b436a22f6"
+      "gitBlob": "a4bc90ea1551003fb09c45e5f8770cd60f64efc8",
+      "sha256": "3ee2865630dcb653843fca49834a5458971946d0b15d9cb5be9af31a99dfc5da"
     },
     {
       "path": "packages/data/src/literature-reference.ts",
@@ -1557,8 +1557,8 @@
     },
     {
       "path": "packages/data/src/pubchem-lookup.mjs",
-      "gitBlob": "4e3f35a7d06f0eac4583924b32ffcf718d444d8a",
-      "sha256": "184bc66dc71f870d369ceadb42ef7e05182230dbb114a600a2b041c739e40924"
+      "gitBlob": "8f18896632a5a51e46eb6af1350bc2e5d16855e1",
+      "sha256": "ad2dedf6c58f5d924808549123a5055f27ff8a1ebca5c96c6cd83f57fb488e96"
     },
     {
       "path": "packages/data/src/query.ts",
@@ -1572,18 +1572,18 @@
     },
     {
       "path": "packages/data/src/retained-cell-correspondence.ts",
-      "gitBlob": "0087176a03c49346e9bc9a7086e5e189ca005917",
-      "sha256": "183454b2a03a44044020ba3e4b98c4a6092211552ede23b646ce6e1c95f6122a"
+      "gitBlob": "b2c3ae67b5dfee6cbadf26c269c175858eed39cb",
+      "sha256": "f9d8d69b0eb8c70831cab6c7efa5a74021d35ec734d3df0150b3fbe27ce89ccf"
     },
     {
       "path": "packages/data/src/retained-electronic-candidates.ts",
-      "gitBlob": "09b6528a2d5b0f82e63288803560119604811824",
-      "sha256": "06fdd01e44fd164de911bb1039c1e7f42ee9cb31a10eaf78e4b0e7afa7000ed5"
+      "gitBlob": "8133526718ec45b969662fac6af96734524502a2",
+      "sha256": "b3a570e658ac67d173057b38c7255f46b103751c341b1ba00816df6c99f5237a"
     },
     {
       "path": "packages/data/src/retained-electronic-eligibility.ts",
-      "gitBlob": "a0998aec2a95168825c3e2879f7c4a8cb1f3e343",
-      "sha256": "68283bab75bbc1999b66a0c31346820f1985a1b4d76449d424f345ea3fcc405e"
+      "gitBlob": "812182c5d97114ea46c6db1d253e54ecb8b8d663",
+      "sha256": "06daadc9a9f3bbf16727522153d10c54ff186761e1ce0b80dc9d005811435074"
     },
     {
       "path": "packages/data/src/retained-structure.ts",
@@ -1727,8 +1727,8 @@
     },
     {
       "path": "packages/projects/src/native-indexeddb.ts",
-      "gitBlob": "978113037373d3af11b3fc4b3588db722a149629",
-      "sha256": "e74967f7517ca8814c0b54ec88f44a346e42b96b5bc7a6eb99ca4b28ef82ccf6"
+      "gitBlob": "6ffc818ea6da344be1cf47eb4645573689af7776",
+      "sha256": "034577917d9d5f85426c9bcedac8cde8afad13b05e680a6020bf1b14c2021ea7"
     },
     {
       "path": "packages/projects/src/owned-project-contracts.ts",
@@ -1742,8 +1742,8 @@
     },
     {
       "path": "packages/projects/src/research-package-dependencies.ts",
-      "gitBlob": "6a7e9ecc503fbdee19cc43fa1783a1afc9d7592d",
-      "sha256": "48e0fa5b8cdb0f1c62e3a14be6e154ea1b8031282da9eee7ff2cf602987e7258"
+      "gitBlob": "bc4616853adc05b942d336567b1e2abe4e680e63",
+      "sha256": "6f6aa4260f7653b4db31d672eaad89bc728c5aef1afec5b47450b35a4b3defa2"
     },
     {
       "path": "packages/projects/src/research-package.ts",
@@ -1752,8 +1752,8 @@
     },
     {
       "path": "packages/projects/src/store.ts",
-      "gitBlob": "dceaed9597c42ad61ff68b30d1f34a64cbb1760e",
-      "sha256": "306e94849f0a6dcc0b766d9dddf87495a87ce7d5165c238e1c21351c6d87d7cb"
+      "gitBlob": "1ae5fad76288634f21fd1ce6d74a3a6c8d306c6e",
+      "sha256": "95ba46174490e5ed1ea5c8bed36b7f94c345aadc552baefa37835c875226ad21"
     },
     {
       "path": "packages/ranking/src/ranking.ts",
@@ -1772,13 +1772,13 @@
     },
     {
       "path": "packages/runner/src/browser-histogram-host.mjs",
-      "gitBlob": "ab86a7a53051f17fa879f8c83725ad5d5c4e2c43",
-      "sha256": "13e198df7204027252a15d317eb02f90faa9607e9dab36594b3b2ec7c2167ca2"
+      "gitBlob": "62310a2e5a9d87be848b59050188f8e4940e96ea",
+      "sha256": "1d7c068ef67b3938dd69d7da1564a916776adaa624a91f73327bac089e6eaf8a"
     },
     {
       "path": "packages/runner/src/scheduler.ts",
-      "gitBlob": "a19001c39f3af9551a4bf9ba1a0c4ceff19a5e72",
-      "sha256": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc"
+      "gitBlob": "b523bf25d69d26e6561078832b2420c24c10bcf3",
+      "sha256": "ef234a8fb77fa9c3cd4ad8511c4a4ea29adb3017b2213baa04fc0c41e44ca6f0"
     },
     {
       "path": "packages/sdk/src/gpujs-matmul-agent.mjs",
@@ -1892,8 +1892,8 @@
     },
     {
       "path": "scripts/build-owned-workbench.mjs",
-      "gitBlob": "20ed31cd967fdf94bd9ef9921e79cdd7aa9d201d",
-      "sha256": "2c8e063dfbe2357fc0244f8969dd90d28f1aaf0db52a604c713e6a8dc1018741"
+      "gitBlob": "26e6cfbd8467388f01db32ec84392ab3de7d8baa",
+      "sha256": "817170d3f3e85f3ee9ca58b1aa0bbf34e4152a5bf711cba17409b9c50515827e"
     },
     {
       "path": "scripts/local-static-host.mjs",

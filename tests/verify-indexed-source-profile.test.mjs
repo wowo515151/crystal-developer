@@ -47,7 +47,8 @@ test('binds the exact indexed-profile verifier pipeline and rejects altered argu
   const fixture = 'apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs';
   const runnerSHA256 = 'a'.repeat(64), profileSHA256 = 'b'.repeat(64);
   const command = `"$node" scripts/verify-indexed-source-profile.mjs --profile ${selected} --sha-pinned --workbench --runner ${runner} --runner-sha256 ${runnerSHA256} --fixture ${fixture} | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'`;
-  const workflow = `profile='${selected}'\n[[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '${profileSHA256}' ]]\n${command}\n`;
+  const actualRunner = `"$node" --experimental-strip-types ${runner}`;
+  const workflow = `profile='${selected}'\n[[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '${profileSHA256}' ]]\n${command}\n${actualRunner}\n`;
   const options = { shaPinned: true, workbench: true, runner, runnerSHA256, fixture };
   assert.deepEqual(verifyHostedWorkflowBinding(Buffer.from(workflow), selected, profileSHA256, options,
     { files: 446, assets: 23 }), options);
@@ -58,6 +59,13 @@ test('binds the exact indexed-profile verifier pipeline and rejects altered argu
     command.replace(' | jq -c', ' | tee -a "$GITHUB_OUTPUT"'),
     command.replace('--runner ' + runner, '--runner $(cat /tmp/runner)'),
   ]) assert.throws(() => verifyHostedWorkflowBinding(Buffer.from(workflow.replace(command, changed)),
+    selected, profileSHA256, options, { files: 446, assets: 23 }));
+  for (const changedRunner of [
+    '',
+    actualRunner.replace(runner, 'scripts/replaced-runner.mjs'),
+    actualRunner + ' && echo bypass',
+    actualRunner + '\n' + actualRunner,
+  ]) assert.throws(() => verifyHostedWorkflowBinding(Buffer.from(workflow.replace(actualRunner, changedRunner)),
     selected, profileSHA256, options, { files: 446, assets: 23 }));
   assert.throws(() => verifyHostedWorkflowBinding(Buffer.from(workflow + command + '\n'), selected,
     profileSHA256, options, { files: 446, assets: 23 }), /Ambiguous indexed profile verifier invocation/);
