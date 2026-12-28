@@ -151,6 +151,16 @@
     </section>
     <div id="gpujs-workbench-panel"></div>
     <section id="orbital-source-panel"></section>
+    <section id="qe-projwfc" aria-labelledby="qe-projwfc-heading">
+      <h2 id="qe-projwfc-heading">Inspect printed QE scalar projections</h2>
+      <p>Choose locally supplied projwfc text and binding/selection JSON with source and binding SHA-256 pins. This reads printed scalar records only; it does not run Quantum ESPRESSO.</p>
+      <label>projwfc output text <input type="file" data-qe="output"></label>
+      <label>Binding and selection JSON <input type="file" accept=".json,application/json" data-qe="selection"></label>
+      <button type="button" data-qe="inspect">Inspect supplied output</button>
+      <button type="button" data-qe="clear">Clear files and result</button>
+      <p role="status" aria-live="polite" data-qe="status">Choose both local files.</p>
+      <pre data-qe="result"></pre>
+    </section>
     <section id="band-slice" data-independent-chain-view aria-labelledby="band-slice-heading">
       <h2 id="band-slice-heading">Inspect a Materials Project band slice</h2>
       <p>Choose a local JSON slice and its original or saved selection file. This reader processes both locally.

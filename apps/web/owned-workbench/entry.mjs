@@ -495,6 +495,8 @@ function openCatalogue() {
   return cataloguePromise;
 }
 mountBandSlice(byId('band-slice'));
+const qeProjwfcView = mountQeProjwfc(byId('qe-projwfc'));
+window.addEventListener('pagehide', event => { if (!event.persisted) qeProjwfcView.dispose(); });
 mountMolecularCompatibility(byId('molecular-compatibility'));
 const retainedPlaneView = mountRetainedPlaneView(byId('retained-plane-panel'), { current: () => session, openCatalogue,
   prepareRestore: text => projectRestore.prepareInspection(text),

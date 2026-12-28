@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "03f2de19aa359f59fdadcb474c95092d1ae4b3f603ddc224dc2485e80f721596"
+    "sha256": "e754d430e54b96eb4f55a18d8a872d55224f6fc5f064006131d49e71d241e070"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "82b2131cceed59c8319c6b40d0bee1ea77723e72897675c1429b8beff57dc858"
+    "sha256": "75568fbd44d530d781731cff6d2b1a2249afb828bdf3b0e1bba00cf19b8d921f"
   },
   "modules": [
     {
@@ -404,6 +404,10 @@
     {
       "path": "apps/web/owned-workbench/pubchem-mmff94-view.mjs",
       "sha256": "1b22f723dfb9b4ed556e93c5f18f85004b3514391a257ecedb5d414232dc7ed3"
+    },
+    {
+      "path": "apps/web/owned-workbench/qe-projwfc-view.mjs",
+      "sha256": "6229a67213a55e42fdb3090e725ec695259f95e60cfddfb60f966870724e45d0"
     },
     {
       "path": "apps/web/owned-workbench/retained-electronic-invalidation.mjs",
@@ -1330,6 +1334,10 @@
       "sha256": "ad2dedf6c58f5d924808549123a5055f27ff8a1ebca5c96c6cd83f57fb488e96"
     },
     {
+      "path": "packages/data/src/qe-projwfc-printed.mjs",
+      "sha256": "a5e8f13ff7fef819e029b259c40662979b0b852a586030edb97dd2eee217e769"
+    },
+    {
       "path": "packages/data/src/query.ts",
       "sha256": "fe2163e5af2aed4cef7aa8cf8b7591b6a71e5855e4b6c7c046dcebd7bde5d914"
     },
@@ -1620,6 +1628,10 @@
     {
       "path": "packages/sdk/src/pubchem-identity.mjs",
       "sha256": "f8e613f934e5daf4c21dfd6081e523d6e214309f8d2f1581ac0c44091521fbe6"
+    },
+    {
+      "path": "packages/sdk/src/quantum-espresso-projwfc.mjs",
+      "sha256": "a10c5003d5f2c0c0161698c502260c59175193021bb6cb74ec84da7c619c46e0"
     },
     {
       "path": "packages/sdk/src/refined-band-velocity.mjs",

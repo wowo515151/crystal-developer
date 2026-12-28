@@ -1,13 +1,14 @@
-import { inspectQeProjwfcPrinted } from '../../data/src/qe-projwfc-printed.mjs';
+import { inspectQeProjwfcPrinted, pinQeProjwfcSelection } from '../../data/src/qe-projwfc-printed.mjs';
 
 const method='catalogue.quantum-espresso-projwfc-printed';
 export async function inspectQuantumEspressoProjwfc(request, signal) {
   if(signal?.aborted) throw Object.assign(Error('Cancelled'),{code:'CANCELLED'});
   if(!request || typeof request.sourceText!=='string') throw Object.assign(Error('Missing output'),{code:'VALIDATION_FAILED'});
-  const result=await inspectQeProjwfcPrinted(request.sourceText,request.binding,request.selection);
+  const result=await inspectQeProjwfcPrinted(request.sourceText,request.binding,request.selection,signal);
   if(signal?.aborted) throw Object.assign(Error('Cancelled'),{code:'CANCELLED'});
   return result;
 }
+export { pinQeProjwfcSelection };
 export async function dispatchQuantumEspressoProjwfcAgent(text,signal) {
   let requestId='invalid-request';
   try {
