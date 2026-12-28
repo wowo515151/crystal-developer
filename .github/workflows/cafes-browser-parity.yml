@@ -36,16 +36,21 @@ jobs:
           git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
           git sparse-checkout init --no-cone
           git sparse-checkout set --no-cone \
-            '/scripts/verify-cafes-browser.mjs' '/tests/cafes-browser-fixture.mjs' '/apps/web/cafes-field/view.mjs' \
+            '/scripts/verify-cafes-browser.mjs' '/scripts/cafes-pair-parity-contract.mjs' \
+            '/tests/cafes-browser-fixture.mjs' '/apps/web/cafes-field/view.mjs' \
             '/apps/headless/src/native-cafes-catalogue-derived.mjs' \
+            '/packages/sdk/src/cafes-catalogue-derived.mjs' '/packages/sdk/src/cafes-catalogue-derived-agent.mjs' \
             '/packages/data/src/cafes-browser-catalogue.mjs' '/packages/data/src/cafes-derived-field.mjs' \
+            '/packages/data/src/cafes-grid-evidence.mjs' \
             '/packages/data/src/cafes-catalogue-selection.mjs' '/dataviewer/clients/cafes-spatial-catalogue.mjs' \
             '/dataviewer/clients/iochem-spatial.mjs' '/dataviewer/orbitals/library.mjs' \
             '/dataviewer/orbitals/volume.mjs' '/dataviewer/orbitals/stored-gaussian.mjs' '/dataviewer/orbitals/stored-qh9.mjs' \
             '/electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json' \
             '/electronic-pipeline/fixtures/cafes-qm9/catalogue/stage-report.json' \
             '/electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000001__frame-000217.json.gz' \
-            '/electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000002__frame-000226.json.gz'
+            '/electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000002__frame-000226.json.gz' \
+            '/electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000014__frame-000270.json.gz' \
+            '/electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000015__frame-000254.json.gz'
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
       - name: Compare standalone Chrome and native stored field results
