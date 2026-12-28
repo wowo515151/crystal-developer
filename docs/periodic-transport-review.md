@@ -66,9 +66,39 @@ import { freezeTransportTolerances } from '../packages/sdk/src/periodic-transpor
 const freeze = await freezeTransportTolerances({
   freezeId, holdoutReportId, holdoutFileSHA256, binding: selected,
   inputFileSHA256s: reports.map(report => report.fileSHA256),
-  committedUTC: new Date().toISOString(), tolerances
+  committedUTC: new Date().toISOString(), conditions, tolerances
 });
 ```
+
+Supply the same `conditions` on the independent holdout. Set
+`schema` to `transport-conditions@1`. Copy the grid declaration fields
+except `grid`, `structureId`, `referenceId`, `siteMappingId` and
+`calculationMethodId`. The selected binding supplies the tensor component,
+basis, spin representation and relaxation model. Each mesh must match these
+conditions and each adjacent pair must pass metadata comparison. Older freezes
+allow metadata inspection only.
+
+### Check the input files
+
+Supply `numericalReview.sourceTexts` as four original UTF-8 JSON file contents
+in report order, with the holdout last. Read the files as text, preserving
+bytes and key order. The supported interchange format uses compact JSON
+without a BOM or trailing newline. These are the exact top-level layouts:
+
+```js
+{schema:'transport-mesh@1', reportId, binding, declaration, values}
+{schema:'transport-holdout@1', reportId, binding, conditions, values}
+```
+
+Use JSON.stringify on these records when producing the evidence files.
+Preserve nested key order in the request. Keep the digest of each file in
+its report and in the freeze. The reader hashes each supplied file, then
+checks the entire record against the selection, mesh or held-out conditions
+and numerical values. Missing files, changed bytes and edited values leave
+numerical results withheld. A successful `sourceBytesVerified` check covers
+the four interchange files. Source authenticity, rights, separate authorship
+and chronology still require independent evidence. The 2 MiB input limit
+includes the escaped file contents.
 
 The equivalent agent method is `catalogue.periodic-transport-freeze` with
 the same single argument. Keep the returned object intact, including nested

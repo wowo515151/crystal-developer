@@ -119,6 +119,15 @@ function readDeclaration(value: unknown): TransportGridDeclaration {
   label(value.referenceId, 'reference ID');
   label(value.siteMappingId, 'site mapping ID');
   label(value.calculationMethodId, 'calculation method ID');
+  const {structureId,referenceId,siteMappingId,calculationMethodId,grid,...conditions} = value;
+  inspectTransportConditions(conditions);
+  inspectPeriodicWeightedMesh(grid);
+  return value as unknown as TransportGridDeclaration;
+}
+
+export function inspectTransportConditions(value: unknown): void {
+  exact(value, ['spinCount','carrierType','carrierCondition','tensorFrame','volume','temperatureK',
+    'timeConvention','units'], 'transport conditions');
   if (!Number.isSafeInteger(value.spinCount) || (value.spinCount as number) < 1 || (value.spinCount as number) > 8)
     fail('Invalid spin count.');
   if (!['n-type','p-type','intrinsic'].includes(value.carrierType as string)) fail('Unknown carrier type.');
@@ -149,8 +158,6 @@ function readDeclaration(value: unknown): TransportGridDeclaration {
       (conductivity.unit !== 'S/(m*s)' || conductivity.relaxationTime !== 'factored-out')) ||
       !['source-conductivity','conductivity-over-tau'].includes(conductivity.basis as string))
     fail('Conductivity basis and unit must agree explicitly.');
-  const grid = inspectPeriodicWeightedMesh(value.grid);
-  return value as unknown as TransportGridDeclaration;
 }
 
 function pairReasons(coarse: TransportGridDeclaration, dense: TransportGridDeclaration): string[] {

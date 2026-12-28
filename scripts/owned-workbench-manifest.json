@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "982943d18198151fbaf8de25d20d4e496dedcd1f93cd9a2a5254aa66efd28b78"
+    "sha256": "2c582099045da27bff872e4a8d956935632059ef3f770d4e7842fbe847fc74d0"
   },
   "modules": [
     {
@@ -1442,8 +1442,12 @@
       "sha256": "fa53e4f2182d27f3d65f34f627e14040d6204db47322e3f5ad4a6bb3398b39b6"
     },
     {
+      "path": "apps/web/owned-workbench/periodic-transport-report.mjs",
+      "sha256": "cefda3b57cfb29ce102973ba17fe27f76ecc06d7425065de0c1ef84ad5a3a38b"
+    },
+    {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "2e9fbf35f4303d5956803ab370afa2769fdfa43066d5b14428f5ba70b7c6e307"
+      "sha256": "c69307d1c848feaf59d47e82d381dd9b130c6255123235849a51dc947ed3d4f8"
     },
     {
       "path": "apps/web/owned-workbench/retained-selection-controls.mjs",
@@ -1511,7 +1515,7 @@
     },
     {
       "path": "packages/data/src/transport-comparison-metadata.ts",
-      "sha256": "62b5dad6103e0c93b7588f1d3d31d4fb34d104393cfe1a548770f49ff9c24905"
+      "sha256": "8c55909e851ce2f8f223be236db804bd99948319aacf69e4b2e9954c6f298954"
     },
     {
       "path": "apps/web/owned-workbench/retained-electronic-invalidation.mjs",
@@ -1559,7 +1563,7 @@
     },
     {
       "path": "packages/sdk/src/periodic-transport-review.mjs",
-      "sha256": "157eeb68590b5197233ac595349c96bae09bc44635b99ed4023379f558bbe920"
+      "sha256": "413cc588b5a7c36282342cbaae13084de05e9d0271a946a0b12e14826ac0a489"
     },
     {
       "path": "packages/sdk/src/periodic-subspace-review.mjs",
