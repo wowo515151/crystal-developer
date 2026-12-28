@@ -1671,3 +1671,7 @@ makeCostControls();
 
 import { mountNist3452CalibrationView } from './nist-srm3452-calibration-view.mjs';
 mountNist3452CalibrationView(byId('nist-srm3452-calibration-panel'));
+import { mountAbsorberComparison } from './absorber-comparison-view.mjs';
+import { createSyntheticAbsorberComparisonEvidence } from './absorber-comparison-example.mjs';
+export const absorberComparisonView = mountAbsorberComparison(byId('absorber-comparison-panel'));
+void createSyntheticAbsorberComparisonEvidence().then(evidence => absorberComparisonView.updateHostEvidence(evidence));
