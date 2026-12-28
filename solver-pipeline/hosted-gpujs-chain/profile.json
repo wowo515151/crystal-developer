@@ -675,9 +675,9 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "gitBlob": "2c4258bd2bc7ee11e8c675e780607ff8124fd71c",
-      "sha256": "ac0ca2cd54a5f65450f4dbf415efdbb97fe023bc914ba0e5de05eb87e10d99b2",
-      "bytes": 145508
+      "gitBlob": "f7b411baf56aee17b13f20d22f75468672af0bf3",
+      "sha256": "2e9fbf35f4303d5956803ab370afa2769fdfa43066d5b14428f5ba70b7c6e307",
+      "bytes": 146645
     },
     {
       "path": "apps/web/owned-workbench/retained-selection-controls.mjs",
@@ -2769,8 +2769,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "0b0e20139f81d447b8078fc9e4039a27f0210c24",
-      "sha256": "1c06354c34e81631ece505f1407d6cc0703872017a912fd6e968677c7b3d0a22",
+      "gitBlob": "4b40d93328a068d06f081167391e0cb7f8d0f78f",
+      "sha256": "cf995c0ed9d5f25d469027fbf131c4709182f092b0785a4fec49053574e76275",
       "bytes": 73006
     },
     {

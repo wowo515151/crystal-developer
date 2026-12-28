@@ -1443,7 +1443,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "ac0ca2cd54a5f65450f4dbf415efdbb97fe023bc914ba0e5de05eb87e10d99b2"
+      "sha256": "2e9fbf35f4303d5956803ab370afa2769fdfa43066d5b14428f5ba70b7c6e307"
     },
     {
       "path": "apps/web/owned-workbench/retained-selection-controls.mjs",

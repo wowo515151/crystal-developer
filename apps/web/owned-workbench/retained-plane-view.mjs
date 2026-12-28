@@ -1104,7 +1104,10 @@ export function mountRetainedPlaneView(root, host) {
       'Inspected source cell: ' + (currentBasis ? 'yes' : 'no'),
       'Archive index: ' + (candidate ? 'filename candidate only' : 'no filename candidate') + '; archive not opened',
       'Prerequisite inspection: ' + (eligibilityReport && eligibilityReport.report.selection.structureId === selected?.structureId
-        ? eligibilityReport.report.decision + ' · ' + eligibilityReport.report.blockerCount + ' blockers'
+        ? eligibilityReport.report.decision + ' · ' + eligibilityReport.report.blockerCount + ' failed progress rows · ' +
+          (eligibilityReport.report.referenceOnlyPrerequisites
+            ? eligibilityReport.report.referenceOnlyPrerequisites.filter(row => row.state === 'unavailable').length + ' unresolved reference-only verification obligations'
+            : 'reference-only obligations not evaluated (no exact candidate)')
         : 'not inspected for this selection'),
       'Electronic models admitted: 0'
     ];
@@ -1592,7 +1595,11 @@ export function mountRetainedPlaneView(root, host) {
         ? 'Input sites map to retained row numbers (one-based): ' + compared.sites.map(s => s.retainedIndex + 1).join(', ') + '.'
         : 'Cell comparison ' + compared.state + ': ' + compared.reason + '.';
       result(mapped + ' ' + eligibility.progress.map(item => item.prerequisite + ': ' + item.state + ' — ' + item.detail).join(' ')
-        + ' ' + eligibility.blockerCount + ' blockers; 0 electronic models admitted.');
+        + ' ' + eligibility.blockerCount + ' failed progress rows; ' +
+        (eligibility.referenceOnlyPrerequisites
+          ? eligibility.referenceOnlyPrerequisites.filter(row => row.state === 'unavailable').length + ' unresolved reference-only verification obligations'
+          : 'reference-only obligations not evaluated (no exact candidate)') +
+        '; caller claims are unverified and establish no permission or clearance; 0 electronic models admitted.');
     } catch { result('Check the cell object, fields and size.'); }
   };
   function resetCell() {
@@ -1739,7 +1746,12 @@ export function mountRetainedPlaneView(root, host) {
       const specificPrerequisites = (report.referenceOnlyPrerequisites ?? []).map(row => row.detail);
       el('eligibility-checks').textContent = [exclusion, ...prerequisiteRows, ...specificPrerequisites].join(' ');
       el('eligibility-report').textContent = text;
-      el('eligibility-status').textContent = report.decision + ' · ' + report.blockerCount + ' blockers · 0 electronic models admitted. No archive or model was opened.';
+      const unresolvedReferenceOnly = report.referenceOnlyPrerequisites
+        ? report.referenceOnlyPrerequisites.filter(row => row.state === 'unavailable').length + ' unresolved reference-only verification obligations'
+        : 'reference-only obligations not evaluated (no exact candidate)';
+      el('eligibility-status').textContent = report.decision + ' · ' + report.blockerCount + ' failed progress rows · ' +
+        unresolvedReferenceOnly + ' · caller claims do not establish permission or clearance · ' +
+        '0 electronic models admitted. No archive or model was opened.';
       el('export-eligibility').disabled = false;
     } catch (error) {
       if (ctx.valid() && token === eligibilityGeneration && el('structure').value === structureId)

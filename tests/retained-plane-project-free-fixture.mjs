@@ -739,6 +739,19 @@ try {
           exported.report.scope.includes('archives unopened') === false ||
           (candidates.has(id) ? exported.report.candidateFileId !== candidates.get(id) || exported.report.decision !== 'prerequisites-incomplete'
             : exported.report.candidateFileId !== null || exported.report.decision !== 'ineligible')) throw Error('ELIGIBILITY_PARITY');
+      const status = el('eligibility-status').textContent;
+      if (!status.includes(exported.report.blockerCount + ' failed progress rows') || status.includes(' blockers'))
+        throw Error('ELIGIBILITY_PROGRESS_LABEL');
+      const context = el('capability-context').textContent;
+      if (candidates.has(id)
+          ? exported.report.referenceOnlyPrerequisites?.length !== 6 ||
+            !status.includes('6 unresolved reference-only verification obligations') ||
+            !status.includes('do not establish permission or clearance') ||
+            !context.includes('6 unresolved reference-only verification obligations')
+          : exported.report.referenceOnlyPrerequisites !== undefined ||
+            !status.includes('reference-only obligations not evaluated (no exact candidate)') ||
+            !context.includes('reference-only obligations not evaluated (no exact candidate)'))
+        throw Error('ELIGIBILITY_REFERENCE_ONLY_SCOPE');
       const rights = exported.report.rights;
       if (candidates.has(id) ? !rights || rights.sourceArticle !== 12473168 || rights.doi !== '10.6084/m9.figshare.12473168.v1' ||
           rights.dataCiteDeclaration?.identifier !== 'cc-by-4.0' || rights.figshareLicense?.licenseId !== null ||
