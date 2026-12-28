@@ -49,9 +49,10 @@ export function buildOwnedWorkbench(output, root = rootDefault, { cafes = false 
   output = resolve(output);
   const manifest = JSON.parse(readFileSync(resolve(root, manifestPath), 'utf8'));
   check(manifest.version === 1 && Array.isArray(manifest.modules) && Array.isArray(manifest.assets), 'Unsupported manifest');
+  const oclWorker = 'dataviewer/solvers/adapters/openchemlib-worker.mjs';
   const browserWorkers = manifest.browserWorkers ?? [];
   check(Array.isArray(browserWorkers) && browserWorkers.every(item =>
-    ['dataviewer/solvers/adapters/gpujs-matmul-worker.js', 'dataviewer/solvers/adapters/openchemlib-worker.mjs'].includes(item.path)), 'Invalid browser worker');
+    ['dataviewer/solvers/adapters/gpujs-matmul-worker.js', oclWorker].includes(item.path)), 'Invalid browser worker');
   const items = [...manifest.modules, ...browserWorkers, manifest.entry, manifest.html, manifest.style];
   const paths = items.map(item => item.path);
   check(manifest.entry.path === entryPath && manifest.html.path === htmlPath && manifest.style.path === stylePath
@@ -162,7 +163,10 @@ export function buildOwnedWorkbench(output, root = rootDefault, { cafes = false 
     ['resources.json', 1351963, 'd2741130d5a5546aeebebc43eb3dac937881b04755fefe5925e4b228a56bee14'],
     ['openchemlib-LICENSE.txt', null, null]
   ];
-  if (ocl.every(([name]) => existsSync(resolve(root, 'assets/solvers', name)))) {
+  const present = ocl.filter(([name]) => existsSync(resolve(root, 'assets/solvers', name)));
+  if (present.length > 0) {
+    check(present.length === ocl.length && browserWorkers.some(item => item.path === oclWorker),
+      'Incomplete OCL provisioning');
     // The provisioner records the selected archive members after integrity
     // verification. Require that receipt as well as the fixed module pins.
     const receiptPath = 'assets/solvers/packages.json', receiptFile = resolve(root, receiptPath);
@@ -191,6 +195,9 @@ export function buildOwnedWorkbench(output, root = rootDefault, { cafes = false 
         /Redistribution and use in source and binary forms/i.test(bytes.toString('utf8')), 'Invalid OCL license notice');
       check(!files.has(path), 'Duplicate OCL asset'); files.set(path, bytes);
     }
+  } else {
+    // The source pin was checked above. Omit the worker when its library is absent.
+    files.delete(oclWorker);
   }
   // Bind the actual emitted application bytes conservatively. The generated module
   // is represented by its pack declaration, avoiding a self-referential digest.

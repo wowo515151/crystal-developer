@@ -29,6 +29,13 @@ test('fixed static build is deterministic and all browser imports resolve inside
   assert.equal(a.manifestSHA256, b.manifestSHA256);
   const output = JSON.parse(readFileSync(join(first, 'workbench-build.json'), 'utf8'));
   const paths = new Set(output.files.map(file => file.path));
+  const oclPaths=['dataviewer/solvers/adapters/openchemlib-worker.mjs',
+    'assets/solvers/openchemlib.js','assets/solvers/resources.json','assets/solvers/openchemlib-LICENSE.txt'];
+  const provisioned=paths.has('assets/solvers/openchemlib.js');
+  for(const name of oclPaths) assert.equal(paths.has(name),provisioned,name);
+  assert.ok(paths.has('dataviewer/solvers/adapters/gpujs-matmul-worker.js'));
+  const verified=verifyOwnedWorkbenchBuild(first,a.manifestSHA256);
+  for(const name of oclPaths) assert.equal(verified.routes.has('/crystal-developer/'+name),provisioned);
   for (const file of output.files) {
     const bytes = readFileSync(join(first, file.path));
     assert.equal(hash(bytes), file.sha256);
@@ -39,7 +46,7 @@ test('fixed static build is deterministic and all browser imports resolve inside
       const specifier = match[2];
       assert.ok(specifier.startsWith('./') || specifier.startsWith('../'), file.path + ': ' + specifier);
       const target = posix.normalize(posix.join(posix.dirname(file.path), specifier));
-      assert.ok(paths.has(target), file.path + ': missing ' + target);
+      assert.ok(verified.routes.has('/crystal-developer/' + target), file.path + ': missing ' + target);
     }
   }
   for (const asset of manifest.assets) {
@@ -51,11 +58,18 @@ test('fixed static build is deterministic and all browser imports resolve inside
 test('changed source data cannot be built or silently replaced', () => temporary(directory => {
   const copy = join(directory, 'source');
   for (const path of ['scripts/owned-workbench-manifest.json', ...manifest.modules.map(item => item.path),
+    ...manifest.browserWorkers.map(item => item.path),
+    manifest.standalone.html.path, manifest.standalone.style.path, manifest.standaloneChainB.html.path,
+    'electronic-pipeline/fixtures/baseline-728871/library.json',
+    'electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz',
     ...manifest.assets.map(item => item.path), ...manifest.notices.map(item => item.path),
     manifest.entry.path, manifest.html.path, manifest.style.path]) {
     const target = join(copy, path);
     mkdirSync(dirname(target), { recursive: true }); copyFileSync(join(root, path), target);
   }
+  mkdirSync(join(copy, 'assets/solvers'), { recursive: true });
+  writeFileSync(join(copy, 'assets/solvers/resources.json'), '{}');
+  assert.throws(() => buildOwnedWorkbench(join(directory, 'partial'), copy), /Incomplete OCL provisioning/);
   const target = join(copy, manifest.assets[0].path);
   writeFileSync(target, Buffer.concat([readFileSync(target), Buffer.from(' ')]));
   assert.throws(() => buildOwnedWorkbench(join(directory, 'output'), copy), /Source hash mismatch/);
@@ -93,6 +107,15 @@ test('static verifier admits the pinned PDWF module path without widening the sc
   };
   const accepted = verifyOwnedWorkbenchBuild(fixture, writeManifest(rows));
   assert.ok(accepted.routes.has('/crystal-developer/scripts/pdwf-metadata-screen.mjs'));
+  const runtime=['dataviewer/solvers/adapters/openchemlib-worker.mjs','assets/solvers/openchemlib.js',
+    'assets/solvers/resources.json','assets/solvers/openchemlib-LICENSE.txt'].map(name=>add(name,'inert'));
+  for(let mask=1;mask<15;mask++) {
+    const subset=runtime.filter((_,index)=>mask & (1<<index));
+    assert.throws(()=>verifyOwnedWorkbenchBuild(fixture,writeManifest([...rows,...subset])),/Incomplete OCL/);
+  }
+  // Only the inventory is exercised. None of the fixture bodies are imported.
+  const whole=verifyOwnedWorkbenchBuild(fixture,writeManifest([...rows,...runtime]));
+  for(const entry of runtime) assert.ok(whole.routes.has('/crystal-developer/'+entry.path));
   const unlisted = add('scripts/unlisted.mjs', 'export const inspect = false;');
   assert.throws(() => verifyOwnedWorkbenchBuild(fixture, writeManifest([...rows, unlisted])), /Invalid artifact entry/);
 }));

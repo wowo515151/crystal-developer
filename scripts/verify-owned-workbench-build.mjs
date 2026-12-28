@@ -54,6 +54,10 @@ export function verifyOwnedWorkbenchBuild(directory, expectedSHA256) {
       routes.set('/crystal-developer/' + item.path + '?cafes-fixed-native-v1', routes.get('/crystal-developer/' + item.path));
     if (item.path.startsWith('orbital-source-assets/')) routes.set('/' + item.path, { type, body });
   }
+  const ocl = ['dataviewer/solvers/adapters/openchemlib-worker.mjs',
+    'assets/solvers/openchemlib.js', 'assets/solvers/resources.json', 'assets/solvers/openchemlib-LICENSE.txt'];
+  const present = ocl.filter(name => routes.has('/crystal-developer/' + name));
+  check(present.length === 0 || present.length === ocl.length, 'Incomplete OCL runtime');
   const index = routes.get('/crystal-developer/index.html');
   check(index && routes.has('/crystal-developer/apps/web/owned-workbench/entry.mjs'), 'Missing workbench entry');
   check(!routes.has('/crystal-developer/workbench-build.json'), 'Build manifest route collision');
