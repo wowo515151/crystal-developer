@@ -72,7 +72,7 @@ node scripts/serve-band-slice.mjs ./local-band-build <manifest-sha256>
 Replace `<manifest-sha256>` with the printed 64 hexadecimal characters.
 Open the loopback URL printed by the second command. Stop it with Ctrl+C.
 The [reader host](../scripts/serve-band-slice.mjs) serves the same slice
-controls and five inspection modules on an ephemeral loopback port. The
+controls and the inspection modules on an ephemeral loopback port. The
 result stays in the page. You can read the value and its provenance
 without opening a project, enabling a provider or loading a solver.
 Choose files on a machine and browser profile authorized to read them.
@@ -436,6 +436,14 @@ command reads the same five files per group and passes those request objects to
 this API. `sameSelection` compares the local selector fields only; equal local
 selectors do not imply equal exports or mapped original occurrences.
 
+To replay a workbench saved selection, include its `expected.inspectionSHA256`
+with the original expected pins, selection, and five local inputs. Custody
+recomputes the inspection digest against those inputs and rejects a changed
+selector or mismatched digest as stale. The single-file command, SDK pair,
+headless `--pair`, and `--pair-summary` use the same check. Saved selection
+receipts remain selectors and integrity checks; they carry no provider,
+solver, rights, or model-admission authority.
+
 For an offline synthetic example, run this command from the `.source` root:
 
 ```powershell
@@ -531,8 +539,11 @@ controls.
 
 The summary token is accepted only as the first argument with exactly ten
 following paths. If `--pair-summary` appears elsewhere, the command rejects
-the layout before reading any positional input. The focused CLI test checks a
-valid saved selection receipt, both one-slot failure orders, separate failures,
+the layout before reading any positional input. The focused CLI tests derive
+saved-selection receipts from a successful baseline inspection, then check
+single, paired, and summary replay. They also change a saved selector and
+confirm stale rejection while the valid sibling remains available. The tests
+check both one-slot failure orders, separate failures,
 and exact summary output without identifiers or energy values. A synthetic
 square-axis case transposes the projection table, repins the changed export,
 and supplies only diagonal checks; custody rejects it in either pair slot

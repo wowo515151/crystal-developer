@@ -41,6 +41,14 @@ function makeEnergyOnly(paths) {
   writeFileSync(paths[0],JSON.stringify(receipt));writeFileSync(paths[1],sourceText);
 }
 function requireText(path){return readFileSync(path,'utf8');}
+function saveSelection(paths) {
+  const baseline=run(paths);
+  assert.equal(baseline.status,0,baseline.stderr);
+  const expected=JSON.parse(requireText(paths[0]));
+  expected.expected.inspectionSHA256=JSON.parse(baseline.stdout).inspectionSHA256;
+  writeFileSync(paths[0],JSON.stringify(expected));
+  return expected.expected.inspectionSHA256;
+}
 function prepareRepeatedEndpointPair(firstPaths,secondPaths) {
   const source=JSON.parse(requireText(firstPaths[1]));
   source.kpoints.push([...source.kpoints[0]]);
@@ -161,11 +169,12 @@ test('paired custody keeps a successful sibling when the other set is stale or o
   pair=JSON.parse(result.stdout);assert.equal(pair.phases[0].status,'inspected');assert.deepEqual(pair.phases[1],{status:'unavailable',code:'RESOURCE_LIMIT'});
 });
 
-test('paired summary accepts valid saved selections and exposes only slot statuses, not private control values',t=>{
+test('paired summary accepts baseline-derived saved selections and exposes only slot statuses, not private control values',t=>{
   const root=mkdtempSync(join(tmpdir(),'band-custody-summary-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const aroot=join(root,'private-slot-alpha'),broot=join(root,'private-slot-beta');mkdirSync(aroot);mkdirSync(broot);
   const a=writeFixture(aroot,{sourceRecordText:'PRIVATE_CONTROL_SOURCE_ALPHA\n'});
   const b=writeFixture(broot,{sourceRecordText:'PRIVATE_CONTROL_SOURCE_BETA\n'});
+  saveSelection(a.paths);saveSelection(b.paths);
   const result=run(['--pair-summary',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
   assert.deepEqual(JSON.parse(result.stdout),{phases:[{status:'inspected'},{status:'inspected'}]});
   for(const secret of [...a.paths,...b.paths,...a.texts,...b.texts,'mp-149','mp-987654321','PRIVATE_CONTROL_SOURCE_ALPHA','PRIVATE_CONTROL_SOURCE_BETA']) {
@@ -173,6 +182,29 @@ test('paired summary accepts valid saved selections and exposes only slot status
   }
   for(const forbidden of ['value','reuse','SHA256','fingerprint','sourceVerified','rightsVerified','modelAdmissionCount']) {
     assert.equal(result.stdout.includes(forbidden),false,`summary leaked ${forbidden}`);
+  }
+});
+
+test('single, pair, and pair-summary accept saved selections and reject tampering while preserving a valid sibling',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-saved-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const aroot=join(root,'saved-a'),broot=join(root,'saved-b');mkdirSync(aroot);mkdirSync(broot);
+  const a=writeFixture(aroot),b=writeFixture(broot);
+  saveSelection(a.paths);saveSelection(b.paths);
+  let result=run(a.paths);assert.equal(result.status,0,result.stderr);
+  assert.equal(JSON.parse(result.stdout).status,'full-raw-control');
+  for(const mode of ['--pair','--pair-summary']) {
+    result=run([mode,...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).phases.map(phase=>phase.status),['inspected','inspected']);
+  }
+  const tampered=JSON.parse(requireText(b.paths[0]));
+  tampered.selection.siteId='b';
+  writeFileSync(b.paths[0],JSON.stringify(tampered));
+  result=run(b.paths);assert.equal(result.status,1);assert.match(result.stderr,/STALE_SELECTION/);
+  for(const mode of ['--pair','--pair-summary']) {
+    result=run([mode,...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
+    const pair=JSON.parse(result.stdout);
+    assert.deepEqual(pair.phases.map(phase=>phase.status),['inspected','unavailable']);
+    assert.equal(pair.phases[1].code,'STALE_SELECTION');
   }
 });
 

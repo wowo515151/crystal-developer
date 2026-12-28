@@ -20,7 +20,7 @@ const errorCode=error=>['CANCELLED','RESOURCE_LIMIT','STALE_SELECTION','UNSUPPOR
 export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
   if(signal?.aborted) fail('CANCELLED');
   const input=snapshot(request,['expected','selection','sourceText','sourceRecordText','methodRecordText','rightsRecordText']);
-  const expected=snapshot(input.expected,['materialId','taskId','structureSHA256','exportSHA256','sourceSHA256','methodSHA256','rightsSHA256','sourcePoint','sourceChecks','projectorDefinition']);
+  const expected=snapshot(input.expected,['materialId','taskId','structureSHA256','exportSHA256','sourceSHA256','methodSHA256','rightsSHA256','sourcePoint','sourceChecks','projectorDefinition','inspectionSHA256']);
   const sourceText=text(input.sourceText), sourceRecordText=text(input.sourceRecordText),
     methodRecordText=text(input.methodRecordText), rightsRecordText=text(input.rightsRecordText);
   const pins={sourceSHA256:await sha256Text(sourceRecordText),methodSHA256:await sha256Text(methodRecordText),rightsSHA256:await sha256Text(rightsRecordText)};

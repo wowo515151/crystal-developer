@@ -31,6 +31,23 @@ test('custody binds exact records and returns a minimal full-control receipt',as
   assert.equal(result.rightsVerified,false);assert.equal(result.modelAdmissionCount,0);
   assert.equal('sourceRecordText' in result,false);assert.equal('rawValue' in result,false);assert.equal(JSON.stringify(result).includes('source record'),false);
 });
+test('SDK accepts a saved inspection receipt and rejects a changed selection or receipt digest',async()=>{
+  const request=fixture();
+  const baseline=await inspectMaterialsProjectBandsWithCustody(request);
+  const saved={...request,expected:{...request.expected,inspectionSHA256:baseline.inspectionSHA256}};
+  assert.equal((await inspectMaterialsProjectBandsWithCustody(saved)).inspectionSHA256,baseline.inspectionSHA256);
+  const tampered={...saved,selection:{...saved.selection,siteId:'site-2'}};
+  await assert.rejects(inspectMaterialsProjectBandsWithCustody(tampered),{code:'STALE_SELECTION'});
+  const badDigest={...saved,expected:{...saved.expected,inspectionSHA256:sha('different inspection')}};
+  await assert.rejects(inspectMaterialsProjectBandsWithCustody(badDigest),{code:'STALE_SELECTION'});
+  const sibling=fixture();
+  const pair=await inspectMaterialsProjectBandCustodyPair([saved,tampered]);
+  assert.deepEqual(pair.phases.map(phase=>phase.status),['inspected','unavailable']);
+  assert.equal(pair.phases[0].value.inspectionSHA256,baseline.inspectionSHA256);
+  assert.equal(pair.phases[1].code,'STALE_SELECTION');
+  const both=await inspectMaterialsProjectBandCustodyPair([saved,sibling]);
+  assert.deepEqual(both.phases.map(phase=>phase.status),['inspected','inspected']);
+});
 test('square custody requires a witness that distinguishes the site and orbital axes', async () => {
   const request = fixture();
   const data = JSON.parse(request.sourceText);
