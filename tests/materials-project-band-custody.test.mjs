@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createHash} from 'node:crypto';
-import {inspectMaterialsProjectBandsWithCustody} from '../packages/sdk/src/materials-project-band-custody.mjs';
+import {inspectMaterialsProjectBandCustodyPair,inspectMaterialsProjectBandsWithCustody}
+  from '../packages/sdk/src/materials-project-band-custody.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 function fixture(projected=true,mapped=false) {
   const data={schema:'mp-projected-band-slice@1',materialId:'mp-149',taskId:'mp-987654321',
@@ -83,4 +84,27 @@ test('bounds, cancellation, and caller mutation are handled before receipt retur
   await assert.rejects(inspectMaterialsProjectBandsWithCustody(fixture(),AbortSignal.abort('secret')),e=>e.code==='CANCELLED');
   const big=fixture();big.sourceRecordText='x'.repeat(1048577);
   await assert.rejects(inspectMaterialsProjectBandsWithCustody(big),e=>e.code==='RESOURCE_LIMIT');
+});
+
+test('SDK custody pair compares raw requests and keeps sameSelection local to its selectors',async()=>{
+  const first=fixture(),second=fixture();
+  const source=JSON.parse(second.sourceText);source.projectorDefinition='different synthetic basis';
+  second.sourceText=JSON.stringify(source);second.expected.exportSHA256=sha(second.sourceText);
+  second.expected.projectorDefinition=source.projectorDefinition;
+  const pair=await inspectMaterialsProjectBandCustodyPair([first,second]);
+  assert.deepEqual(pair.phases.map(phase=>phase.status),['inspected','inspected']);
+  assert.equal(pair.reuse.sameInspection,false);assert.equal(pair.reuse.sameSelection,true);
+  assert.equal(pair.reuse.sameMappedOccurrence,true);
+  assert.equal(pair.phases[0].value.rightsVerified,false);assert.equal(pair.phases[1].value.modelAdmissionCount,0);
+});
+
+test('SDK custody pair snapshots both requests before the first digest',async()=>{
+  const first=fixture(),second=fixture();
+  const pending=inspectMaterialsProjectBandCustodyPair([first,second]);
+  second.sourceText='changed after pair invocation';
+  second.selection.kIndex=8;
+  const pair=await pending;
+  assert.deepEqual(pair.phases.map(phase=>phase.status),['inspected','inspected']);
+  assert.equal(pair.reuse.sameInspection,true);assert.equal(pair.reuse.sameSelection,true);
+  assert.equal(pair.reuse.sameMappedOccurrence,true);
 });

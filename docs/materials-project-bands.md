@@ -408,6 +408,17 @@ and `modelAdmissionCount: 0`. It returns no record bodies, paths, or raw band
 values. Supplied rights text is evidence only; it
 does not grant permission, authorize redistribution, or admit a model.
 
+For an SDK caller with two already available request objects, use
+`inspectMaterialsProjectBandCustodyPair([first, second], signal)` from this
+module. Each item must contain `expected`, `selection`, `sourceText`,
+`sourceRecordText`, `methodRecordText`, and `rightsRecordText`. The function
+snapshots both raw inputs before hashing either one, validates each through the
+single custody reader, then returns per-slot results and shared reuse checks.
+It does not accept caller-created custody receipts. The headless `--pair`
+command reads the same five files per group and passes those request objects to
+this API. `sameSelection` compares the local selector fields only; equal local
+selectors do not imply equal exports or mapped original occurrences.
+
 For an offline synthetic example, run this command from the `.source` root:
 
 ```powershell

@@ -1,6 +1,7 @@
 import { lstat, open } from 'node:fs/promises';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
-import { inspectMaterialsProjectBandsWithCustody } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
+import { inspectMaterialsProjectBandCustodyPair,
+  inspectMaterialsProjectBandsWithCustody } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
 
 const aggregateLimit=1048576;
 const encoder=new TextEncoder();
@@ -38,7 +39,7 @@ function errorCode(error) {
     ? error.code : 'VALIDATION_FAILED';
 }
 
-async function inspectSet(paths) {
+async function readSet(paths) {
   let used=0;
   const values=[];
   for(const path of paths) {
@@ -48,8 +49,12 @@ async function inspectSet(paths) {
   }
   if(controller.signal.aborted) throw Object.assign(Error(),{code:'CANCELLED'});
   const receipt=object(parseJSON(values[0]),['expected','selection']);
-  return await inspectMaterialsProjectBandsWithCustody({expected:receipt.expected,selection:receipt.selection,
-    sourceText:values[1],sourceRecordText:values[2],methodRecordText:values[3],rightsRecordText:values[4]},controller.signal);
+  return {expected:receipt.expected,selection:receipt.selection,sourceText:values[1],sourceRecordText:values[2],
+    methodRecordText:values[3],rightsRecordText:values[4]};
+}
+
+async function inspectSet(paths) {
+  return await inspectMaterialsProjectBandsWithCustody(await readSet(paths),controller.signal);
 }
 
 try {
@@ -62,41 +67,16 @@ try {
     process.stdout.write(JSON.stringify(await inspectSet(args))+'\n');
   } else if((args[0]==='--pair'||args[0]==='--pair-summary')&&args.length===11) {
     const summary=args[0]==='--pair-summary';
-    const phases=[];
+    const requests=[];
     for(let index=0;index<2;index++) {
-      if(controller.signal.aborted) { phases.push({status:'unavailable',code:'CANCELLED'}); continue; }
-      try {
-        const value=await inspectSet(args.slice(1+index*5,6+index*5));
-        phases.push(summary?{status:'inspected'}:{status:'inspected',value});
-      }
-      catch(error) { phases.push({status:'unavailable',code:errorCode(error)}); }
+      if(controller.signal.aborted) { requests.push({readFailure:'CANCELLED'}); continue; }
+      try { requests.push(await readSet(args.slice(1+index*5,6+index*5))); }
+      catch(error) { requests.push({readFailure:errorCode(error)}); }
     }
-    if(summary) process.stdout.write(JSON.stringify({phases})+'\n');
-    else {
-      const [a,b]=phases;
-      const reuse={source:null,structure:null,sameInspection:null,sameSelection:null,sameMappedOccurrence:null};
-      if(a.status==='inspected'&&b.status==='inspected') {
-        reuse.source=a.value.custody.sourceSHA256===b.value.custody.sourceSHA256;
-        reuse.structure=a.value.identity.structureSHA256===b.value.identity.structureSHA256;
-        reuse.sameInspection=a.value.inspectionSHA256===b.value.inspectionSHA256;
-        reuse.sameSelection=['spin','bandIndex','kIndex','siteId','orbital'].every(
-          field=>a.value.selection[field]===b.value.selection[field]
-        );
-        const first=a.value,second=b.value;
-        const firstPoint=first.originalPoint==='matched'&&first.sourcePosition;
-        const secondPoint=second.originalPoint==='matched'&&second.sourcePosition;
-        reuse.sameMappedOccurrence=firstPoint&&secondPoint
-          ? first.custody.sourceSHA256===second.custody.sourceSHA256&&
-            first.identity.materialId===second.identity.materialId&&
-            first.identity.taskId===second.identity.taskId&&
-            first.identity.structureSHA256===second.identity.structureSHA256&&
-            first.sourcePosition.spin===second.sourcePosition.spin&&
-            first.sourcePosition.bandIndex===second.sourcePosition.bandIndex&&
-            first.sourcePosition.kIndex===second.sourcePosition.kIndex
-          : null;
-      }
-      process.stdout.write(JSON.stringify({phases,reuse})+'\n');
-    }
+    const pair=await inspectMaterialsProjectBandCustodyPair(requests,controller.signal);
+    if(summary) process.stdout.write(JSON.stringify({phases:pair.phases.map(phase=>phase.status==='inspected'
+      ? {status:'inspected'}:{status:'unavailable',code:phase.code})})+'\n');
+    else process.stdout.write(JSON.stringify(pair)+'\n');
   } else throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
 } catch(error) {
   const code=controller.signal.aborted?'CANCELLED':errorCode(error);

@@ -13,6 +13,8 @@ function snapshot(value,keys) {
   return JSON.parse(JSON.stringify(value));
 }
 function text(value) { if(typeof value!=='string') fail(); if(new TextEncoder().encode(value).byteLength>1048576) fail('RESOURCE_LIMIT'); if(!value.trim()) fail(); return value; }
+const errorCode=error=>['CANCELLED','RESOURCE_LIMIT','STALE_SELECTION','UNSUPPORTED_SPIN'].includes(error?.code)
+  ? error.code:'VALIDATION_FAILED';
 
 // Records are opaque exact UTF-8 text. Their contents and locations are never returned.
 export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
@@ -39,4 +41,59 @@ export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
     originalPoint:inspected.matchedSourcePoint?'matched':'unavailable-not-supplied',
     sourceVerified:false,rightsVerified:false,modelAdmissionCount:0,
     custody:Object.freeze(pins),projection:fullRaw?'verified-two-mapped-entries-and-definition':'unavailable-not-supplied'});
+}
+
+function sameMappedOccurrence(a,b) {
+  if(a.originalPoint!=='matched'||b.originalPoint!=='matched'||!a.sourcePosition||!b.sourcePosition) return null;
+  return a.custody.sourceSHA256===b.custody.sourceSHA256&&
+    a.identity.materialId===b.identity.materialId&&a.identity.taskId===b.identity.taskId&&
+    a.identity.structureSHA256===b.identity.structureSHA256&&
+    a.sourcePosition.spin===b.sourcePosition.spin&&
+    a.sourcePosition.bandIndex===b.sourcePosition.bandIndex&&
+    a.sourcePosition.kIndex===b.sourcePosition.kIndex;
+}
+
+function reuseFor(phases) {
+  const reuse={source:null,structure:null,sameInspection:null,sameSelection:null,sameMappedOccurrence:null};
+  const [a,b]=phases;
+  if(a.status!=='inspected'||b.status!=='inspected') return reuse;
+  reuse.source=a.value.custody.sourceSHA256===b.value.custody.sourceSHA256;
+  reuse.structure=a.value.identity.structureSHA256===b.value.identity.structureSHA256;
+  reuse.sameInspection=a.value.inspectionSHA256===b.value.inspectionSHA256;
+  reuse.sameSelection=['spin','bandIndex','kIndex','siteId','orbital'].every(
+    key=>a.value.selection[key]===b.value.selection[key]);
+  reuse.sameMappedOccurrence=sameMappedOccurrence(a.value,b.value);
+  return reuse;
+}
+
+// Snapshot both raw requests before either asynchronous digest. This API accepts
+// inputs, never caller-created custody receipts, and is shared by SDK and CLI.
+export async function inspectMaterialsProjectBandCustodyPair(requests,signal) {
+  if(!Array.isArray(requests)||requests.length!==2) fail();
+  const pending=[];
+  for(let index=0;index<2;index++) {
+    if(signal?.aborted) { pending.push({cancelled:true}); continue; }
+    try {
+      const phase=Object.getOwnPropertyDescriptor(requests,String(index));
+      if(!phase||!('value' in phase)) fail();
+      const value=phase.value;
+      if(value&&typeof value==='object'&&!Array.isArray(value)) {
+        const failure=Object.getOwnPropertyDescriptor(value,'readFailure');
+        if(failure) {
+          if(!('value' in failure)||Reflect.ownKeys(value).length!==1) fail();
+          pending.push({error:errorCode({code:failure.value})});
+          continue;
+        }
+      }
+      pending.push({request:snapshot(value,['expected','selection','sourceText','sourceRecordText','methodRecordText','rightsRecordText'])});
+    } catch(error) { pending.push({error:errorCode(error)}); }
+  }
+  const phases=[];
+  for(const phase of pending) {
+    if(signal?.aborted||phase.cancelled) { phases.push({status:'unavailable',code:'CANCELLED'}); continue; }
+    if(phase.error) { phases.push({status:'unavailable',code:phase.error}); continue; }
+    try { phases.push({status:'inspected',value:await inspectMaterialsProjectBandsWithCustody(phase.request,signal)}); }
+    catch(error) { phases.push({status:'unavailable',code:signal?.aborted?'CANCELLED':errorCode(error)}); }
+  }
+  return {phases,reuse:reuseFor(phases)};
 }
