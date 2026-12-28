@@ -776,15 +776,18 @@ unresolved occurrences yield `null`. The private `--pair-summary` still emits
 only phase statuses and failure codes.
 
 When those fields agree and both slices have projections, `projectionAgreement`
-matches the two checked entries by original site and orbital indices. Local
-array order can differ. Review `compared` and `conflicts` together. For example,
-one consistent match leaves the other entry unchecked across exports. A
-`conflict` means at least one shared raw weight differs exactly. The report
-leaves the supplied weights unnormalized. A different method digest, different
-projector definition, or disjoint controls yield `different-method`,
-`different-projector`, or `no-overlap` respectively, with zero comparisons.
-Missing projections or a missing or conflicting point agreement yield `null`.
-The comparison covers only the supplied controls and cannot certify a basis.
+compares every shared cell at that spin, band and path occurrence. It joins
+the original site and orbital indices, so reordered subsets can overlap even
+when their two independent axis controls differ. `compared` counts shared cells.
+`conflicts` counts each shared cell once if its site label, orbital label or
+unnormalized weight differs. Two complete 2 × 2 tables give four comparisons.
+If only one site and orbital overlap, one match leaves the other cells open.
+The report excludes the raw table and does not certify the basis.
+
+Different method digests, different projector definitions and disjoint tables
+yield `different-method`, `different-projector` and `no-overlap` respectively
+with zero comparisons. Missing projections or a missing or conflicting point
+agreement yield `null`.
 
 For example, two slices can both select local point 1 at the same fractional
 coordinates. If their maps and independently checked point receipts identify

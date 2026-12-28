@@ -228,7 +228,7 @@ test('independent original row catches a mutually repinned slice and selection',
   }
   const repeated=paired(first,first);
   assert.equal(repeated.reuse.sameMappedOccurrence,true);
-  assert.equal(repeated.projectionAgreement.status,'consistent');
+  assert.deepEqual(repeated.projectionAgreement,{status:'consistent',compared:4,conflicts:0});
   for(const index of [0,1]) {
     const sets=[first,second];
     sets[index]=['0'.repeat(64),...sets[index].slice(1)];
@@ -409,7 +409,18 @@ test('paired custody distinguishes identical inspections from distinct mapped re
   let result=run(['--pair',...a.paths,...a.paths]);assert.equal(result.status,0,result.stderr);
   let pair=JSON.parse(result.stdout);
   assert.deepEqual(pair.reuse,{source:true,structure:true,sameInspection:true,sameSelection:true,sameMappedOccurrence:true});
-  assert.deepEqual(pair.projectionAgreement,{status:'consistent',compared:2,conflicts:0});
+  assert.deepEqual(pair.projectionAgreement,{status:'consistent',compared:4,conflicts:0});
+  const changed=JSON.parse(requireText(b.paths[1])),pin=JSON.parse(requireText(b.paths[0]));
+  changed.projections[1][0][0][1][1]=0.81;
+  pin.expected.exportSHA256=sha(JSON.stringify(changed));
+  writeFileSync(b.paths[1],JSON.stringify(changed));
+  writeFileSync(b.paths[0],JSON.stringify(pin));
+  const conflict=run(['--pair',...a.paths,...b.paths]);
+  assert.equal(conflict.status,0,conflict.stderr);
+  assert.deepEqual(JSON.parse(conflict.stdout).projectionAgreement,{status:'conflict',compared:4,conflicts:1});
+  assert.doesNotMatch(conflict.stdout,/0\.81|rawValue|weights/);
+  writeFileSync(b.paths[1],requireText(a.paths[1]));
+  writeFileSync(b.paths[0],requireText(a.paths[0]));
 
   const reordered=JSON.parse(requireText(b.paths[0]));
   reordered.selection=Object.fromEntries(Object.entries(reordered.selection).reverse());

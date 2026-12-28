@@ -168,13 +168,22 @@ test('pair aligns raw controls by original site and orbital even when both local
     second.expected.exportSHA256=sha(second.sourceText);
     return (await inspectMaterialsProjectBandCustodyPair([first,second])).projectionAgreement;
   }
-  assert.deepEqual(await compare(),{status:'consistent',compared:2,conflicts:0});
+  // Both controls use s. A conflicting px entry must still prevent agreement.
+  data.projections[1][0][0][0][0]=0.6;
+  assert.deepEqual(await compare(),{status:'conflict',compared:4,conflicts:1});
+  data.projections[1][0][0][0][0]=0.9;
+  assert.deepEqual(await compare(),{status:'consistent',compared:4,conflicts:0});
   data.projections[1][0][0][1][0]=second.expected.sourceChecks[0].rawValue=0.82;
-  assert.deepEqual(await compare(),{status:'conflict',compared:2,conflicts:1});
+  assert.deepEqual(await compare(),{status:'conflict',compared:4,conflicts:1});
   data.sourceIndices.sites[0]=second.expected.sourceChecks[0].sourceSiteIndex=27;
-  assert.deepEqual(await compare(),{status:'consistent',compared:1,conflicts:0});
+  assert.deepEqual(await compare(),{status:'consistent',compared:2,conflicts:0});
+  // The s controls no longer overlap, but the px entry still does.
   data.sourceIndices.orbitals[1]=5;
   for(const row of second.expected.sourceChecks) row.sourceOrbitalIndex=5;
+  assert.deepEqual(await compare(),{status:'consistent',compared:1,conflicts:0});
+  data.orbitals[0]='py';
+  assert.deepEqual(await compare(),{status:'conflict',compared:1,conflicts:1});
+  data.sourceIndices.orbitals[0]=8;
   assert.deepEqual(await compare(),{status:'no-overlap',compared:0,conflicts:0});
   second.methodRecordText='separate synthetic method';
   data.methodSHA256=second.expected.methodSHA256=sha(second.methodRecordText);
@@ -189,6 +198,6 @@ test('SDK custody pair snapshots both requests before the first digest',async()=
   const pair=await pending;
   assert.deepEqual(pair.phases.map(phase=>phase.status),['inspected','inspected']);
   assert.equal(pair.reuse.sameInspection,true);assert.equal(pair.reuse.sameSelection,true);
-  assert.deepEqual(pair.projectionAgreement,{status:'consistent',compared:2,conflicts:0});
+  assert.deepEqual(pair.projectionAgreement,{status:'consistent',compared:4,conflicts:0});
   assert.equal(pair.reuse.sameMappedOccurrence,true);
 });

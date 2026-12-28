@@ -123,8 +123,7 @@ function compareRow(reading) {
       if(projectorDefinition!==definition) fail('STALE_SELECTION');
       // A witness can distinguish axis order without covering every orbital.
       // Compare only this spin, band and path occurrence against the retained row.
-      const {spin,bandIndex,kIndex}=receipt.selection;
-      const table=slice.projections[spin==='down'?'-1':'1'][bandIndex][kIndex];
+      const table=selectedTable(slice,receipt.selection);
       for(const [o,orbital] of slice.sourceIndices.orbitals.entries()) {
         for(const [s,site] of slice.sourceIndices.sites.entries()) {
           if(table[o][s]!==weights[orbital][site]) fail('STALE_SELECTION');
@@ -172,18 +171,32 @@ async function inspectWithPoint(request,signal) {
     definition:inspected.identity.projectorDefinition};
 }
 
+function selectedTable(slice,{spin,bandIndex,kIndex}) {
+  return slice.projections[spin==='down'?'-1':'1'][bandIndex][kIndex];
+}
+
 function compareProjectionClaims([a,b]) {
   if(!a.checks || !b.checks) return null;
   if(a.receipt.custody.methodSHA256!==b.receipt.custody.methodSHA256)
     return {status:'different-method',compared:0,conflicts:0};
   if(a.definition!==b.definition) return {status:'different-projector',compared:0,conflicts:0};
+  // The two controls establish the axis order. Align the entire overlapping
+  // table by original positions, even for independently cropped exports.
+  const left=parseJSON(a.sourceText),right=parseJSON(b.sourceText);
+  const x=selectedTable(left,a.receipt.selection),y=selectedTable(right,b.receipt.selection);
+  const sites=new Map(right.sourceIndices.sites.map((id,index)=>[id,index]));
+  const orbitals=new Map(right.sourceIndices.orbitals.map((id,index)=>[id,index]));
   let compared=0, conflicts=0;
-  for(const row of a.checks) {
-    const other=b.checks.find(item=>item.sourceSiteIndex===row.sourceSiteIndex &&
-      item.sourceOrbitalIndex===row.sourceOrbitalIndex);
-    if(!other) continue;
-    compared++;
-    if(row.rawValue!==other.rawValue) conflicts++;
+  for(const [o,id] of left.sourceIndices.orbitals.entries()) {
+    const otherOrbital=orbitals.get(id);
+    if(otherOrbital===undefined) continue;
+    for(const [s,site] of left.sourceIndices.sites.entries()) {
+      const otherSite=sites.get(site);
+      if(otherSite===undefined) continue;
+      compared++;
+      if(left.siteIds[s]!==right.siteIds[otherSite] || left.orbitals[o]!==right.orbitals[otherOrbital] ||
+        x[o][s]!==y[otherOrbital][otherSite]) conflicts++;
+    }
   }
   return {status:conflicts?'conflict':compared?'consistent':'no-overlap',compared,conflicts};
 }
