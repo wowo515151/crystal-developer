@@ -150,3 +150,4 @@ export async function listBrowserCafesFields(signal) {
   return verified.map(({ sampleId, formula, basisFunctions }) => ({ sampleId, formula, rhfMoCount: basisFunctions, density: true }));
 }
 export const inspectBrowserCafesField = inspect;
+export const inspectBrowserCafesFieldParity = inspect.parity;

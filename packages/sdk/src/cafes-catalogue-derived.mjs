@@ -1,4 +1,5 @@
-export { listNativeCafesCatalogueFields, inspectNativeCafesCatalogueField } from '../../../apps/headless/src/native-cafes-catalogue-derived.mjs';
+export { listNativeCafesCatalogueFields, inspectNativeCafesCatalogueField, inspectNativeCafesCatalogueFieldParity }
+  from '../../../apps/headless/src/native-cafes-catalogue-derived.mjs';
 import { listNativeCafesCatalogueFields } from '../../../apps/headless/src/native-cafes-catalogue-derived.mjs';
 import { matchCafesFields } from '../../data/src/cafes-catalogue-selection.mjs';
 

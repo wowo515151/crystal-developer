@@ -106,6 +106,7 @@ test('reviews the retained pair inventory and preserves the separate existing tw
 
   const hosted = JSON.parse(read('evidence/cafes-browser-parity-hosted-20261223.json'));
   const verifier = read('scripts/verify-cafes-browser.mjs').toString('utf8');
+  const pairContract = read('scripts/cafes-pair-parity-contract.mjs').toString('utf8');
   const fixture = read('tests/cafes-browser-fixture.mjs').toString('utf8');
   const workflow = read('.github/workflows/cafes-browser-parity.yml').toString('utf8');
   assert.deepEqual(hosted.results.map(row => [row.sample, row.field, row.index ?? null]), [
@@ -115,8 +116,19 @@ test('reviews the retained pair inventory and preserves the separate existing tw
   assert.ok(verifier.includes("sampleId: 'qm9_000002:frame-000226', field: 'ccsd-density', indices: [0, 1]"));
   assert.ok(fixture.includes("['qm9_000001:frame-000217', 'rhf-mo', 1]"));
   assert.ok(fixture.includes("['qm9_000002:frame-000226', 'ccsd-density', null]"));
+  for (const row of [
+    "['qm9_000014:frame-000270', 'rhf-mo', 1]", "['qm9_000014:frame-000270', 'rhf-mo', 14]",
+    "['qm9_000014:frame-000270', 'ccsd-density', null]", "['qm9_000015:frame-000254', 'rhf-mo', 1]",
+    "['qm9_000015:frame-000254', 'rhf-mo', 14]", "['qm9_000015:frame-000254', 'ccsd-density', null]"
+  ]) assert.ok(fixture.includes(row));
   assert.ok(workflow.includes('/payloads/qm9_000001__frame-000217.json.gz'));
   assert.ok(workflow.includes('/payloads/qm9_000002__frame-000226.json.gz'));
-  assert.equal(verifier.includes(CAFES_C2H6O_PARITY_SAMPLE_IDS[0]), false);
-  assert.equal(verifier.includes(CAFES_C2H6O_PARITY_SAMPLE_IDS[1]), false);
+  for (const sampleId of CAFES_C2H6O_PARITY_SAMPLE_IDS) assert.ok(pairContract.includes(sampleId));
+  for (const sampleId of CAFES_C2H6O_PARITY_SAMPLE_IDS)
+    assert.ok(workflow.includes('/payloads/' + sampleId.replace(':', '__') + '.json.gz'));
+  assert.ok(pairContract.includes('phaseInvariantAgreement'));
+  assert.ok(pairContract.includes('densityNormalization'));
+  assert.ok(pairContract.includes('gridError'));
+  assert.ok(verifier.includes('cafes.catalogue.derived.parity.inspect'));
+  assert.ok(verifier.includes('NATIVE_SDK_AGENT_GRID_PARITY'));
 });

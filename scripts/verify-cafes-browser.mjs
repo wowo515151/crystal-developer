@@ -4,7 +4,14 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { inspectNativeCafesCatalogueField } from '../apps/headless/src/native-cafes-catalogue-derived.mjs';
+import { inspectNativeCafesCatalogueField, inspectNativeCafesCatalogueFieldParity }
+  from '../apps/headless/src/native-cafes-catalogue-derived.mjs';
+import { inspectNativeCafesCatalogueField as inspectSdkField } from '../packages/sdk/src/cafes-catalogue-derived.mjs';
+import { inspectNativeCafesCatalogueFieldParity as inspectSdkFieldParity } from '../packages/sdk/src/cafes-catalogue-derived.mjs';
+import { dispatchCafesCatalogueDerivedAgent } from '../packages/sdk/src/cafes-catalogue-derived-agent.mjs';
+import { gunzipSync } from 'node:zlib';
+import { CAFES_PAIR_SELECTIONS, checkCafesPairObservation, projectCafesPairParity,
+  CAFES_PAIR_SCIENCE_STATUS } from './cafes-pair-parity-contract.mjs';
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const expected = process.env.EXPECTED_SHA ?? '';
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
@@ -13,17 +20,60 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
 const chrome = '/opt/google/chrome/google-chrome';
 check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() === 'Google Chrome 158.0.8127.88', 'CHROME_VERSION');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const selections = [{ sampleId: 'qm9_000001:frame-000217', field: 'rhf-mo', index: 1, indices: [0, 1] },
-  { sampleId: 'qm9_000002:frame-000226', field: 'ccsd-density', indices: [0, 1] }];
+const selections = [
+  { sampleId: 'qm9_000001:frame-000217', field: 'rhf-mo', index: 1, indices: [0, 1] },
+  { sampleId: 'qm9_000002:frame-000226', field: 'ccsd-density', indices: [0, 1] },
+  ...CAFES_PAIR_SELECTIONS
+];
 const native = [];
 for (const selection of selections) native.push(await inspectNativeCafesCatalogueField(selection));
+const nativePairParity = [];
+for (const selection of CAFES_PAIR_SELECTIONS) nativePairParity.push(await inspectNativeCafesCatalogueFieldParity(selection));
+const expectedPairParity = nativePairParity.map((value, index) => projectCafesPairParity(CAFES_PAIR_SELECTIONS[index], value));
+const sdkPairParity = [];
+const agentPairParity = [];
+for (const selection of CAFES_PAIR_SELECTIONS) {
+  sdkPairParity.push(await inspectSdkFieldParity(selection));
+  const reply = JSON.parse(await dispatchCafesCatalogueDerivedAgent(JSON.stringify({ protocolVersion: 1,
+    requestId: 'cafes-cd089-pair-parity', method: 'cafes.catalogue.derived.parity.inspect', arguments: [selection] })));
+  check(reply.ok, 'AGENT_PARITY_UNAVAILABLE'); agentPairParity.push(reply.value);
+}
+const sdkPairSummary = sdkPairParity.map((value, index) => projectCafesPairParity(CAFES_PAIR_SELECTIONS[index], value));
+const agentPairSummary = agentPairParity.map((value, index) => projectCafesPairParity(CAFES_PAIR_SELECTIONS[index], value));
+check(isDeepStrictEqual(expectedPairParity, sdkPairSummary) && isDeepStrictEqual(expectedPairParity, agentPairSummary),
+  'NATIVE_SDK_AGENT_GRID_PARITY');
+const sdk = [];
+const agent = [];
+for (const selection of selections) {
+  sdk.push(await inspectSdkField(selection));
+  const reply = JSON.parse(await dispatchCafesCatalogueDerivedAgent(JSON.stringify({ protocolVersion: 1,
+    requestId: 'cafes-cd089-pair', method: 'cafes.catalogue.derived.inspect', arguments: [selection] })));
+  check(reply.ok, 'AGENT_FIELD_UNAVAILABLE'); agent.push(reply.value);
+}
+check(isDeepStrictEqual(native, sdk) && isDeepStrictEqual(native, agent), 'SDK_AGENT_PARITY');
+for (const selection of selections.filter(row => row.sampleId.startsWith('qm9_000014:') || row.sampleId.startsWith('qm9_000015:'))) {
+  const value = native[selections.indexOf(selection)];
+  const pairSummary = checkCafesPairObservation(selection, value);
+  if (selection.field === 'rhf-mo') {
+    const compressed = readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/' +
+      selection.sampleId.replace(':', '__') + '.json.gz');
+    const payload = JSON.parse(gunzipSync(compressed));
+    const orbital = payload.molecularOrbitals?.[selection.index - 1];
+    check(payload.formula === 'C2H6O' && payload.source.sampleId === selection.sampleId
+      && payload.source.geometryFrameSHA256 === pairSummary.geometryFrameSHA256
+      && orbital?.sourceIndex === selection.index
+      && orbital.sourceOccupation === (selection.index === 1 ? 2 : 0), 'PAIR_OCCUPATION');
+  }
+}
 const modules = ['tests/cafes-browser-fixture.mjs', 'apps/web/cafes-field/view.mjs',
   'packages/data/src/cafes-browser-catalogue.mjs', 'packages/data/src/cafes-derived-field.mjs',
+  'packages/data/src/cafes-grid-evidence.mjs',
   'packages/data/src/cafes-catalogue-selection.mjs', 'dataviewer/clients/cafes-spatial-catalogue.mjs',
   'dataviewer/clients/iochem-spatial.mjs', 'dataviewer/orbitals/library.mjs', 'dataviewer/orbitals/volume.mjs',
   'dataviewer/orbitals/stored-gaussian.mjs', 'dataviewer/orbitals/stored-qh9.mjs'];
 const routes = new Map(modules.map(path => ['/' + path, readFileSync(path)]));
-const assets = ['catalogue.json', 'stage-report.json', 'payloads/qm9_000001__frame-000217.json.gz', 'payloads/qm9_000002__frame-000226.json.gz'];
+const assets = ['catalogue.json', 'stage-report.json', ...selections.map(selection => 'payloads/' +
+  selection.sampleId.replace(':', '__') + '.json.gz')];
 for (const path of assets) routes.set('/cafes-catalogue-assets/' + path, readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/' + path));
 routes.set('/', Buffer.from('<!doctype html><html><head><meta charset="utf-8"></head><body><main id="cafes-field"></main><script type="module" src="/tests/cafes-browser-fixture.mjs"></script></body></html>'));
 const nonce = randomBytes(24).toString('hex'), temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'cafes-browser-'));
@@ -62,11 +112,15 @@ try {
   browser.once('exit', () => reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ? 'BROWSER_SANDBOX' : 'BROWSER_EXIT')));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
-  check(report.ok && report.cancelled && report.unavailable && isDeepStrictEqual(report.results, native), 'BROWSER_NATIVE_PARITY');
+  check(report.ok && report.cancelled && report.unavailable && isDeepStrictEqual(report.results, native)
+    && isDeepStrictEqual(report.parityResults, expectedPairParity), 'BROWSER_NATIVE_PARITY');
+  const pairParity = expectedPairParity;
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, chrome: '158.0.8127.88',
     sources: Object.fromEntries([...routes].map(([path, bytes]) => [path, sha(bytes)])),
-    results: native.map(r => ({ sampleId: r.sampleId, field: r.field, derivedCubeSHA256: r.derivedCubeSHA256, voxelCount: r.voxelCount })),
-    cancelled: true, unavailable: true, scope: 'standalone browser/native parity for two provisioned fields' };
+    results: native.map(r => ({ sampleId: r.sampleId, field: r.field, sourceOrbitalIndex: r.sourceOrbitalIndex,
+      derivedCubeSHA256: r.derivedCubeSHA256, voxelCount: r.voxelCount })), pairParity,
+    cancelled: true, unavailable: true, scope: 'standalone UI and native/SDK/serialized-agent exact parity; legacy examples plus two same-formula C2H6O records, each with source RHF MO 1 (occupied), MO 14 (virtual), and separate stored CCSD density. UI interaction parity is reported separately from compact whole-grid parity fingerprints.',
+    science: CAFES_PAIR_SCIENCE_STATUS };
 } finally {
   clearTimeout(timer);
   if (browser?.pid) {

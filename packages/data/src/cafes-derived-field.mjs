@@ -2,6 +2,7 @@
 import { loadOrbitalField } from '../../../dataviewer/orbitals/library.mjs?cafes-fixed-native-v1';
 import { STORED_QH9_LIMITS } from '../../../dataviewer/orbitals/stored-qh9.mjs';
 import { CAFES_SHARD_SHA256 } from './cafes-catalogue-selection.mjs';
+import { summarizeCafesGridEvidence } from './cafes-grid-evidence.mjs';
 
 const fail = code => { throw Object.assign(new Error('CAFES derived field unavailable.'), { code }); };
 const check = signal => { if (signal?.aborted) fail('CANCELLED'); };
@@ -23,7 +24,7 @@ export const listCafesDerivedFields = () => selections.map(({ sampleId, kind, in
 
 // readPinned returns verified compressed and decoded bytes for the fixed filename only.
 export function createCafesDerivedField({ readPinned, hashBytes, resolveSelection }) {
-  return async function inspect(selection, signal) {
+  async function inspect(selection, signal, parity = false) {
     check(signal);
     const keys = selection?.field === 'rhf-mo' && resolveSelection ? 'field,index,indices,sampleId' : 'field,indices,sampleId';
     if (!selection || Array.isArray(selection) || Object.keys(selection).sort().join(',') !== keys
@@ -71,7 +72,7 @@ export function createCafesDerivedField({ readPinned, hashBytes, resolveSelectio
         fetchImpl: async url => { check(signal); if (url !== baseUrl + row.file) fail('COVERAGE_UNAVAILABLE'); return new Response(compressed); } });
       check(signal);
       if (loaded.format !== 'cube' || loaded.grid.voxelCount > policy.maxVoxels) fail('DATA_CORRUPT');
-      return { kind: 'cafes-derived-field-observation', version: 1, sampleId: row.sampleId, field: row.kind,
+      const result = { kind: 'cafes-derived-field-observation', version: 1, sampleId: row.sampleId, field: row.kind,
         source: { moleculeId: source.moleculeId, doi: source.doi, license: source.license, creators: ['Tenghui Li', 'Chong Sun'],
           notice: 'electronic-pipeline/fixtures/cafes-qm9/NOTICE.md', shardSHA256: CAFES_SHARD_SHA256,
           extractionSHA256: row.extraction, compressedPayloadSHA256: row.sha, decodedPayloadSHA256: row.rawSHA,
@@ -84,6 +85,12 @@ export function createCafesDerivedField({ readPinned, hashBytes, resolveSelectio
         origin: loaded.grid.origin, axes: loaded.grid.axes, coordinateUnits: loaded.grid.units,
         samples: selection.indices.map(index => { if (index >= loaded.grid.voxelCount) fail('VALIDATION_FAILED');
           return { index, value: loaded.grid.values[index] }; }), scientificAccuracy: 'not-qualified', solverRun: false };
+      if (parity) result.parityEvidence = await summarizeCafesGridEvidence({ values: loaded.grid.values,
+        axes: loaded.grid.axes, origin: loaded.grid.origin, dimensions: loaded.grid.dimensions,
+        coordinateUnits: loaded.grid.units, kind: row.kind, hashBytes });
+      return result;
     } catch (error) { check(signal); if (error?.code) throw error; fail('DATA_CORRUPT'); }
-  };
+  }
+  inspect.parity = (selection, signal) => inspect(selection, signal, true);
+  return inspect;
 }

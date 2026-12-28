@@ -66,3 +66,4 @@ export async function listNativeCafesCatalogueFields(signal) {
   return (await catalogue(signal)).map(({ sampleId, formula, basisFunctions }) => ({ sampleId, formula, rhfMoCount: basisFunctions, density: true }));
 }
 export const inspectNativeCafesCatalogueField = inspect;
+export const inspectNativeCafesCatalogueFieldParity = inspect.parity;
