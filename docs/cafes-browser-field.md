@@ -49,6 +49,16 @@ on the phase convention. Density uses electrons per cubic bohr. Expand
 grid identity. A saved observation is labelled untrusted when read back.
 Inspecting an exported package clears the sample table.
 
+The compact same-formula parity evidence keeps the exact signed raw-sample
+sum separate from the density integral. The integral uses nested tensor
+trapezoids over stride-two coarse nodes (including the terminal index) and
+stride-one fine nodes, multiplied by the absolute voxel determinant in
+bohr³. Even-sized dimensions therefore have a one-step final coarse interval.
+The coarse/fine difference is a convergence indicator only; physical error,
+source rights and convergence remain unverified. RHF whole-grid comparison
+removes only a global sign and retains relative signs. Occupation is a
+separate source property, not inferred from the density integral.
+
 The **Grid index** starts at zero. For dimensions (nx, ny, nz) the stored
 order is `(i × ny + j) × nz + k`. The third coordinate changes fastest.
 **Position** gives the source frame origin plus the three grid steps weighted

@@ -1941,9 +1941,9 @@
     },
     {
       "path": "packages/data/src/cafes-grid-evidence.mjs",
-      "gitBlob": "25b756ccd7709653a29bba25b7e0abcb23558f3d",
-      "sha256": "6c09df83e573aa2335b3597ec667b2209d04737981b95ce7e98def2d67f5b71f",
-      "bytes": 3186
+      "gitBlob": "a92b0b6fcc9230397ddfc94995fd4a8e84ecc1e7",
+      "sha256": "60c59c29e3e85a1bf8dd384b12f2d6e833737d9b338204bacbf8e47589369b3a",
+      "bytes": 6336
     },
     {
       "path": "packages/data/src/cafes-frontier-groups.mjs",
@@ -2649,8 +2649,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "8f065dca25e6918eadbc32778151d05a6ac47f80",
-      "sha256": "8a579a3672b74d5e9e4e91a54a1101f633c6a0138a01ac4a7996440a8884accf",
+      "gitBlob": "6c88846e3aef88624878ae448e71b0aaf199b91b",
+      "sha256": "f4ee3bac82f6c61d28eea5ef9dac2573c25e2f6e4aee902abaaebc3405f0bc41",
       "bytes": 73841
     },
     {
