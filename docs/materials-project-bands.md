@@ -90,7 +90,14 @@ the task, source digests, index mapping and any matching independent entries.
 An independent point or pair of projection checks in the selection file
 continues to constrain every edit. A conflicting selection clears the value.
 Select the original entry again or load another independently prepared receipt.
-For a second phase, choose the other slice and its corresponding receipt.
+To compare two phases, choose **Keep this inspected phase in page memory**
+before selecting the second slice and receipt. Choose **Inspect slice**, then
+**Compare projection order with current phase**. If the current phase is
+unavailable, correct its receipt against the original record and inspect
+again. The panel keeps the first phase through that retry. Check the original
+point indices even when the coordinates and energies agree. The comparison
+reports projection order only. **Remove kept first phase** leaves the current
+reading available. **Clear files and result** discards both phases.
 The retained crystal chooser keeps its own selection throughout.
 
 ## Inspect a local export

@@ -358,6 +358,39 @@ test('a failed second inspection leaves the first usable and fences a removed co
   assert.equal(ui.first.textContent,'');
 });
 
+test('recovers a repeated endpoint after a stale receipt and clears both original indices during comparison',async t=>{
+  const ui=panel(t);
+  function endpoint(local,original) {
+    const sample=files();
+    const {methodSHA256,sourceSHA256,rightsSHA256}=JSON.parse(sample.sourceText);
+    Object.assign(sample.receipt.expected,{methodSHA256,sourceSHA256,rightsSHA256});
+    sample.receipt.selection.kIndex=local;
+    sample.receipt.expected.sourcePoint={spin:'up',sampling:'line',bandIndex:20,kIndex:original,
+      kFractional:[0,0,0],energyEV:1,energyZero:'fixture-zero'};
+    return sample;
+  }
+  await supply(ui,endpoint(0,70));
+  await ui.keep.events.click();
+  await supply(ui,endpoint(2,70));
+  await ui.compare.events.click();
+  assert.match(ui.pair.textContent,/Current phase: unavailable \(STALE_SELECTION\)/);
+  await supply(ui,endpoint(2,95));
+  assert.equal(ui.pair.textContent,'');
+  await ui.compare.events.click();
+  assert.match(ui.pair.textContent,/Kept first phase .*original point up · band 20 · point 70, .*"kIndex":0.*Current phase .*original point up · band 20 · point 95, .*"kIndex":2/);
+  assert.doesNotMatch(ui.pair.textContent,/unavailable|STALE_SELECTION/);
+  const saved=ui.save.href;
+  const pending=ui.compare.events.click();
+  ui.clear.events.click();
+  await pending;
+  assert.equal(resolveObjectURL(saved),undefined);
+  for (const key of ['first','pair','identity','trace','order']) assert.equal(ui[key].textContent,'');
+  assert.equal(ui.compare.disabled,true);
+  await supply(ui,endpoint(2,95));
+  assert.equal(ui.compare.disabled,true);
+  assert.equal(ui.first.textContent,'');
+});
+
 test('clear files and result also discards the locally retained first phase',async t=>{
   const ui=panel(t);
   await supply(ui,files());
