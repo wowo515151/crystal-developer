@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { verifyHostedWorkbenchBuild, verifyOwnedWorkbenchBuild } from './verify-owned-workbench-build.mjs';
@@ -33,13 +33,19 @@ const waitExit = child => new Promise(resolve => {
   child.once('exit', () => { clearTimeout(timer); resolve(true); });
 });
 async function chromeDOM(url, dataDirectory, { downloadDirectory, virtualTime = 2000 } = {}) {
+  const profileDirectory = join(dataDirectory, 'Default');
+  const savedDirectory = resolve(downloadDirectory ?? join(dataDirectory, 'Downloads'));
+  mkdirSync(profileDirectory, { recursive: true });
+  mkdirSync(savedDirectory, { recursive: true });
+  writeFileSync(join(profileDirectory, 'Preferences'), JSON.stringify({ download: {
+    default_directory: savedDirectory, prompt_for_download: false, directory_upgrade: true
+  } }));
   const args = ['--headless', '--no-first-run', '--no-default-browser-check',
     '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions', '--disable-gpu',
     '--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=127.0.0.1',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--user-data-dir=' + dataDirectory, '--timeout=15000', '--virtual-time-budget=' + virtualTime,
     '--dump-dom', url];
-  if (downloadDirectory) args.splice(args.length - 2, 0, '--download-dir=' + downloadDirectory);
   const browser = spawn(chrome, args, { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   browsers.push(browser);
   return await new Promise((resolve, reject) => {
@@ -60,13 +66,21 @@ async function chromeDOM(url, dataDirectory, { downloadDirectory, virtualTime = 
     });
   });
 }
-async function waitForFile(path) {
+async function waitForFile(path, directory) {
   const end = Date.now() + 5000;
   while (Date.now() < end) {
-    if (existsSync(path)) return;
+    const names = readdirSync(directory);
+    check(names.every(name => name === 'band-selection.json' || name === 'band-selection.json.crdownload'),
+      'Unexpected selection download filename');
+    if (names.length === 1 && names[0] === 'band-selection.json' && existsSync(path)) {
+      const file = lstatSync(path);
+      check(file.isFile() && !file.isSymbolicLink() && dirname(realpathSync(path)) === realpathSync(directory),
+        'Selection download containment or type');
+      return;
+    }
     await new Promise(resolve => setTimeout(resolve, 50));
   }
-  throw Error('Selection download was not observed');
+  throw Error('Selection download did not settle as one exact file');
 }
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
@@ -127,10 +141,13 @@ try {
   }
   const fixtureHTML = readFileSync('apps/web/owned-workbench/selection-qualification.html');
   const fixtureScript = readFileSync('apps/web/owned-workbench/selection-qualification-fixture.mjs');
+  const fixtureData = readFileSync('apps/web/owned-workbench/selection-qualification-data.mjs');
   selectionRoutes.set('/selection-qualification/', { type: 'text/html; charset=utf-8', body: fixtureHTML });
   selectionRoutes.set('/selection-qualification/?reopen=1', { type: 'text/html; charset=utf-8', body: fixtureHTML });
   selectionRoutes.set('/selection-qualification/selection-qualification-fixture.mjs',
     { type: 'text/javascript; charset=utf-8', body: fixtureScript });
+  selectionRoutes.set('/selection-qualification/selection-qualification-data.mjs',
+    { type: 'text/javascript; charset=utf-8', body: fixtureData });
   selectionRoutes.set('/favicon.ico', { type: 'image/x-icon', body: Buffer.alloc(0) });
   const requests = [];
   const csp = "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
@@ -158,7 +175,7 @@ try {
     firstSelection.energyEV === 9 && firstSelection.rawValue === 0.45 && firstSelection.sourcePosition.kIndex === 95,
     'Initial exact selection evidence');
   const savedPath = join(downloadDirectory, 'band-selection.json');
-  await waitForFile(savedPath);
+  await waitForFile(savedPath, downloadDirectory);
   const savedBytes = readFileSync(savedPath);
   check(savedBytes.length > 0 && savedBytes.length <= 65536, 'Saved selection size');
   const saved = JSON.parse(savedBytes.toString('utf8'));
@@ -174,6 +191,13 @@ try {
   check(reopened.phase === 'fresh-inert-reopen' && reopened.savedSelectionMatches === true &&
     reopened.changedSelectionWithheld === true && reopened.rawValue === 0.45 && reopened.sourcePosition.kIndex === 95,
     'Fresh saved selection and stale withholding');
+  const visibleSelection = result => result.controls?.spin === 'down' && result.controls?.band === '1' &&
+    result.controls?.point === '2' && result.controls?.site === 'second' && result.controls?.orbital === 'px' &&
+    result.visibleReadouts?.energyText.includes('9 eV relative to fixture-zero') &&
+    result.visibleReadouts?.projectionText.includes('second · px · raw projection 0.45') &&
+    result.visibleReadouts?.projectionText.includes('Projector definition unavailable.') &&
+    result.visibleReadouts?.rightsText.includes('Source authenticity and reuse rights are unverified.');
+  check(visibleSelection(firstSelection) && visibleSelection(reopened), 'User-visible selected value or limits');
   check(requests.every(item => item.status === 200 && item.method === 'GET') &&
     requests.every(item => selectionRoutes.has(item.url)), 'Selection server request escaped its fixed GET allowlist');
   report = { sourceCommit: expected, probe, runId: process.env.GITHUB_RUN_ID, node: process.versions.node,
