@@ -4,6 +4,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
+import { verifyHostedWorkbenchBuild } from './verify-owned-workbench-build.mjs';
 import { ownedWorkbenchPort } from './serve-owned-workbench.mjs';
 
 const check = (condition, message) => { if (!condition) throw new Error(message); };
@@ -30,8 +31,7 @@ const waitExit = child => new Promise(resolve => {
 });
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
-  check(built.files === 156 && built.manifestSHA256 ===
-    '103795aabaea98401034269d3cd1d4aa7ed10c8d49161c2c323553667c05fef2', 'Build identity changed');
+  const { variant, files, bytes } = verifyHostedWorkbenchBuild(built, profile.buildManifestSHA256);
   server = spawn(process.execPath, ['scripts/serve-owned-workbench.mjs', built.output, built.manifestSHA256],
     { stdio: ['ignore', 'pipe', 'pipe'] });
   const ready = await new Promise((resolve, reject) => {
@@ -48,7 +48,8 @@ try {
     });
   });
   const url = 'http://127.0.0.1:' + ownedWorkbenchPort + '/crystal-developer/';
-  check(ready.url === url && ready.files === 155 && ready.manifestSHA256 === built.manifestSHA256, 'Server identity');
+  check(ready.url === url && ready.files === files && ready.bytes === bytes &&
+    ready.manifestSHA256 === built.manifestSHA256, 'Server identity');
   // No injected page, script, response or CSP. The dead local proxy and resolver
   // prevent external access. The only bypass is the real loopback server.
   browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check',
@@ -86,7 +87,7 @@ try {
     /id="status"[^>]*>Ready\./.test(dom), 'Initial control state missing');
   report = { sourceCommit: expected, probe, runId: process.env.GITHUB_RUN_ID, node: process.versions.node,
     imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88', profileSHA256: hash(readFileSync(profilePath)),
-    buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, origin: url, mounts,
+    buildManifestSHA256: built.manifestSHA256, variant, buildFiles: built.files, origin: url, mounts,
     domSHA256: hash(dom), domBytes: Buffer.byteLength(dom), initialControls: true, sourceStudiesLoaded: true,
     scope: 'Unmodified documented loopback host and stock Chrome startup only. No user actions, provider access, project operations, scientific runs or visual qualification.' };
 } finally {

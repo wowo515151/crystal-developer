@@ -66,3 +66,16 @@ export function verifyOwnedWorkbenchBuild(directory, expectedSHA256) {
   routes.set('/crystal-developer/', index);
   return { routes, manifest, files: manifest.files.length, bytes: total, manifestSHA256: expectedSHA256 };
 }
+
+/** Hosted profiles commit to both packaging variants before the runner builds. */
+export function verifyHostedWorkbenchBuild(built, pins) {
+  const { manifest, files, bytes } = verifyOwnedWorkbenchBuild(built.output, built.manifestSHA256);
+  const provisioned = manifest.files.some(item => item.path === 'assets/solvers/openchemlib.js');
+  const variant = provisioned ? 'withOpenChemLib' : 'withoutOpenChemLib';
+  check(pins && ['withOpenChemLib', 'withoutOpenChemLib'].every(key =>
+    typeof pins[key] === 'string' && /^[a-f0-9]{64}$/.test(pins[key])) &&
+    pins.withOpenChemLib !== pins.withoutOpenChemLib, 'Two distinct reviewed build digests required');
+  check(built.manifestSHA256 === pins[variant], 'Hosted build digest mismatch: ' + variant);
+  check(built.files === files + 1, 'Build total must include exactly one manifest');
+  return { variant, files, bytes, manifest };
+}

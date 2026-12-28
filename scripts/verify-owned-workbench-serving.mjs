@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, mkdirSync, writeFileSy
 import { request } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
+import { verifyHostedWorkbenchBuild } from './verify-owned-workbench-build.mjs';
 import { createOwnedWorkbenchServer, ownedServingLimits, ownedWorkbenchPort } from './serve-owned-workbench.mjs';
 
 const check = (condition, message) => { if (!condition) throw new Error(message); };
@@ -36,18 +37,17 @@ const rejects = (fn, message) => { let rejected = false; try { fn(); } catch { r
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
   const manifestBytes = readFileSync(join(built.output, 'workbench-build.json'));
-  const manifest = JSON.parse(manifestBytes);
-  check(built.files === 156 && manifest.files.length === 155 &&
-    built.manifestSHA256 === '103795aabaea98401034269d3cd1d4aa7ed10c8d49161c2c323553667c05fef2' &&
-    hash(manifestBytes) === built.manifestSHA256, 'Build identity changed');
+  const { manifest, variant, files, bytes } = verifyHostedWorkbenchBuild(built, profile.buildManifestSHA256);
+  check(hash(manifestBytes) === built.manifestSHA256, 'Manifest changed before serving');
   const serving = createOwnedWorkbenchServer(built.output, built.manifestSHA256); server = serving.server;
+  check(serving.files === files && serving.bytes === bytes, 'Server inventory mismatch');
   await listen(server);
   const port = server.address().port;
   for (const item of manifest.files) {
     const response = await get(port, '/crystal-developer/' + item.path);
     check(response.status === 200 && response.body.length === item.bytes && hash(response.body) === item.sha256 &&
       response.headers['x-content-type-options'] === 'nosniff' && response.headers['cache-control'] === 'no-store' &&
-      response.headers['content-security-policy'] === "default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov https://www.crystallography.net; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'", 'Route binding');
+      response.headers['content-security-policy'] === "default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov https://www.crystallography.net https://nomad-lab.eu; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'", 'Route binding');
     if (/\.(m?js)$/.test(item.path)) check(response.headers['content-type'].startsWith('text/javascript'), 'JavaScript MIME');
     if (item.path.endsWith('.json')) check(response.headers['content-type'] === 'application/json', 'JSON MIME');
   }
@@ -70,10 +70,20 @@ try {
     });
   });
   check(ready.url === 'http://127.0.0.1:' + ownedWorkbenchPort + '/crystal-developer/' &&
-    ready.manifestSHA256 === built.manifestSHA256 && ready.files === 155 &&
+    ready.manifestSHA256 === built.manifestSHA256 && ready.files === files && ready.bytes === bytes &&
     (await get(ownedWorkbenchPort, '/crystal-developer/')).status === 200, 'CLI binding');
+  for (const path of ['/workbench-build.json', '/crystal-developer/workbench-build.json']) {
+    for (const method of ['GET','HEAD']) {
+      const response = await get(port, path, method);
+      check(response.status === 200 && response.headers['content-type'] === 'application/json' &&
+        response.headers['cache-control'] === 'no-store' && response.headers['x-content-type-options'] === 'nosniff' &&
+        (method === 'HEAD' ? response.body.length === 0 : response.body.equals(manifestBytes)),
+        'Manifest response mismatch: ' + method + ' ' + path);
+    }
+  }
   for (const [path, method, host] of [
-    ['/crystal-developer/../LICENSE'], ['/crystal-developer/index.html?x=1'], ['/workbench-build.json'],
+    ['/crystal-developer/../LICENSE'], ['/crystal-developer/index.html?x=1'], ['/unknown.json'],
+    ['/crystal-developer/unknown.json','HEAD'], ['/workbench-build.json?x=1'],
     ['/crystal-developer/', 'POST'], ['/crystal-developer/', 'GET', 'example.invalid']
   ]) check((await get(port, path, method, host)).status === 404, 'Unlisted request accepted');
   rejects(() => createOwnedWorkbenchServer(built.output, '0'.repeat(64)), 'Wrong manifest hash accepted');
@@ -101,9 +111,10 @@ try {
   rejects(() => createOwnedWorkbenchServer(fixture, sha), 'Artifact symlink accepted');
   report = { sourceCommit: expected, probe, runId: process.env.GITHUB_RUN_ID, node: process.versions.node,
     imageVersion: process.env.ImageVersion, profileSHA256: hash(readFileSync(profilePath)),
-    buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, servedFiles: serving.files,
+    buildManifestSHA256: built.manifestSHA256, variant, buildFiles: built.files, servedFiles: serving.files,
     servedBytes: serving.bytes, limits: ownedServingLimits, checked: ['all pinned routes', 'MIME and headers',
-      'home and HEAD', 'stable loopback CLI', 'unlisted requests', 'manifest hash', 'duplicate and traversal', 'size', 'artifact hash', 'symlink'] };
+      'home and HEAD', 'stable loopback CLI', 'unlisted requests', 'manifest root and project GET/HEAD',
+      'manifest hash', 'duplicate and traversal', 'size', 'artifact hash', 'symlink'] };
 } finally {
   if (child && child.exitCode === null && child.signalCode === null) {
     const exited = once(child, 'exit');
