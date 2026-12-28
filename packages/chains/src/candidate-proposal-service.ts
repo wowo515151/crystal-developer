@@ -118,7 +118,8 @@ export async function runDeclaredCandidateProposal(raw: unknown, signal?: AbortS
   const result = freezeChain({ kind: 'declared-candidate-proposal' as const, version: 1, trust: 'native-produced' as const,
     scientificQualification: false as const, batch, operatorReceipt: output.receipt, executionSHA256: output.artifact.sha256,
     definitionSHA256: execution.definitionSHA256, inputsSHA256: execution.inputsSHA256 });
-  check(issuance.value && issuance.value.batch === batch);
+  check(issuance.value);
+  issuance.value.owner.bindCapturedBatch(issuance.value.batch, batch);
   issuedProposals.set(result, issuance.value);
   return result;
 }

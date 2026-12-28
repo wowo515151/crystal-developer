@@ -115,12 +115,12 @@ test('a freshly recomputed value digest is necessary even for an independent nod
 
 test('static only: context reader requires local issuance and keeps candidate and template admission false',()=>{
   const source=readFileSync(new URL('../packages/chains/src/candidate-proposal-service.ts',import.meta.url),'utf8').replaceAll('\r\n','\n');
-  assert.equal(createHash('sha256').update(source).digest('hex'),'6e7b5b12163773223bc51bd9aaebf7b5eb2a177f1d81987ee3928d9648d45f3a');
+  assert.equal(createHash('sha256').update(source).digest('hex'),'b339d767333fec1953cbc6f8f9300bdf7933231c6ea705a1f8f4ab5601c597e9');
   assert(source.includes('const issuedProposals = new WeakMap<object,'));
   const registration=source.indexOf('issuedProposals.set(result, issuance.value)');
   const publication=source.slice(source.lastIndexOf('}, signal);',registration),registration);
   for(const marker of ['active(signal);',"output.status !== 'succeeded' || !output.artifact",
-    'issuance.value.batch === batch','const result = freezeChain('])assert(publication.includes(marker),marker);
+    'issuance.value.owner.bindCapturedBatch(issuance.value.batch, batch)','const result = freezeChain('])assert(publication.includes(marker),marker);
   const context=source.slice(source.indexOf('export function describeIssuedKclCrystallizationAnalog('));
   let position=-1;
   for(const marker of ['issuedProposals.get(handle)','issued.batch.candidates.find(item => item.id === candidateId)',

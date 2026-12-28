@@ -101,6 +101,16 @@ export class ProposalAuthority {
     this.#hash = services.hash; this.#Fraction = services.Fraction; this.#yield = services.yieldControl;
   }
   async #sha(value: unknown): Promise<string> { const result = await this.#hash(proposalCanonical(value)); digest(result); return result; }
+  /** Transfer an issued batch capability across the executor's canonical JSON capture.
+   * The captured value must be structurally identical to a batch issued by this authority.
+   */
+  bindCapturedBatch(original: ProposalBatch, captured: ProposalBatch): void {
+    const scope = original && issuedBatches.get(original);
+    requireValue(scope && scope.native.authority === this, 'PROTOTYPE_NOT_ADMITTED');
+    wire(captured, 8 * 1024 * 1024);
+    requireValue(proposalCanonical(original) === proposalCanonical(captured), 'INTEGRITY_MISMATCH');
+    issuedBatches.set(captured, scope);
+  }
   async admit(prototypeInput: unknown, policyInput: unknown): Promise<AdmittedPrototype> {
     wire(prototypeInput, proposalProfile.prototypeBytes); wire(policyInput, proposalProfile.policyBytes);
     keys(prototypeInput, ['schema', 'id', 'family', 'composition', 'phase', 'structure']); keys(policyInput, ['schema', 'id', 'prototypeSHA256', 'groups', 'compositionLimits', 'limits']);
