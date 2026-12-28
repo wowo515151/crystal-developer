@@ -101,10 +101,12 @@ export function mountVaspProcarIngress(root, { inspect = inspectVaspProcar, pin 
       const selection = await pin(sourceBytes, bindingValue, axis);
       if (token !== generation || disposed) return;
       const receiptValue = { schema: receiptSchema, binding: bindingValue, selection };
+      const serializedReceipt = JSON.stringify(receiptValue);
+      if (new TextEncoder().encode(serializedReceipt).byteLength + 1 > receiptLimit) throw Object.assign(Error(), { code: 'RESOURCE_LIMIT' });
       const value = await inspect({ sourceBytes, binding: bindingValue, selection }, controller.signal);
       if (token !== generation || disposed || source.files?.[0] !== sourceFile || binding.value !== bindingText ||
           JSON.stringify(readSelector()) !== JSON.stringify(axis)) return;
-      receiptText.value = JSON.stringify(receiptValue, null, 2);
+      receiptText.value = serializedReceipt;
       renderResult(documentObject, report, value);
       report.hidden = false;
       status.textContent = 'Pinned and reopened this exact raw state. Copy the receipt text for later offline reopen; caller metadata and rights remain unverified.';

@@ -162,5 +162,36 @@ test('mounted workbench pins and reopens with SDK services, rejects changed axis
   assert.equal(repinned.selection.channel, 'd');
   assert.notEqual(repinned.selection.selectionSHA256, receiptValue.selection.selectionSHA256);
   assert.equal(report.hidden, false);
+
+  occurrence.value = ''; await occurrence.fire('input'); await pin.fire('click');
+  assert.match(status.textContent, /Veto: choose the original PROCAR/);
+  assert.equal(receiptText.value, '');
+  ui.view.dispose();
+});
+
+test('compact multibyte-safe receipt stays within the exact CLI reopen byte limit for a large valid binding', async () => {
+  const ui = fixture(inspectVaspProcar, pinVaspProcarInput);
+  const { source, binding, spin, occurrence, band, ion, channel, pin, 'receipt-text': receiptText, status, report } = ui.controls;
+  const siteOrder = Array.from({ length: 512 }, (_, index) => ({ ionIndex: index + 1,
+    siteId: `site:${String(index).padStart(3, '0')}${'x'.repeat(101)}`, element: 'Si', fractional: [index / 512, 0, 0], occupancy: 1 }));
+  const largeBinding = { phaseId: 'phase:large', taskId: 'task:large', sourceRunId: 'run:large', inputSHA256: '1'.repeat(64),
+    structureSHA256: '2'.repeat(64), cellRows: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], cellUnit: 'angstrom', siteOrder,
+    method: { name: 'VASP', version: '6.4.3', parametersSHA256: '3'.repeat(64) }, spinConvention: 'nonmagnetic',
+    energyUnit: 'eV', energyZero: 'caller supplied' };
+  const sourceText = `PROCAR lm decomposed\n# of k-points: 1 # of bands: 1 # of ions: 512\nk-point 1 : 0.50000000 0.00000000 0.00000000 weight = 1.00000000\n` +
+    `band 1 # energy -0.50000000 # occ. 1.00000000\nion s p d tot\n` +
+    siteOrder.map(site => `${site.ionIndex} 0.001 0.000 0.000 0.001`).join('\n') + '\ntot 0.512 0.000 0.000 0.512\n';
+  source.files = [file(sourceText)]; await source.fire('change');
+  binding.value = JSON.stringify(largeBinding); await binding.fire('input');
+  const bindingBytes = new TextEncoder().encode(binding.value).byteLength;
+  assert.ok(bindingBytes > 100000 && bindingBytes < 131072);
+  for (const [field, value] of [[spin, '1'], [occurrence, '0'], [band, '1'], [ion, '1'], [channel, 's']]) {
+    field.value = value; await field.fire('input');
+  }
+  await pin.fire('click');
+  assert.equal(report.hidden, false);
+  const receiptBytes = new TextEncoder().encode(receiptText.value).byteLength;
+  assert.ok(receiptBytes > 100000 && receiptBytes + 1 <= 131072);
+  assert.match(status.textContent, /Pinned and reopened/);
   ui.view.dispose();
 });
