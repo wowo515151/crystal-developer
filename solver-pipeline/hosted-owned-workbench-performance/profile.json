@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "owned-workbench-performance",
-  "sourceBase": "bbf7a26bd79ac8c7217d7f049c3336cbd853aea7",
+  "sourceBase": "cda7f8239d2c409a607a25fc033dadbed86e3f68",
   "files": [
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -433,7 +433,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "c69307d1c848feaf59d47e82d381dd9b130c6255123235849a51dc947ed3d4f8"
+      "sha256": "ce70e65f5b92735845ad84bdd406d89debcc58c4944aeb7b9ae79cc414ac08a3"
     },
     {
       "path": "apps/web/owned-workbench/retained-selection-controls.mjs",
@@ -1733,7 +1733,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "6f6522c8e04a277dc9fd680310aa842f29b9bf78b86c6c5cffb47735a9a1c9fd"
+      "sha256": "f028e4d3d3bad932e3e46598cc6ac6f9147d504f8713cffb56bcc5693ddeaad7"
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",

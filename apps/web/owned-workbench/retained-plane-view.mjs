@@ -23,12 +23,95 @@ import { checkMultiChainNodeRetention } from '../../../packages/sdk/src/chain-in
 import { planRetainedElectronicInputEdit, retainedElectronicStudyIdentity, retainedElectronicFreshnessForIdentity,
   retainedElectronicOutputNode } from './retained-electronic-invalidation.mjs';
 
+/** Mount the caller-supplied transport review controls used by the retained-plane view.
+ * This keeps the actual click, cancellation and stale-result path testable with inert controls.
+ */
+export function mountPeriodicTransportReviewControls(root, host, activeBasis, inspectOther = () => {},
+  inspectReview = inspectPeriodicTransportReview) {
+  const el = part => root.querySelector('[data-part="' + part + '"]');
+  let generation = 0, request;
+  const clear = (message = 'Selection or supplied transport bytes changed. Inspect again.', clearInput = false) => {
+    generation++;
+    request?.abort();
+    request = undefined;
+    if (clearInput) el('periodic-coverage-input').value = '';
+    el('periodic-coverage-report').textContent = '';
+    el('periodic-coverage-status').textContent = message;
+    el('cancel-periodic-coverage').disabled = true;
+  };
+  const inspect = async () => {
+    clear('Checking supplied transport evidence.');
+    const controller = request = new AbortController(), token = ++generation;
+    const selected = activeBasis(), current = host.current(), revision = current?.state.project.revision;
+    const structureId = el('structure').value, text = el('periodic-coverage-input').value;
+    el('periodic-coverage-report').textContent = '';
+    el('periodic-coverage-status').textContent = 'Checking the selected transport review against the exact active source and pack…';
+    el('cancel-periodic-coverage').disabled = false;
+    try {
+      if (!selected || selected.structure.id !== structureId)
+        throw Object.assign(Error('Inspect the current retained source cell before checking transport.'), { code: 'STALE_SELECTION' });
+      if (!text.trim()) throw Object.assign(Error('Paste the caller supplied transport evidence.'), { code: 'VALIDATION_FAILED' });
+      if (new TextEncoder().encode(text).length > 2097152)
+        throw Object.assign(Error('Caller supplied transport review exceeds its 2 MiB bound.'), { code: 'RESOURCE_LIMIT' });
+      const supplied = JSON.parse(text);
+      if (!supplied || typeof supplied !== 'object' || Array.isArray(supplied) ||
+          !['reports,selected','numericalReview,reports,selected'].includes(Object.keys(supplied).sort().join(',')))
+        throw Object.assign(Error('Transport input needs selected declarations, ordered reports and optional numericalReview.'), { code: 'VALIDATION_FAILED' });
+      const identity = supplied.selected;
+      if (!identity || typeof identity !== 'object' || Array.isArray(identity) ||
+          (identity.structureId !== undefined && identity.structureId !== selected.structure.id) ||
+          (identity.structureSHA256 !== undefined && identity.structureSHA256 !== selected.structureSHA256) ||
+          (identity.sourceRecord !== undefined && identity.sourceRecord !== selected.structure.provenance.sources[0].originalRecord) ||
+          (identity.structure?.id !== undefined && identity.structure.id !== selected.structure.id) ||
+          (identity.pack?.manifestSHA256 !== undefined && identity.pack.manifestSHA256 !== selected.pack.manifestSHA256))
+        throw Object.assign(Error('Caller review refers to a different retained selection or pack.'), { code: 'STALE_SELECTION' });
+      const transportInput = { selected: { ...identity,
+        structureId: selected.structure.id, structureSHA256: selected.structureSHA256,
+        sourceRecord: selected.structure.provenance.sources[0].originalRecord }, reports: supplied.reports };
+      if (Object.hasOwn(supplied, 'numericalReview')) transportInput.numericalReview = supplied.numericalReview;
+      const report = await inspectReview(transportInput, controller.signal);
+      if (controller.signal.aborted || token !== generation || text !== el('periodic-coverage-input').value ||
+          el('periodic-review-kind').value !== 'transport' || activeBasis() !== selected ||
+          el('structure').value !== structureId || host.current() !== current ||
+          host.current()?.state.project.revision !== revision) {
+        if (token === generation && !controller.signal.aborted)
+          clear('The selected structure, pack, project revision or supplied bytes changed. Clear or re-inspect before reuse.', true);
+        return;
+      }
+      el('periodic-coverage-report').textContent = formatPeriodicTransport(report);
+      el('periodic-coverage-status').textContent = 'Caller supplied transport metadata inspected for the exact active selection. No archive opened; no solver run; zero models admitted.';
+    } catch (error) {
+      if (controller.signal.aborted || token !== generation) return;
+      el('periodic-coverage-report').textContent = '';
+      const code = ['CANCELLED', 'RESOURCE_LIMIT', 'VALIDATION_FAILED', 'STALE_SELECTION', 'DEPENDENCY_UNAVAILABLE']
+        .includes(error?.code) ? error.code : error instanceof SyntaxError ? 'INVALID_JSON' : 'INSPECTION_UNAVAILABLE';
+      el('periodic-coverage-status').textContent = 'Review withheld · ' + code + '. ' + (error?.message || 'No result retained.');
+    } finally {
+      if (request === controller) {
+        request = undefined;
+        el('cancel-periodic-coverage').disabled = true;
+      }
+    }
+  };
+  el('periodic-coverage-input').addEventListener('input', () => clear('Caller supplied bytes changed. Inspect again before reusing a report.'));
+  for (const event of ['input', 'change']) el('periodic-review-kind').addEventListener(event, () =>
+    clear('Review type changed. Inspect the supplied bytes with the selected reader again.'));
+  for (const event of ['input', 'change']) el('structure').addEventListener(event, () =>
+    clear('Exact retained selection changed. Supplied bytes and prior report were cleared.', true));
+  el('cancel-periodic-coverage').addEventListener('click', () => clear('Review cancelled. No report was retained.'));
+  el('clear-periodic-coverage').addEventListener('click', () => clear('Caller supplied bytes and report cleared.', true));
+  el('inspect-periodic-coverage').addEventListener('click', () =>
+    el('periodic-review-kind').value === 'transport' ? inspect() : inspectOther());
+  return Object.freeze({ inspect, clear, dispose: () => clear('Workbench closed. Caller supplied transport bytes and report cleared.', true) });
+}
+
 /** Explicit, disposable selection and execution in the owned workbench. */
 export function mountRetainedPlaneView(root, host) {
   const el = part => root.querySelector('[data-part="' + part + '"]');
   const retainedPack = Object.freeze({ id: 'crystal:real:curated-v1', version: 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955',
     manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' });
   let generation = 0, controller, owner = Symbol('uninitialized'), revision, prepared, displayed;
+  let periodicTransportControls;
   const status = text => { el('status').textContent = text; };
   let electronicChooserGeneration = 0, electronicChooserRequest;
   let electronicChooserResult;
@@ -44,6 +127,7 @@ export function mountRetainedPlaneView(root, host) {
     el('electronic-chooser-status').textContent = message;
   }
   function clearPeriodicCoverage(message = 'Selection or supplied candidate rows changed. Inspect again before reusing a report.', clearInput = false) {
+    periodicTransportControls?.clear(message, clearInput);
     periodicCoverageGeneration++;
     periodicCoverageRequest?.abort();
     periodicCoverageRequest = undefined;
@@ -218,17 +302,6 @@ export function mountRetainedPlaneView(root, host) {
           structure: selected.structure, structureSHA256: selected.structureSHA256,
           methodId: retainedElectronicMethod, pack: selected.pack
         }, candidates: supplied }, request.signal);
-      } else if (kind === 'transport') {
-        const keys = supplied && typeof supplied === 'object' && !Array.isArray(supplied)
-          ? Object.keys(supplied).sort().join(',') : '';
-        if (!['reports,selected','numericalReview,reports,selected'].includes(keys))
-          throw Object.assign(Error('Transport input needs selected declarations, ordered reports and optional numericalReview.'), { code: 'VALIDATION_FAILED' });
-        assertActiveIdentity(supplied.selected);
-        const transportInput = { selected: { ...supplied.selected,
-          structureId: selected.structure.id, structureSHA256: selected.structureSHA256,
-          sourceRecord: selected.structure.provenance.sources[0].originalRecord }, reports: supplied.reports };
-        if (Object.hasOwn(supplied,'numericalReview')) transportInput.numericalReview = supplied.numericalReview;
-        report = await inspectPeriodicTransportReview(transportInput, request.signal);
       } else if (kind === 'subspace') {
         if (!supplied || typeof supplied !== 'object' || Array.isArray(supplied) ||
             Object.keys(supplied).sort().join(',') !== 'records,selection')
@@ -246,7 +319,8 @@ export function mountRetainedPlaneView(root, host) {
       if (request.signal.aborted || token !== periodicCoverageGeneration || text !== el('periodic-coverage-input').value ||
           kind !== el('periodic-review-kind').value || activeBasis() !== selected || el('structure').value !== structureId || host.current() !== current ||
           host.current()?.state.project.revision !== revision) {
-        clearPeriodicCoverage('The selected structure, pack, project revision or supplied bytes changed. Clear or re-inspect before reuse.', true);
+        if (token === periodicCoverageGeneration && !request.signal.aborted)
+          clearPeriodicCoverage('The selected structure, pack, project revision or supplied bytes changed. Clear or re-inspect before reuse.', true);
         return;
       }
       if (kind === 'materials-products') {
@@ -256,7 +330,6 @@ export function mountRetainedPlaneView(root, host) {
             ' · workflow ' + (row.workflowUUID ?? 'missing') + ' · calculation ' + (row.calculationUUID ?? 'missing'), String(row.index))));
       }
       if (kind === 'coverage') renderPeriodicCoverage(report);
-      else if (kind === 'transport') el('periodic-coverage-report').textContent = formatPeriodicTransport(report);
       else if (kind === 'subspace') renderPeriodicSubspace(report);
       else renderMaterialsCloudProducts(report);
       el('periodic-coverage-status').textContent = 'Caller supplied ' + kind + ' metadata inspected for the exact active selection. No archive opened; no solver run; zero models admitted.';
@@ -1042,6 +1115,7 @@ export function mountRetainedPlaneView(root, host) {
     return selected && selected.structure.id === el('structure').value && current === selected.project &&
       current?.state.project.revision === selected.projectRevision ? selected : undefined;
   }
+  periodicTransportControls = mountPeriodicTransportReviewControls(root, host, activeBasis, inspectPeriodicCoverage);
   function refreshCapabilities() {
     const selected = choices.find(row => row.structureId === el('structure').value);
     const currentBasis = activeBasis();
@@ -2115,11 +2189,6 @@ export function mountRetainedPlaneView(root, host) {
   showMaterialsProductControls();
   for (const event of ['input', 'change']) el('structure').addEventListener(event, () =>
     clearPeriodicCoverage('Exact retained selection changed. Supplied bytes and prior report were cleared.', true));
-  el('inspect-periodic-coverage').addEventListener('click', inspectPeriodicCoverage);
-  el('cancel-periodic-coverage').addEventListener('click', () =>
-    clearPeriodicCoverage('Review cancelled. No report was retained.'));
-  el('clear-periodic-coverage').addEventListener('click', () =>
-    clearPeriodicCoverage('Caller supplied bytes and report cleared.', true));
   for (const part of ['electronic-chooser-mode', 'electronic-chooser-output-select']) {
     el(part).addEventListener('input', () => clearElectronicChooser());
     el(part).addEventListener('change', () => clearElectronicChooser());
@@ -2182,6 +2251,7 @@ export function mountRetainedPlaneView(root, host) {
   refreshCapabilities();
   projectChanged();
   return { projectChanged, dispose() {
+    periodicTransportControls?.dispose();
     dftbReview.dispose();
     clearElectronicChooser('Chooser closed. No electronic archive was opened.');
     clearPeriodicCoverage('Workbench closed. Caller supplied coverage bytes and report cleared.', true);
