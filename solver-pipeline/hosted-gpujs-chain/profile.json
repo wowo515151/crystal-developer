@@ -435,9 +435,9 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "gitBlob": "169b058089ee8993484de0321deccb8eebd33e0a",
-      "sha256": "58df733b50f699a2a6183278acd1a9235b18a1bd3738f1f9cd97b905a14e1eec",
-      "bytes": 8970
+      "gitBlob": "ce8cffb0661fc4c69ff1fa8f1e8bc98b5cbe15d9",
+      "sha256": "89bace21ec219d9b3d541ff2b88aef8d5f8ed027e61f72011c1d5585cf5f37b8",
+      "bytes": 12270
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -549,9 +549,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "d1ba7dfdfb6019e7ac06dc1dc6ee3be099f0e492",
-      "sha256": "7c4d7db076796bf5369c407d9cbb60f56e54d9cb8f2c1f7e98939c4e35b99d81",
-      "bytes": 68011
+      "gitBlob": "701204626acff9d314d4fa8c436a0004b576aa07",
+      "sha256": "0f9abbe700b14289ff2af0b6e0576b45f7c682ee094d0a9a62d936e70c4b762b",
+      "bytes": 68486
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -2528,6 +2528,12 @@
       "bytes": 14908
     },
     {
+      "path": "packages/sdk/src/materials-project-band-pair.mjs",
+      "gitBlob": "53a772a84cc100597ed4bd5f5d3f4e9eec3a8193",
+      "sha256": "c9a27563e1653e2da8df8c02a4586671df9b26955d6502bce3f00be3c98d50d9",
+      "bytes": 3285
+    },
+    {
       "path": "packages/sdk/src/materials-project-bands.mjs",
       "gitBlob": "b23cabbdf98c15a67dcbe71a803bfa4d83a946b8",
       "sha256": "d1879285d41a7c96d1758a498b801924a5a157e6b3eaf14b85706b4942f9fa30",
@@ -2763,9 +2769,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "f67f41a8f1ff86815f5774f98cc5fc399d9ec218",
-      "sha256": "87baef0ddb9ea3253174ed7fdfa6240af5df10290743340a81b97316f490af48",
-      "bytes": 72844
+      "gitBlob": "0b0e20139f81d447b8078fc9e4039a27f0210c24",
+      "sha256": "1c06354c34e81631ece505f1407d6cc0703872017a912fd6e968677c7b3d0a22",
+      "bytes": 73006
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",
