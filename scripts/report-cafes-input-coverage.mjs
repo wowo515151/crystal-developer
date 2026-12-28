@@ -44,6 +44,52 @@ async function parity(method,argument,expected) {
     pin(result.value)===pin(expected),'AGENT_MISMATCH');
 }
 
+export function inspectCafesPhysicalIntegrity(record,payload) {
+  const fail = code => { throw Object.assign(Error('Stored CAFES integrity check failed.'),{code}); };
+  const metadata=JSON.parse(record?.basis_metadata?.raw_basis_metadata_json ?? 'null');
+  const ccsd=metadata?.ccsd;
+  if (!ccsd || !Array.isArray(record.atomic_numbers) || !Array.isArray(record.coordinates_angstrom)) fail('SOURCE_METADATA');
+  const charge=ccsd.charge, electrons=ccsd.electron_count, nuclearCharge=record.atomic_numbers.reduce((sum,value)=>sum+value,0);
+  if (!Number.isSafeInteger(charge) || !Number.isSafeInteger(electrons) || nuclearCharge-charge!==electrons) fail('ELECTRON_COUNT_ATOM_CHARGE');
+  const nao=record.nao, nmo=record.nmo, occupations=record.mo_occ_source_values;
+  if (!Number.isSafeInteger(nao) || nao<1 || nmo!==nao || !Array.isArray(occupations) || occupations.length!==nmo) fail('BASIS_DIMENSIONS');
+  if (occupations.some(value=>value!==0 && value!==2)) fail('RHF_OCCUPATION_UNSUPPORTED');
+  const occupiedElectrons=occupations.reduce((sum,value)=>sum+value,0);
+  if (occupiedElectrons!==electrons) fail('RHF_OCCUPATION_ELECTRON_COUNT');
+  const square=(matrix,n)=>Array.isArray(matrix) && matrix.length===n && matrix.every(row=>Array.isArray(row) && row.length===n && row.every(Number.isFinite));
+  const coeff=record.C_HF_AO_rows_MO_columns, overlap=record.S_overlap, density=record.D_CCSD_spin_summed_unrelaxed;
+  if (!square(coeff,nao) || !square(overlap,nao) || !square(density,nao) || payload?.basisFunctions!==nao || payload?.molecularOrbitals?.length!==nmo || payload?.densityMatrixCCSD?.length!==nao) fail('BASIS_DIMENSIONS');
+  if (ccsd.basis_name!==payload.basisName || pin(ccsd.resolved_basis_definition)!==pin(payload.basisDefinition) ||
+      pin(ccsd.ao_labels)!==pin(payload.aoLabels)) fail('BASIS_IDENTITY');
+  const sourceAtoms=record.atomic_numbers.map((atomicNumber,index)=>({atomicNumber,positionAngstrom:record.coordinates_angstrom[index]}));
+  if (sourceAtoms.some((row,index)=>!Array.isArray(record.coordinates_angstrom[index]) || record.coordinates_angstrom[index].length!==3) ||
+      pin(sourceAtoms)!==pin(payload.atoms)) fail('ATOM_ORDER_IDENTITY');
+  // Form SC, then C^T(SC), without a third-party linear-algebra runtime.
+  const sc=new Float64Array(nao*nao);
+  for (let i=0;i<nao;i++) for (let p=0;p<nmo;p++) {
+    let value=0; for (let j=0;j<nao;j++) value+=overlap[i][j]*coeff[j][p];
+    sc[i*nao+p]=value;
+  }
+  let orthogonalityResidual=0;
+  for (let p=0;p<nmo;p++) for (let q=0;q<nmo;q++) {
+    let value=0; for (let i=0;i<nao;i++) value+=coeff[i][p]*sc[i*nao+q];
+    orthogonalityResidual=Math.max(orthogonalityResidual,Math.abs(value-(p===q?1:0)));
+  }
+  if (!Number.isFinite(orthogonalityResidual) || orthogonalityResidual>1e-8) fail('RHF_OVERLAP_ORTHONORMALITY');
+  let densityTrace=0;
+  for (let i=0;i<nao;i++) for (let j=0;j<nao;j++) densityTrace+=density[i][j]*overlap[j][i];
+  if (!Number.isFinite(densityTrace) || Math.abs(densityTrace-electrons)>1e-6) fail('CCSD_TRACE_ELECTRON_COUNT');
+  const reportedMO=record.integrity_metrics?.max_abs_CtSC_minus_identity;
+  const reportedDensity=record.integrity_metrics?.trace_D_CCSD_S;
+  if (!Number.isFinite(reportedMO) || !Number.isFinite(reportedDensity) || Math.abs(reportedMO-orthogonalityResidual)>1e-8 || Math.abs(reportedDensity-densityTrace)>1e-6) fail('SOURCE_INTEGRITY_METRIC_MISMATCH');
+  return {status:'stored-input-integrity-consistent',charge,electronCount:electrons,nuclearCharge,
+    occupation:{allowedValues:[0,2],occupiedElectrons,occupiedOrbitals:occupations.filter(value=>value===2).length,emptyOrbitals:occupations.filter(value=>value===0).length},
+    atomOrderSHA256:pin(sourceAtoms),basis:{name:ccsd.basis_name,basisDefinitionSHA256:pin(ccsd.resolved_basis_definition),aoLabelsSHA256:pin(ccsd.ao_labels),nao,nmo,sharedAOFrame:true},
+    rhfOverlapOrthonormality:{independentMaxAbsResidual:orthogonalityResidual,sourceReportedMaxAbsResidual:reportedMO,tolerance:1e-8},
+    ccsdDensityTrace:{independentTraceOverlap:densityTrace,sourceReportedTraceOverlap:reportedDensity,electronCount:electrons,tolerance:1e-6},
+    scope:'Stored-data integrity and cross-input coherence only; no energy, orbital-field, density-field, basis accuracy, chemical-state or solver qualification.'};
+}
+
 async function inspectFrame(sample,asset,raw) {
   const {sampleId,moleculeId,formula}=sample;
   const levels=await listNativeCafesOrbitalLevels(sampleId);
@@ -57,6 +103,7 @@ async function inspectFrame(sample,asset,raw) {
     payload.source.sampleId===sampleId && payload.source.moleculeId===moleculeId && payload.formula===formula &&
     payload.sourceIntegrity.sourceSampleRawSHA256===raw.raw_json_sha256 && levels.sourceRecordSHA256===raw.raw_json_sha256,
     'FRAME_MISMATCH');
+  const physicalIntegrity=inspectCafesPhysicalIntegrity(source,payload);
   requireEvidence(payload.source.license==='CC BY 4.0' && payload.source.doi===levels.rights.doi &&
     payload.source.shardSHA256===CAFES_SHARD_SHA256 && levels.catalogueSHA256===CAFES_CATALOGUE_SHA256,
     'UNREVIEWED_SOURCE');
@@ -93,7 +140,7 @@ async function inspectFrame(sample,asset,raw) {
     geometryFrameSHA256:asset.geometryFrameSHA256,atomOrderSHA256:pin(payload.atoms),
     basis:payload.basisName,basisSHA256:pin(payload.basisDefinition),aoConvention:payload.aoConvention,
     aoOrderAndPhaseSHA256:pin([payload.aoLabels,payload.aoSourceIndices,payload.aoPhaseSigns]),
-    charge:payload.source.charge,sourceSpin:payload.source.sourceSpin,
+    charge:payload.source.charge,sourceSpin:payload.source.sourceSpin,physicalIntegrity,
     chargeClass:payload.source.charge===0?'neutral':'ion',phaseConvention:'as-stored-source-column',
     stereochemistry:'unassessed',connectivity:'unassessed',fields};
 }
@@ -180,7 +227,7 @@ export async function reviewMolecularInputs(receiptText) {
     return {method,operation,records,matched:records.filter(row=>row.firstFailure===null).length,
       excluded:records.filter(row=>row.disposition==='excluded').length};
   });
-  return {schema:'reviewed-molecular-inputs@3',execution:'not-run',authority:'none',scientificAdmissions:0,
+  return {schema:'reviewed-molecular-inputs@4',execution:'not-run',authority:'none',scientificAdmissions:0,
     retainedPubChem:{receiptSHA256:retainedMolecularSample.sha256,records:original.evidence.distinctSourceRecords,
       recordFirst:originalRecordFirst.rows.map(row=>({recordCid:row.recordCid,pairs:row.methods.map(pair=>({method:pair.methodId,firstFailure:pair.firstFailure}))})),
       methodFirst:original.rows.map(row=>({method:row.methodId,records:row.records.map(pair=>({recordCid:pair.recordCid,firstFailure:pair.firstFailure}))})),

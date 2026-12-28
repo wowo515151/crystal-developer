@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
-import { classifyRetainedMolecularRecord, reviewMolecularInputs } from '../scripts/report-cafes-input-coverage.mjs';
+import { buildCafesSpatialPayload } from '../scripts/cafes-spatial-payload.mjs';
+import { classifyRetainedMolecularRecord, inspectCafesPhysicalIntegrity, reviewMolecularInputs } from '../scripts/report-cafes-input-coverage.mjs';
 import { retainedMolecularSample } from '../packages/sdk/src/molecular-compatibility.mjs';
 
 const receipt=readFileSync(new URL('../../'+retainedMolecularSample.path,import.meta.url),'utf8');
@@ -16,7 +18,7 @@ test('the second intake refuses caller-granted access even when the row claims a
 test('retained source, SDK, serialized agent and viewer inputs agree on the frozen three-field cohort',
   {timeout:90000},async()=>{
     const report=await reviewMolecularInputs(receipt);
-    assert.equal(report.schema,'reviewed-molecular-inputs@3');
+    assert.equal(report.schema,'reviewed-molecular-inputs@4');
     assert.equal(report.execution,'not-run');
     assert.equal(report.authority,'none');
     assert.equal(report.scientificAdmissions,0);
@@ -38,6 +40,9 @@ test('retained source, SDK, serialized agent and viewer inputs agree on the froz
     assert.equal(stored.frames,100);
     assert.equal(stored.formulas,59);
     assert.equal(new Set(stored.rows.map(row=>row.moleculeId)).size,100);
+    assert.ok(stored.rows.every(row=>row.physicalIntegrity.status==='stored-input-integrity-consistent'));
+    assert.ok(stored.rows.every(row=>row.physicalIntegrity.basis.sharedAOFrame));
+    assert.ok(stored.rows.every(row=>row.physicalIntegrity.occupation.occupiedElectrons===row.physicalIntegrity.electronCount));
     assert.deepEqual(methodFirst.map(row=>row.matched),[100,100,100,0,0]);
     assert.equal(recordFirst.length,100);
     for (const [index,record] of recordFirst.entries()) {
@@ -94,4 +99,36 @@ test('class decisions preserve evidence gaps and do not infer stereochemistry or
   assert.equal(missing.ion.evidence,'SOURCE_CHARGE_MISSING');
   assert.equal(missing.stereoisomer.evidence,'ITEM_ISOMERIC_SMILES_OR_STEREO_LABEL_ABSENT');
   assert.equal(missing.fragment.evidence,'ITEM_BOND_GRAPH_AND_FRAGMENT_MEMBERSHIP_ABSENT');
+});
+
+test('pinned frame checks independently enforce atom, electron, RHF, basis, MO and CCSD coherence',()=>{
+  const index=JSON.parse(readFileSync(new URL('../electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json',import.meta.url),'utf8'));
+  const entry=index.samples[0];
+  const raw=JSON.parse(gunzipSync(readFileSync(new URL(`../electronic-pipeline/fixtures/cafes-qm9/catalogue/${entry.artifact}`,import.meta.url))));
+  const payload=buildCafesSpatialPayload(raw).payload;
+  const accepted=inspectCafesPhysicalIntegrity(raw,payload);
+  assert.equal(accepted.status,'stored-input-integrity-consistent');
+  assert.equal(accepted.basis.nao,raw.nao);
+  assert.equal(accepted.basis.nmo,raw.nmo);
+  assert.equal(accepted.occupation.occupiedElectrons,accepted.electronCount);
+  assert.ok(accepted.rhfOverlapOrthonormality.independentMaxAbsResidual<=accepted.rhfOverlapOrthonormality.tolerance);
+  assert.ok(Math.abs(accepted.ccsdDensityTrace.independentTraceOverlap-accepted.electronCount)<=accepted.ccsdDensityTrace.tolerance);
+
+  const changedCharge=structuredClone(raw);
+  const changedChargeMetadata=JSON.parse(changedCharge.basis_metadata.raw_basis_metadata_json);
+  changedChargeMetadata.ccsd.charge+=1;
+  changedCharge.basis_metadata.raw_basis_metadata_json=JSON.stringify(changedChargeMetadata);
+  assert.throws(()=>inspectCafesPhysicalIntegrity(changedCharge,buildCafesSpatialPayload(changedCharge).payload),{code:'ELECTRON_COUNT_ATOM_CHARGE'});
+
+  const changedOccupation=structuredClone(raw); changedOccupation.mo_occ_source_values[0]=1;
+  assert.throws(()=>inspectCafesPhysicalIntegrity(changedOccupation,buildCafesSpatialPayload(changedOccupation).payload),{code:'RHF_OCCUPATION_UNSUPPORTED'});
+
+  const changedMO=structuredClone(raw); changedMO.C_HF_AO_rows_MO_columns[0][0]+=0.1;
+  assert.throws(()=>inspectCafesPhysicalIntegrity(changedMO,buildCafesSpatialPayload(changedMO).payload),{code:'RHF_OVERLAP_ORTHONORMALITY'});
+
+  const reorderedPayload=structuredClone(payload); reorderedPayload.atoms.reverse();
+  assert.throws(()=>inspectCafesPhysicalIntegrity(raw,reorderedPayload),{code:'ATOM_ORDER_IDENTITY'});
+
+  const changedDensity=structuredClone(raw); changedDensity.D_CCSD_spin_summed_unrelaxed[0][0]+=0.1;
+  assert.throws(()=>inspectCafesPhysicalIntegrity(changedDensity,buildCafesSpatialPayload(changedDensity).payload),{code:'CCSD_TRACE_ELECTRON_COUNT'});
 });

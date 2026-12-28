@@ -9,7 +9,7 @@ exit signals missing or contradictory evidence. The script reads fixed paths.
 It accepts no network address, caller-specified review decision or rights
 override.
 
-The separate `reviewed-molecular-inputs@3` report is available through
+The separate `reviewed-molecular-inputs@4` report is available through
 `reviewMolecularInputs(receiptText)` in that script. It preserves the original
 eight PubChem summaries under their existing pin. Both methods for each of
 those eight records still fail at item-specific rights review. There is no
@@ -50,9 +50,14 @@ node --experimental-strip-types --test tests/cafes-input-coverage.test.mjs
 
 The focused regression verifies both directions, the positive retained-input
 controls, explicit missing-evidence classes, separate SDF and isomeric-SMILES
-exclusions, and rejection of caller-granted rights. Synthetic classifier
-cases exercise the ion and missing-charge branches; they are not cohort
-evidence.
+exclusions, and rejection of caller-granted rights. Version 4 also checks
+source atom order, nuclear charge minus charge against electron count, the
+complete RHF occupation vector, MO overlap orthonormality, and the CCSD
+density trace against the same source overlap matrix. Both stored matrices
+must use the pinned AO basis and dimensions. Synthetic classifier cases
+exercise the ion and missing-charge branches; they are not cohort evidence.
+These are consistency checks on retained inputs, not independent chemistry
+validation or method qualification.
 
 These checks cover the inputs to the viewer. Browser rendering, signed
 orbital agreement after basis mapping, grid error and density normalization
