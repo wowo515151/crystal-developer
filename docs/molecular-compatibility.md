@@ -17,16 +17,16 @@ first failure for the retained rows is `SOURCE_RIGHTS_UNASSESSED`; a caller
 cannot change that by supplying rights fields in a request. No row is marked
 permitted, method eligible, attempted, completed, or scientifically admitted.
 
+The planner copies each ordered request ID and selector from own data properties
+before awaiting receipt verification. Sparse arrays and accessor-backed request
+fields are rejected without calling their getters, so later caller mutation
+cannot change the rows being planned.
+
 Use request objects with unique `requestId` plus `recordCid` for record-first,
 or `methodId` for method-first. A repeated selector is retained as a duplicate
 row referring to its first request. Cancellation preserves remaining request
 positions. The SDK agent method is `molecular.compatibility.inspect`; the
 headless entry is:
-
-The planner copies each ordered request ID and selector from own data properties
-before awaiting receipt verification. Sparse arrays and accessor-backed request
-fields are rejected without calling their getters, so later caller mutation
-cannot change the rows being planned.
 
 ```text
 node apps/headless/commands/molecular-compatibility.mjs inspect
