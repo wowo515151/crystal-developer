@@ -54,8 +54,8 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '54e2d1ea55ffc91d337b13f1bc99e83d2f2429c6dc87f58de1a273e9b540c7a1' ]]
-          jq -e '.version == 1 and (.files | length == 445) and (.assets | length == 25)' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'bf839d995e276699f597cb36ba458b103be982558e5460cd452b56326f19d137' ]]
+          jq -e '.version == 1 and (.files | length == 447) and (.assets | length == 25)' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in
@@ -72,7 +72,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          EXPECTED_PROFILE_SHA256: 54e2d1ea55ffc91d337b13f1bc99e83d2f2429c6dc87f58de1a273e9b540c7a1
+          EXPECTED_PROFILE_SHA256: bf839d995e276699f597cb36ba458b103be982558e5460cd452b56326f19d137
         shell: bash
         run: |
           set -euo pipefail

@@ -11,7 +11,7 @@ const manifest = JSON.parse(read('scripts/owned-workbench-manifest.json'));
 
 test('performance sparse retrieval pins every emitted workbench module and exact audited pair payload', () => {
   assert.equal(profile.scope, 'owned-workbench-performance');
-  assert.equal(profile.files.length, 440);
+  assert.equal(profile.files.length, 441);
   assert.equal(profile.assets.length, 25);
   const entries = [...profile.files, ...profile.assets];
   assert.equal(new Set(entries.map(item => item.path)).size, entries.length);
@@ -34,12 +34,30 @@ test('workflow profile SHA, sparse counts and exact CAFES paths match without br
   const workflow = read('.github/workflows/owned-workbench-performance.yml').toString('utf8');
   assert.ok(workflow.includes('sha256sum "$profile" | cut -d \' \' -f 1)'));
   assert.ok(workflow.includes(sha(read(path))));
-  assert.match(workflow, /\(\.files \| length\) == 440 and \(\.assets \| length\) == 25/u);
+  assert.match(workflow, /\(\.files \| length\) == 441 and \(\.assets \| length\) == 25/u);
   for (const id of ['qm9_000014__frame-000270', 'qm9_000015__frame-000254'])
     assert.ok(workflow.includes('electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/' + id + '.json.gz'));
   assert.match(workflow, /GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=\/dev\/null/u);
   assert.match(workflow, /git fetch --no-tags --depth=1 --filter=blob:none origin "\$EXPECTED_SHA"/u);
-  assert.equal(verifyHostedSparseRetrievalClosure(Buffer.from(workflow), [...profile.files, ...profile.assets]).members, 465);
+  assert.equal(verifyHostedSparseRetrievalClosure(Buffer.from(workflow), [...profile.files, ...profile.assets]).members, 466);
+});
+
+test('boot and serving workflow guards match their repaired source profiles', () => {
+  for (const [scope, workflowPath, profilePath, count] of [
+    ['owned-workbench-stock-chrome-boot-and-selection', '.github/workflows/owned-workbench-boot.yml', 'solver-pipeline/hosted-owned-boot/profile.json', 447],
+    ['owned-workbench-static-serving', '.github/workflows/owned-workbench-serving.yml', 'solver-pipeline/hosted-owned-serving/profile.json', 443]
+  ]) {
+    const bytes = read(profilePath), current = JSON.parse(bytes), workflow = read(workflowPath).toString('utf8');
+    const digest = sha(bytes);
+    assert.equal(current.scope, scope);
+    assert.equal(current.files.length, count);
+    assert.equal(current.assets.length, 25);
+    assert.ok(workflow.includes(digest));
+    assert.ok(workflow.includes(`EXPECTED_PROFILE_SHA256: ${digest}`));
+    assert.ok(workflow.includes(`.files | length == ${count})`));
+    assert.equal(verifyHostedSparseRetrievalClosure(Buffer.from(workflow), [...current.files, ...current.assets]).members, count + 25);
+    assert.ok(current.files.some(item => item.path === 'dataviewer/solvers/adapters/browser-worker-capacity.mjs'));
+  }
 });
 
 test('optional worker inventory retains both absent and complete provisioned states', () => {

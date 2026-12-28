@@ -4,6 +4,7 @@ import { startBrowserWorkerTask } from './browser-worker-capacity.mjs';
 // A cancelled response does not release a computation lease.
 const capacity = 2;
 const idleRetirementMs = 30000;
+const maxWireBytes = 64000;
 const slots = [];
 let nextId = 0, cancellations = 0;
 const runtimeIdentity = Object.freeze({ schemaVersion:1, engine:'OpenChemLib JS', version:'9.26.0',
@@ -102,25 +103,69 @@ export function inspectBrowserCapturedChainBSmiles(request, signal) {
   const snapshot = snapshotWireData(request);
   return startBrowserWorkerTask('chain-b-captured', signal, admittedSignal => start(snapshot, admittedSignal, 'inspect-smiles'));
 }
-function snapshotWireData(value, state = { count: 0 }, depth = 0) {
+function snapshotWireData(value, state = { count: 0, bytes: 0, active: new WeakSet() }, depth = 0) {
   if (++state.count > 512 || depth > 10) throw error('RESOURCE_LIMIT');
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (value === null) { chargeWireBytes(state, 4); return value; }
+  if (typeof value === 'string') { chargeWireBytes(state, jsonStringBytes(value, maxWireBytes - state.bytes)); return value; }
+  if (typeof value === 'boolean') { chargeWireBytes(state, value ? 4 : 5); return value; }
+  if (typeof value === 'number' && Number.isFinite(value)) { chargeWireBytes(state, JSON.stringify(value).length); return value; }
   if (!value || typeof value !== 'object') throw error('VALIDATION_FAILED');
+  if (state.active.has(value)) throw error('VALIDATION_FAILED');
   const array = Array.isArray(value), proto = Object.getPrototypeOf(value);
   if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) throw error('VALIDATION_FAILED');
   const keys = Reflect.ownKeys(value);
-  if (keys.length > 256) throw error('RESOURCE_LIMIT');
-  const out = array ? [] : Object.create(null);
-  for (const key of keys) {
-    if (array && key === 'length') continue;
-    if (typeof key !== 'string') throw error('VALIDATION_FAILED');
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable) throw error('VALIDATION_FAILED');
-    out[key] = snapshotWireData(descriptor.value, state, depth + 1);
+  if (array) {
+    const length = Object.getOwnPropertyDescriptor(value, 'length')?.value;
+    if (!Number.isSafeInteger(length) || length < 0 || length > 256) throw error('RESOURCE_LIMIT');
+    if (keys.length !== length + 1) throw error('VALIDATION_FAILED');
+    chargeWireBytes(state, 2 + Math.max(0, length - 1));
+    const out = new Array(length);
+    state.active.add(value);
+    try {
+      for (let i = 0; i < length; i++) {
+        const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+        if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable) throw error('VALIDATION_FAILED');
+        out[i] = snapshotWireData(descriptor.value, state, depth + 1);
+      }
+    } finally { state.active.delete(value); }
+    return out;
   }
-  if (array && out.length !== value.length) throw error('VALIDATION_FAILED');
+  if (keys.length > 32) throw error('RESOURCE_LIMIT');
+  chargeWireBytes(state, 2 + Math.max(0, keys.length - 1));
+  const out = Object.create(null);
+  state.active.add(value);
+  try {
+    for (const key of keys) {
+      if (typeof key !== 'string' || ['__proto__', 'prototype', 'constructor', 'toJSON'].includes(key)) throw error('VALIDATION_FAILED');
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable) throw error('VALIDATION_FAILED');
+      chargeWireBytes(state, jsonStringBytes(key, maxWireBytes - state.bytes) + 1);
+      out[key] = snapshotWireData(descriptor.value, state, depth + 1);
+    }
+  } finally { state.active.delete(value); }
   return out;
+}
+function chargeWireBytes(state, bytes) {
+  if (!Number.isSafeInteger(bytes) || bytes < 0 || state.bytes + bytes > maxWireBytes) throw error('RESOURCE_LIMIT');
+  state.bytes += bytes;
+}
+function jsonStringBytes(value, remaining) {
+  let bytes = 2;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 0x22 || code === 0x5c) bytes += 2;
+    else if (code < 0x20) bytes += code === 8 || code === 9 || code === 10 || code === 12 || code === 13 ? 2 : 6;
+    else if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) { bytes += 4; i++; }
+      else bytes += 6;
+    } else if (code >= 0xdc00 && code <= 0xdfff) bytes += 6;
+    else if (code <= 0x7f) bytes++;
+    else if (code <= 0x7ff) bytes += 2;
+    else bytes += 3;
+    if (bytes > remaining) throw error('RESOURCE_LIMIT');
+  }
+  return bytes;
 }
 function start(request, signal, kind) {
   if (!signal || signal.aborted) throw error('CANCELLED');

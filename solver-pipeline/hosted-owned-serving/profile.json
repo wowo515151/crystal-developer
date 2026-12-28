@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "sourceBase": "c6e01d645d79a1594abd7a13f03c9de75fb7db37",
+  "sourceBase": "be91758c053b4f3e157325700b17dfaed3c812a7",
   "scope": "owned-workbench-static-serving",
   "buildManifestSHA256": {
-    "withoutOpenChemLib": "12c72178aa4a6fffef3c706f9127445e000bf7d835725ed429c3a5c6a36e9055"
+    "withoutOpenChemLib": "a06107a26a65d59eb74a2968c9e64e2f321eb38fc9d8dabfa64d04ee1362c007"
   },
   "activeBuildVariants": [
     "withoutOpenChemLib"
@@ -441,9 +441,9 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "gitBlob": "3fe0555d15f44166f649e608c077057262a044c4",
-      "sha256": "106bbe1ad235a44f59be421b069caad09749ed699dd57c31da5a5174b6730acb",
-      "bytes": 26948
+      "gitBlob": "792c05b05aea3c92650b9e1f3bef7417ef23186c",
+      "sha256": "20560409047374f9473dfcd4ed63ec5573d57a5da396d031172e39913fb3a1f1",
+      "bytes": 27068
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -639,9 +639,9 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-mmff94-view.mjs",
-      "gitBlob": "a2b95532bcfd7292ca21bbace4d55f9aba650562",
-      "sha256": "842df191e8ce81621b8f04782042c7a80b56dacf4232078faf5f64a9cbf32e8c",
-      "bytes": 21190
+      "gitBlob": "4d6873931541925d1b7b5dde67b4eae38ffb7ecc",
+      "sha256": "1b22f723dfb9b4ed556e93c5f18f85004b3514391a257ecedb5d414232dc7ed3",
+      "bytes": 21678
     },
     {
       "path": "apps/web/owned-workbench/retained-electronic-invalidation.mjs",
@@ -651,9 +651,9 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "gitBlob": "de282eaa4658ffc8351e2acc06ef2335e478a3d8",
-      "sha256": "c69307d1c848feaf59d47e82d381dd9b130c6255123235849a51dc947ed3d4f8",
-      "bytes": 143248
+      "gitBlob": "78dcae6ab00cf810feb6c008c43595539cdf0c78",
+      "sha256": "ce70e65f5b92735845ad84bdd406d89debcc58c4944aeb7b9ae79cc414ac08a3",
+      "bytes": 148380
     },
     {
       "path": "apps/web/owned-workbench/retained-selection-controls.mjs",
@@ -861,9 +861,15 @@
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
-      "gitBlob": "b2ac12b421bb11b2227cd9454880be8d440e9498",
-      "sha256": "3e0b932e612f088c26336819d002ef29b55eec285699955c7b9c0b1dd3d09619",
-      "bytes": 6184
+      "gitBlob": "b6f0ae5f3f4907d4d4dcbbc36cddf1b08a6840d7",
+      "sha256": "addc687310ed21ab42067ea413e48a0b8dabc61a311c3a6c1de3cc62785146c1",
+      "bytes": 9962
+    },
+    {
+      "path": "dataviewer/solvers/adapters/browser-worker-capacity.mjs",
+      "sha256": "7cd9d8ea3d9fc3309193725f889181553b8438bad55abbd3d55c817115e70895",
+      "gitBlob": "a4c52bac7e7444ce883eccfedc2f907eac1f7673",
+      "bytes": 3236
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
@@ -909,9 +915,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-pool.mjs",
-      "gitBlob": "276a345f1dc1f536596e484ef275d2978ec954d5",
-      "sha256": "e9c10803f58d19af04f55ead75560cd3a3f9b2e96eeadb44f679bfde588d28a7",
-      "bytes": 4427
+      "gitBlob": "c16f7b0b18afa388a03f5ed1ee7aae40d7ed3c8a",
+      "sha256": "728b087c677e781f55fca3e8ae27ee16fb29ace157606ea7129029a68727bc7f",
+      "bytes": 4751
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-validation.mjs",
@@ -951,9 +957,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-adapter.mjs",
-      "gitBlob": "b230aa5324193ff0d0f59c12ecc80577ae2e3b24",
-      "sha256": "c0ef664f5018ca5cb7e044b1eb44425d0c494cf00c716201df5f5854db98308e",
-      "bytes": 2234
+      "gitBlob": "bd970c5b42f65fde4d8ec2f42532af5e0c64047b",
+      "sha256": "982bce0eb36a4fd51a5d478fc50624c56b5399dc7fd5901fa59d45440a5d1a65",
+      "bytes": 2786
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs",
@@ -1371,9 +1377,9 @@
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
-      "gitBlob": "1503483ae7a71478741c8de4593810791ab03da8",
-      "sha256": "7584de5f05fd8d72a53c0144b74e6f91cf2c14d9fbd41add850798c4b107b8d1",
-      "bytes": 14374
+      "gitBlob": "7729e74fd95de38c1044d8fe7bf5bec2031518f1",
+      "sha256": "d2d81f9b21767957a75e344bd3b45474826c9f928c4fa57fa77cf121910e8eb1",
+      "bytes": 15003
     },
     {
       "path": "packages/chains/src/chain-f-comparison.ts",
@@ -1701,9 +1707,9 @@
     },
     {
       "path": "packages/chains/src/study-settlement.ts",
-      "gitBlob": "acad8411db584e9366151995ca72b9856b54cc50",
-      "sha256": "04a39cc6e0a248996b987f8f8bb627c8691eb368a2925d05b21207ac6776b71e",
-      "bytes": 8410
+      "gitBlob": "523aa69d3eea38e787c5652d088c856b1761080c",
+      "sha256": "214447b5a3c3503cda5e8c0cdacc3945a4201219e696d3cc71bb243787ce8856",
+      "bytes": 8480
     },
     {
       "path": "packages/chains/src/webgpu-md-lj-study.ts",
@@ -1899,9 +1905,9 @@
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
-      "gitBlob": "4244b90a663646ba37d16bb1060ff293518da7e9",
-      "sha256": "4b55ec6c2ff66e56bbf48407477bf2c432dcb006111a2cc7f27a1d086add0baf",
-      "bytes": 8788
+      "gitBlob": "9dc0c403c20b41d4f6ee70d7aa7c94daa4d4593e",
+      "sha256": "9b39dc2cebc8920a6f38fed2fa44482bb9c39e2dfd40c3a71c0314e64f4737f8",
+      "bytes": 8850
     },
     {
       "path": "packages/data/src/cafes-catalogue-selection.mjs",
@@ -1911,9 +1917,15 @@
     },
     {
       "path": "packages/data/src/cafes-derived-field.mjs",
-      "gitBlob": "fd894904587a38d9d2ffe6c028a1a57b206ec20f",
-      "sha256": "b03fd3b703ab4c008bf03134f5692ac5281e180ee84ca671d71055661c5702dc",
-      "bytes": 7610
+      "gitBlob": "cac80b72228dbebe79c550d681cb3670b671952e",
+      "sha256": "177d2aa76a1add613babea98ddb347262655258da307f335a89320670a65cf25",
+      "bytes": 8088
+    },
+    {
+      "path": "packages/data/src/cafes-grid-evidence.mjs",
+      "gitBlob": "25b756ccd7709653a29bba25b7e0abcb23558f3d",
+      "sha256": "6c09df83e573aa2335b3597ec667b2209d04737981b95ce7e98def2d67f5b71f",
+      "bytes": 3186
     },
     {
       "path": "packages/data/src/cafes-frontier-groups.mjs",
@@ -2403,9 +2415,9 @@
     },
     {
       "path": "packages/sdk/src/materials-project-energy-only-band-velocity.mjs",
-      "gitBlob": "68151d8e97492cf9e503c1eb91315ae36e40e48d",
-      "sha256": "6b71410acbd845bf304afe37e428ee8fe2d2be3860b54ec7a0ee5b8df1135b4c",
-      "bytes": 14873
+      "gitBlob": "98c0deee151a3e0c5e84c6c71b32cc726af17e73",
+      "sha256": "cf0ecc41290e946861cb654d2677b08bda001e2fec3d814962a8a1399986f892",
+      "bytes": 16522
     },
     {
       "path": "packages/sdk/src/materials-project-projection-order.mjs",
@@ -2613,9 +2625,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "9f80d65a4573094fc9f26fc6f698bf595243d0cb",
-      "sha256": "c4443f3d0dc08d19200bc4680af1fdeff1f1f91b7348d762587955ab9ee9e3bf",
-      "bytes": 73517
+      "gitBlob": "8f065dca25e6918eadbc32778151d05a6ac47f80",
+      "sha256": "8a579a3672b74d5e9e4e91a54a1101f633c6a0138a01ac4a7996440a8884accf",
+      "bytes": 73841
     },
     {
       "path": "scripts/owned-workbench-run-receipt.mjs",

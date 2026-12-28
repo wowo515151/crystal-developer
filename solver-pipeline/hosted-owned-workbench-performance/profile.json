@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "owned-workbench-performance",
-  "sourceBase": "cda7f8239d2c409a607a25fc033dadbed86e3f68",
+  "sourceBase": "be91758c053b4f3e157325700b17dfaed3c812a7",
   "files": [
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -425,7 +425,7 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-mmff94-view.mjs",
-      "sha256": "842df191e8ce81621b8f04782042c7a80b56dacf4232078faf5f64a9cbf32e8c"
+      "sha256": "1b22f723dfb9b4ed556e93c5f18f85004b3514391a257ecedb5d414232dc7ed3"
     },
     {
       "path": "apps/web/owned-workbench/retained-electronic-invalidation.mjs",
@@ -577,7 +577,11 @@
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
-      "sha256": "3e0b932e612f088c26336819d002ef29b55eec285699955c7b9c0b1dd3d09619"
+      "sha256": "addc687310ed21ab42067ea413e48a0b8dabc61a311c3a6c1de3cc62785146c1"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/browser-worker-capacity.mjs",
+      "sha256": "7cd9d8ea3d9fc3309193725f889181553b8438bad55abbd3d55c817115e70895"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
@@ -609,7 +613,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-pool.mjs",
-      "sha256": "e9c10803f58d19af04f55ead75560cd3a3f9b2e96eeadb44f679bfde588d28a7"
+      "sha256": "728b087c677e781f55fca3e8ae27ee16fb29ace157606ea7129029a68727bc7f"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-validation.mjs",
@@ -637,7 +641,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-adapter.mjs",
-      "sha256": "c0ef664f5018ca5cb7e044b1eb44425d0c494cf00c716201df5f5854db98308e"
+      "sha256": "982bce0eb36a4fd51a5d478fc50624c56b5399dc7fd5901fa59d45440a5d1a65"
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs",
@@ -1733,7 +1737,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "f028e4d3d3bad932e3e46598cc6ac6f9147d504f8713cffb56bcc5693ddeaad7"
+      "sha256": "8a579a3672b74d5e9e4e91a54a1101f633c6a0138a01ac4a7996440a8884accf"
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",

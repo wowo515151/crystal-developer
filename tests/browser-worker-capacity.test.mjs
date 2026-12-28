@@ -103,6 +103,16 @@ test('queued Chain B snapshots nested wire data at submission and rejects access
     const getter = {};
     Object.defineProperty(getter, 'smiles', { enumerable: true, get() { throw Error('getter invoked'); } });
     assert.throws(() => inspectBrowserCapturedChainBSmiles(getter, new AbortController().signal), /VALIDATION_FAILED/u);
+    const beforeOversized = posted.length;
+    const oversized = { text: 'x'.repeat(64000) };
+    for (const submit of [startBrowserCapturedChainB, inspectBrowserCapturedChainBSmiles])
+      assert.throws(() => submit(oversized, new AbortController().signal), error => error.code === 'RESOURCE_LIMIT');
+    const sparse = new Array(2); sparse[1] = 'x';
+    assert.throws(() => startBrowserCapturedChainB({ values: sparse }, new AbortController().signal), error => error.code === 'VALIDATION_FAILED');
+    assert.throws(() => startBrowserCapturedChainB({ values: new Array(257).fill('x') }, new AbortController().signal), error => error.code === 'RESOURCE_LIMIT');
+    const decorated = ['x']; decorated.extra = true;
+    assert.throws(() => inspectBrowserCapturedChainBSmiles({ values: decorated }, new AbortController().signal), error => error.code === 'VALIDATION_FAILED');
+    assert.equal(posted.length, beforeOversized, 'Rejected wire input must not reach a worker');
   } finally {
     for (const slot of holds) slot.release();
     if (task && posted[0]) workers[0]?.reply({ id: posted[0].id, type: 'result', project: '{}' });

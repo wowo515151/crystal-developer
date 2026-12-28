@@ -136,9 +136,10 @@ test('checks the selected runner and every owned workbench input before dispatch
   const extra = pin('packages/extra.mjs', '// required\n');
   const row = item => ({ path: item.path, sha256: item.sha256 });
   const manifest = pin('scripts/owned-workbench-manifest.json', JSON.stringify({ version: 1,
-    modules: [row(entry), row(extra)], assets: [], entry: row(pin('apps/entry.mjs', '// entry\n')),
-    html: row(pin('apps/index.html', '<html>\n')), style: row(pin('apps/style.css', 'body {}\n')) }));
-  const app = ['apps/entry.mjs','apps/index.html','apps/style.css'].map(path => {
+    modules: [row(entry), row(extra)], assets: [], entry: row(pin('apps/web/owned-workbench/entry.mjs', '// entry\n')),
+    html: row(pin('apps/web/owned-workbench/index.html', '<html>\n')),
+    style: row(pin('apps/web/owned-workbench/workbench.css', 'body {}\n')) }));
+  const app = ['apps/web/owned-workbench/entry.mjs','apps/web/owned-workbench/index.html','apps/web/owned-workbench/workbench.css'].map(path => {
     const gitBlob = git(['rev-parse', ':' + path]).toString().trim();
     return { path, gitBlob, sha256: sha(git(['cat-file','blob',gitBlob])) };
   });
