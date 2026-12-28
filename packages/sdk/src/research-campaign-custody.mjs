@@ -1,6 +1,8 @@
 import { sha256Text } from '../../chains/src/sha256.ts';
 import {
   createResearchCampaignCustody as create,
+  inspectResearchCampaignCustodyIndex as inspectIndex,
+  inspectResearchCampaignCustodyReceipt as inspectReceipt,
   inspectResearchCampaignCustody as inspect,
   inspectResearchCampaignCustodyPart as inspectPart,
   restoreResearchCampaignCustodyInert as restoreInert,
@@ -25,8 +27,17 @@ export function inspectResearchCampaignCustody(bundle) {
 }
 
 /** Verify one included package against the full digest-pinned index for incremental review. */
-export function inspectResearchCampaignCustodyPart(index, indexSHA256, part) {
-  return inspectPart(index, indexSHA256, part, ownedServices(), sha256Text);
+export function inspectResearchCampaignCustodyPart(index, indexSHA256, part, signal) {
+  return inspectPart(index, indexSHA256, part, ownedServices(), sha256Text, signal);
+}
+
+/** Validate only an index and receipt pin; no package bodies are retained. */
+export function inspectResearchCampaignCustodyIndex(index, indexSHA256) {
+  return inspectIndex(index, indexSHA256, sha256Text);
+}
+
+export function inspectResearchCampaignCustodyReceipt(index, indexSHA256, text) {
+  return inspectReceipt(index, indexSHA256, text, sha256Text);
 }
 
 /** Restore all included project packages in a fresh memory store. No caller store is changed. */

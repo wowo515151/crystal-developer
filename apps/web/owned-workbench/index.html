@@ -13,7 +13,7 @@
     <p>Inspect sources, manage local projects and run bounded studies. Source records and conditional accounting do not establish measured performance or actual cost.</p>
     <nav class="workbench-nav" aria-label="Workbench sections">
       <div><strong>Acquire and inspect</strong><a href="#molecule-source">PubChem</a><a href="#molecular-compatibility">Molecular compatibility</a><a href="#cod-source">COD</a><a href="#orbital-source-panel">Orbital source</a><a href="#wannier90-hr-panel">Wannier90 hr.dat</a><a href="#band-slice">Band slice</a><a href="#source-study">Computed study</a></div>
-      <div><strong>Project and studies</strong><a href="#project">Project and evidence</a><a href="#gpujs-workbench-panel">GPU matrix study</a><a href="#detector-study">Declared detector</a><a href="#route-references">Route and price references</a><a href="#silicon-source">Silicon input</a></div>
+      <div><strong>Project and studies</strong><a href="#project">Project and evidence</a><a href="#research-campaign-custody">Campaign custody</a><a href="#gpujs-workbench-panel">GPU matrix study</a><a href="#detector-study">Declared detector</a><a href="#route-references">Route and price references</a><a href="#silicon-source">Silicon input</a></div>
       <div><strong>Chains and candidates</strong><a href="#chain-a">Chain A</a><a href="#chain-a-graph">Graph</a><a href="#chain-campaign">Campaign</a><a href="#chain-b">Chain B</a><a href="#chain-d">Chain D</a><a href="#chain-e">Chain E</a><a href="#chain-f">Chain F</a><a href="#candidate-proposals-panel">Candidates</a></div>
       <div><strong>Conditional tools</strong><a href="#thermal-screen">Thermal</a><a href="#zt-handoff">Ceramic and ZT</a><a href="#slme-screen">SLME</a><a href="#absorber-comparison-panel">Absorber comparison</a><a href="#nominal-process">Process</a><a href="#cost-study">Cost</a><a href="#replay">Read-only replay</a><a href="#native-command-console">Native console</a></div>
     </nav>
@@ -249,6 +249,23 @@
       </div>
     </section>
     <section id="cafes-workbench-panel" hidden></section>
+    <section id="research-campaign-custody" aria-labelledby="research-campaign-custody-heading">
+      <h2 id="research-campaign-custody-heading">Incremental research campaign custody review</h2>
+      <p>Choose the exact local index and its recorded SHA-256. Verify the external receipt pin, then select one included package at a time in index order. Only the index and current package are read; checked package text is discarded. This verifies custody structure and bytes only. It does not restore, execute, grant rights, or qualify science.</p>
+      <label>Campaign index JSON (up to 256 KiB) <input type="file" accept=".json,application/json" data-campaign-custody="index"></label>
+      <label>Expected index SHA-256 <input type="text" maxlength="64" spellcheck="false" autocomplete="off" data-campaign-custody="index-pin"></label>
+      <button type="button" data-campaign-custody="load-index">Verify index</button>
+      <label>Included external receipt (up to 64 KiB; required only when the index says included) <input type="file" accept=".json,application/json,text/plain" data-campaign-custody="receipt"></label>
+      <button type="button" data-campaign-custody="verify-receipt">Verify receipt pin</button>
+      <label>Next indexed included part <select data-campaign-custody="ordinal"></select></label>
+      <label>One package file (up to 2 MiB) <input type="file" data-campaign-custody="part"></label>
+      <button type="button" data-campaign-custody="verify-part">Verify one package</button>
+      <button type="button" data-campaign-custody="cancel" disabled>Cancel pending check</button>
+      <button type="button" data-campaign-custody="clear">Clear review</button>
+      <p data-campaign-custody="next"></p>
+      <p data-campaign-custody="status" role="status" aria-live="polite">Choose the local index and verify its external receipt pin.</p>
+      <div data-campaign-custody="result"></div>
+    </section>
     <section id="detector-study"><h2>Declared detector study</h2><div id="declared-detector-panel"></div></section>
     <section id="source-study"><h2>Computed source study</h2>
       <p>JARVIS JVASP-116, CC BY 4.0. Physical specimen and product form are unknown. The source is a computed record.</p>

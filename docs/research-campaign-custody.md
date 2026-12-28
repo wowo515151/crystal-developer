@@ -31,9 +31,24 @@ Existing per-package rights and dependency disclosures remain unchanged.
 complete index and its index SHA-256. Call it for each included ordinal when a
 transport or agent has a per-message size limit. A client must account for
 every included ordinal exactly once before treating the whole index as
-inspected. The serialized agent and stdin-only headless command expose this
-single-part operation. The SDK also exposes full in-memory index and part
+inspected. The serialized agent and stdin-only headless command expose
+`inspect-index`, `inspect-receipt`, and `inspect-part` operations. The SDK also
+exposes these bounded index, receipt and part checks plus full in-memory
 inspection.
+
+For bounded interactive review, `inspectResearchCampaignCustodyIndex` checks
+the canonical index digest and shape without reading package bodies, while
+`inspectResearchCampaignCustodyReceipt` verifies the separately selected
+included receipt text or records a reference-only/unavailable receipt state.
+The owned workbench's Campaign custody panel then accepts one included package
+file at a time in index order. It discards that text after SDK inspection and
+retains only the index and compact verified identity results. Changing the
+index, receipt, or pending package cancels the active review; repeated,
+altered, missing, or out-of-order included parts cannot complete the seal.
+Reference-only and unavailable rows remain explicit and do not become verified
+package bodies. A completed seal means the indexed custody bytes were checked;
+it confers no execution authority, rights, restoration, or scientific
+qualification.
 
 `restoreResearchCampaignCustodyInert` first verifies the full index and every
 included package, then uses the existing inert package import in a new memory
@@ -45,7 +60,9 @@ does not gain authority to execute, resume or qualify a study.
 The API is available from `packages/sdk/src/research-campaign-custody.mjs`.
 For line-oriented serialized review, send one indexed part at a time through
 `packages/sdk/src/research-campaign-custody-agent.mjs` with method
-`research.campaign.custody.inspect-part`. The headless command
+`research.campaign.custody.inspect-part`; the same agent/CLI accepts
+`research.campaign.custody.inspect-index` and
+`research.campaign.custody.inspect-receipt` for their bounded checks. The headless command
 `apps/headless/commands/research-campaign-custody.mjs` accepts that same JSON
 request on stdin and writes a compact JSON receipt to stdout. It reads no file
 paths and performs no URL requests.

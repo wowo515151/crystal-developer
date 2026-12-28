@@ -11,6 +11,14 @@ export function inspectResearchCampaignCustody(bundle: ResearchCampaignCustodyBu
   trust: 'validated-inert-data'; authority: 'none'; scientificQualification: 'not-assessed'; imported: false;
 }>;
 export function inspectResearchCampaignCustodyPart(index: ResearchCampaignCustodyBundle['index'], indexSHA256: string,
-  part: ResearchCampaignCustodyBundle['parts'][number]): Promise<VerifiedCampaignPart>;
+  part: ResearchCampaignCustodyBundle['parts'][number], signal?: AbortSignal): Promise<VerifiedCampaignPart>;
+export function inspectResearchCampaignCustodyIndex(index: ResearchCampaignCustodyBundle['index'], indexSHA256: string): Promise<{
+  campaignId: string; indexSHA256: string; externalReceipt: ResearchCampaignCustodyBundle['index']['externalReceipt'];
+  parts: readonly ResearchCampaignCustodyBundle['index']['parts'][number][]; trust: 'validated-index-only';
+  authority: 'none'; scientificQualification: 'not-assessed';
+}>;
+export function inspectResearchCampaignCustodyReceipt(index: ResearchCampaignCustodyBundle['index'], indexSHA256: string,
+  text?: string): Promise<{ availability: string; id: string; version: string; sha256: string | null; bytes: number | null;
+    state: 'verified-included' | 'verified-reference-only' | 'explicitly-unavailable' }>;
 export function restoreResearchCampaignCustodyInert(bundle: ResearchCampaignCustodyBundle,
   signal?: AbortSignal): Promise<unknown>;

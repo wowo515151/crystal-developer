@@ -293,8 +293,9 @@ async function inspectIncludedPart(ordinal: number, text: string, row: CampaignP
 }
 
 export async function inspectResearchCampaignCustodyPart(rawIndex: unknown, expectedIndexSHA256: string, rawPart: unknown,
-  services: ProjectServices, hashText: ResearchPackageHash) {
+  services: ProjectServices, hashText: ResearchPackageHash, signal?: AbortSignal) {
   try {
+    if (signal?.aborted) fail('CANCELLED');
     digest(expectedIndexSHA256);
     const wrapper = snapshot(rawPart, ['ordinal', 'text']);
     if (!Number.isSafeInteger(wrapper.ordinal) || typeof wrapper.text !== 'string') fail();
@@ -302,10 +303,42 @@ export async function inspectResearchCampaignCustodyPart(rawIndex: unknown, expe
     const indexText = canonicalIndex(index);
     if (utf8Bytes(indexText) > researchCampaignCustodyLimits.indexBytes) fail('RESOURCE_LIMIT');
     if (await hashText(indexText) !== expectedIndexSHA256) fail('INTEGRITY_MISMATCH');
+    if (signal?.aborted) fail('CANCELLED');
     const row = index.parts[wrapper.ordinal as number];
     if (!row || row.availability !== 'included') fail();
-    return freeze(await inspectIncludedPart(wrapper.ordinal as number, wrapper.text, row, services, hashText));
+    const inspected = await inspectIncludedPart(wrapper.ordinal as number, wrapper.text, row, services, hashText);
+    if (signal?.aborted) fail('CANCELLED');
+    return freeze(inspected);
   } catch (error) { if (error instanceof ResearchCampaignCustodyError) throw error; asError(error); }
+}
+
+/** Validate a bounded index before incremental review; returns pins only, never package bodies. */
+export async function inspectResearchCampaignCustodyIndex(rawIndex: unknown, expectedIndexSHA256: string,
+  hashText: ResearchPackageHash) {
+  try {
+    digest(expectedIndexSHA256);
+    const index = captureIndex(rawIndex), indexText = canonicalIndex(index);
+    if (utf8Bytes(indexText) > researchCampaignCustodyLimits.indexBytes) fail('RESOURCE_LIMIT');
+    if (await hashText(indexText) !== expectedIndexSHA256) fail('INTEGRITY_MISMATCH');
+    return freeze({ campaignId: index.campaignId, indexSHA256: expectedIndexSHA256,
+      externalReceipt: index.externalReceipt, parts: index.parts,
+      trust: 'validated-index-only' as const, authority: 'none' as const, scientificQualification: 'not-assessed' as const });
+  } catch (error) { if (error instanceof ResearchCampaignCustodyError) throw error; asError(error); }
+}
+
+/** Check the external receipt pin independently without retaining the text after this call. */
+export async function inspectResearchCampaignCustodyReceipt(rawIndex: unknown, expectedIndexSHA256: string,
+  rawReceiptText: unknown, hashText: ResearchPackageHash) {
+  const checked = await inspectResearchCampaignCustodyIndex(rawIndex, expectedIndexSHA256, hashText);
+  const pin = checked.externalReceipt;
+  if (pin.availability !== 'included') return freeze({ availability: pin.availability, id: pin.id, version: pin.version,
+    sha256: pin.sha256, bytes: pin.bytes, ...(pin.availability === 'unavailable' ? { unavailableReason: pin.unavailableReason } : {}),
+    state: pin.availability === 'unavailable' ? 'explicitly-unavailable' as const : 'verified-reference-only' as const });
+  if (typeof rawReceiptText !== 'string') fail('REFERENCE_UNRESOLVED');
+  const bytes = utf8Bytes(rawReceiptText);
+  if (bytes !== pin.bytes || bytes > researchCampaignCustodyLimits.receiptBytes || await hashText(rawReceiptText) !== pin.sha256) fail('INTEGRITY_MISMATCH');
+  return freeze({ availability: pin.availability, id: pin.id, version: pin.version, sha256: pin.sha256, bytes,
+    state: 'verified-included' as const });
 }
 
 async function inspectCapturedCampaign(captured: ReturnType<typeof captureBundle>, services: ProjectServices, hashText: ResearchPackageHash) {

@@ -22,6 +22,7 @@ import { SharedMaterialStudySession } from '../../headless/src/shared-material-s
 import { mountRetainedPlaneView } from './retained-plane-view.mjs';
 import { mountBandSlice } from './band-slice-view.mjs';
 import { mountMolecularCompatibility } from './molecular-compatibility-view.mjs';
+import { mountResearchCampaignCustody } from './research-campaign-custody-view.mjs';
 import { replayPortableSourceStudy } from '../../headless/src/portable-source-study-replay.ts';
 import { saveMgoEiaIndustrialPriceReference } from '../../headless/src/mgo-eia-reference-save.ts';
 import { saveMgoProcessFlowInput, assessSavedMgoProcessFlowInput } from '../../headless/src/mgo-process-flow-save.ts';
@@ -502,6 +503,8 @@ mountBandSlice(byId('band-slice'));
 const qeProjwfcView = mountQeProjwfc(byId('qe-projwfc'));
 window.addEventListener('pagehide', event => { if (!event.persisted) qeProjwfcView.dispose(); });
 mountMolecularCompatibility(byId('molecular-compatibility'));
+const researchCampaignCustodyView = mountResearchCampaignCustody(byId('research-campaign-custody'));
+window.addEventListener('pagehide', event => { if (!event.persisted) researchCampaignCustodyView.dispose(); });
 const retainedPlaneView = mountRetainedPlaneView(byId('retained-plane-panel'), { current: () => session, openCatalogue,
   prepareRestore: text => projectRestore.prepareInspection(text),
   changed: current => showProjectState(current) });
