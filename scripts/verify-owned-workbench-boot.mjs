@@ -1,10 +1,11 @@
-// Hosted stock-Chrome startup only. The application and server are unmodified.
+// Hosted stock-Chrome startup followed by a separately restricted selection fixture.
 import { createHash } from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
-import { verifyHostedWorkbenchBuild } from './verify-owned-workbench-build.mjs';
+import { verifyHostedWorkbenchBuild, verifyOwnedWorkbenchBuild } from './verify-owned-workbench-build.mjs';
 import { ownedWorkbenchPort } from './serve-owned-workbench.mjs';
 
 const check = (condition, message) => { if (!condition) throw new Error(message); };
@@ -22,13 +23,51 @@ const chrome = '/opt/google/chrome/google-chrome';
 check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() ===
   'Google Chrome 158.0.8127.88', 'Chrome identity mismatch');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'owned-boot-'));
-const cleanup = { chromeExitObserved: false, chromeGroupSignal: null, serverExitObserved: false, tempRemoved: false };
-let server, browser, report;
+const cleanup = { chromeExitObserved: true, chromeGroupSignal: 'not-needed', serverExitObserved: true,
+  selectionServerExitObserved: true, tempRemoved: false };
+let server, selectionServer, report;
+const browsers = [];
 const waitExit = child => new Promise(resolve => {
   if (!child || child.exitCode !== null || child.signalCode !== null) { resolve(true); return; }
   const timer = setTimeout(() => resolve(false), 3000);
   child.once('exit', () => { clearTimeout(timer); resolve(true); });
 });
+async function chromeDOM(url, dataDirectory, { downloadDirectory, virtualTime = 2000 } = {}) {
+  const args = ['--headless', '--no-first-run', '--no-default-browser-check',
+    '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions', '--disable-gpu',
+    '--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=127.0.0.1',
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    '--user-data-dir=' + dataDirectory, '--timeout=15000', '--virtual-time-budget=' + virtualTime,
+    '--dump-dom', url];
+  if (downloadDirectory) args.splice(args.length - 2, 0, '--download-dir=' + downloadDirectory);
+  const browser = spawn(chrome, args, { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  browsers.push(browser);
+  return await new Promise((resolve, reject) => {
+    const chunks = []; let size = 0, diagnostic = '';
+    const timer = setTimeout(() => reject(Error('Chrome timeout')), 60000);
+    browser.once('error', error => { clearTimeout(timer); reject(error); });
+    browser.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk.toString()).slice(-4096); });
+    browser.stdout.on('data', chunk => {
+      size += chunk.length;
+      if (size > 8 * 1024 * 1024) { clearTimeout(timer); reject(Error('DOM size limit')); return; }
+      chunks.push(chunk);
+    });
+    browser.once('close', code => {
+      clearTimeout(timer);
+      if (code !== 0) reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ?
+        'Chrome sandbox unavailable' : 'Chrome exit ' + code));
+      else resolve(Buffer.concat(chunks).toString('utf8'));
+    });
+  });
+}
+async function waitForFile(path) {
+  const end = Date.now() + 5000;
+  while (Date.now() < end) {
+    if (existsSync(path)) return;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw Error('Selection download was not observed');
+}
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
   const { variant, files, bytes } = verifyHostedWorkbenchBuild(built, profile.buildManifestSHA256);
@@ -50,30 +89,9 @@ try {
   const url = 'http://127.0.0.1:' + ownedWorkbenchPort + '/crystal-developer/';
   check(ready.url === url && ready.files === files && ready.bytes === bytes &&
     ready.manifestSHA256 === built.manifestSHA256, 'Server identity');
-  // No injected page, script, response or CSP. The dead local proxy and resolver
-  // prevent external access. The only bypass is the real loopback server.
-  browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check',
-    '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions', '--disable-gpu',
-    '--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=127.0.0.1',
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-    '--user-data-dir=' + join(temp, 'chrome'), '--timeout=15000', '--virtual-time-budget=2000', '--dump-dom', url],
-    { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
-  const dom = await new Promise((resolve, reject) => {
-    const chunks = []; let size = 0, diagnostic = '';
-    const timer = setTimeout(() => reject(Error('Chrome timeout')), 60000);
-    browser.once('error', error => { clearTimeout(timer); reject(error); });
-    browser.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk.toString()).slice(-4096); });
-    browser.stdout.on('data', chunk => {
-      size += chunk.length;
-      if (size > 8 * 1024 * 1024) { clearTimeout(timer); reject(Error('DOM size limit')); return; }
-      chunks.push(chunk);
-    });
-    browser.once('close', code => {
-      clearTimeout(timer);
-      if (code !== 0) reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ? 'Chrome sandbox unavailable' : 'Chrome exit ' + code));
-      else resolve(Buffer.concat(chunks).toString('utf8'));
-    });
-  });
+
+  // First launch is the original unmodified application and original startup checks.
+  const dom = await chromeDOM(url, join(temp, 'chrome-boot'));
   const prefixes = ['workbench-chain-a-', 'workbench-chain-d-', 'workbench-chain-e-', 'workbench-chain-f-',
     'workbench-chain-thermal-', 'workbench-chain-ceramic-', 'workbench-chain-zt-', 'workbench-chain-slme-',
     'workbench-campaign-', 'workbench-chain-a-graph-'];
@@ -85,16 +103,98 @@ try {
     dom.includes('name="a.label"') && dom.includes('name="b.label"') &&
     /id="project-state"[^>]*>No project open\./.test(dom) &&
     /id="status"[^>]*>Ready\./.test(dom), 'Initial control state missing');
+  const stockBoot = { domSHA256: hash(dom), domBytes: Buffer.byteLength(dom), initialControls: true,
+    sourceStudiesLoaded: true, mounts };
+
+  // The next origin exposes only this exact page, its same-origin stylesheet and
+  // the inspected emitted selection-module closure. It has no provider or write API.
+  const verified = verifyOwnedWorkbenchBuild(built.output, built.manifestSHA256);
+  const selectionRoutes = new Map();
+  const emittedPaths = [
+    '/crystal-developer/', '/crystal-developer/apps/web/owned-workbench/workbench.css',
+    '/crystal-developer/apps/web/owned-workbench/band-slice-view.mjs',
+    '/crystal-developer/packages/sdk/src/materials-project-bands.mjs',
+    '/crystal-developer/packages/sdk/src/materials-project-projection-order.mjs',
+    '/crystal-developer/packages/sdk/src/materials-project-band-pair.mjs',
+    '/crystal-developer/packages/sdk/src/materials-project-band-custody.mjs',
+    '/crystal-developer/packages/imports/src/json.js', '/crystal-developer/packages/contracts/src/json.js',
+    '/crystal-developer/packages/chains/src/sha256.js'
+  ];
+  for (const path of emittedPaths) {
+    const route = verified.routes.get(path);
+    check(route, 'Selection closure missing: ' + path);
+    selectionRoutes.set(path, route);
+  }
+  const fixtureHTML = readFileSync('apps/web/owned-workbench/selection-qualification.html');
+  const fixtureScript = readFileSync('apps/web/owned-workbench/selection-qualification-fixture.mjs');
+  selectionRoutes.set('/selection-qualification/', { type: 'text/html; charset=utf-8', body: fixtureHTML });
+  selectionRoutes.set('/selection-qualification/?reopen=1', { type: 'text/html; charset=utf-8', body: fixtureHTML });
+  selectionRoutes.set('/selection-qualification/selection-qualification-fixture.mjs',
+    { type: 'text/javascript; charset=utf-8', body: fixtureScript });
+  selectionRoutes.set('/favicon.ico', { type: 'image/x-icon', body: Buffer.alloc(0) });
+  const requests = [];
+  const csp = "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+  selectionServer = createServer((request, response) => {
+    const host = selectionServer.address()?.port === 4174 ? '127.0.0.1:4174' : '';
+    const route = request.headers.host === host && ['GET', 'HEAD'].includes(request.method) ? selectionRoutes.get(request.url) : undefined;
+    requests.push({ method: request.method, url: request.url, status: route ? 200 : 404 });
+    response.writeHead(route ? 200 : 404, { 'Content-Type': route?.type ?? 'text/plain; charset=utf-8',
+      'Content-Security-Policy': csp, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+    response.end(route && request.method === 'GET' ? route.body : undefined);
+  });
+  await new Promise((resolve, reject) => {
+    selectionServer.once('error', reject);
+    selectionServer.listen(4174, '127.0.0.1', resolve);
+  });
+  const downloadDirectory = join(temp, 'selection-download');
+  mkdirSync(downloadDirectory);
+  const selectionURL = 'http://127.0.0.1:4174/selection-qualification/';
+  const firstSelectionDOM = await chromeDOM(selectionURL, join(temp, 'chrome-selection-first'),
+    { downloadDirectory, virtualTime: 5000 });
+  const resultMatch = firstSelectionDOM.match(/id="qualification-result"[^>]*data-selection-result="([^"]+)"[^>]*>([^<]*)/);
+  check(resultMatch?.[1] === 'passed', 'Initial selection fixture failed');
+  const firstSelection = JSON.parse(resultMatch[2]);
+  check(firstSelection.phase === 'saved-selection' && firstSelection.downloadRequested === true &&
+    firstSelection.energyEV === 9 && firstSelection.rawValue === 0.45 && firstSelection.sourcePosition.kIndex === 95,
+    'Initial exact selection evidence');
+  const savedPath = join(downloadDirectory, 'band-selection.json');
+  await waitForFile(savedPath);
+  const savedBytes = readFileSync(savedPath);
+  check(savedBytes.length > 0 && savedBytes.length <= 65536, 'Saved selection size');
+  const saved = JSON.parse(savedBytes.toString('utf8'));
+  check(saved.selection.spin === 'down' && saved.selection.bandIndex === 1 && saved.selection.kIndex === 2 &&
+    saved.selection.siteId === 'second' && saved.selection.orbital === 'px' &&
+    /^[a-f0-9]{64}$/.test(saved.expected.inspectionSHA256), 'Downloaded selection identity');
+  selectionRoutes.set('/selection-qualification/saved-selection.json',
+    { type: 'application/json', body: savedBytes });
+  const reopenDOM = await chromeDOM(selectionURL + '?reopen=1', join(temp, 'chrome-selection-reopen'), { virtualTime: 5000 });
+  const reopenMatch = reopenDOM.match(/id="qualification-result"[^>]*data-selection-result="([^"]+)"[^>]*>([^<]*)/);
+  check(reopenMatch?.[1] === 'passed', 'Fresh selection reopen fixture failed');
+  const reopened = JSON.parse(reopenMatch[2]);
+  check(reopened.phase === 'fresh-inert-reopen' && reopened.savedSelectionMatches === true &&
+    reopened.changedSelectionWithheld === true && reopened.rawValue === 0.45 && reopened.sourcePosition.kIndex === 95,
+    'Fresh saved selection and stale withholding');
+  check(requests.every(item => item.status === 200 && item.method === 'GET') &&
+    requests.every(item => selectionRoutes.has(item.url)), 'Selection server request escaped its fixed GET allowlist');
   report = { sourceCommit: expected, probe, runId: process.env.GITHUB_RUN_ID, node: process.versions.node,
     imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88', profileSHA256: hash(readFileSync(profilePath)),
-    buildManifestSHA256: built.manifestSHA256, variant, buildFiles: built.files, origin: url, mounts,
-    domSHA256: hash(dom), domBytes: Buffer.byteLength(dom), initialControls: true, sourceStudiesLoaded: true,
-    scope: 'Unmodified documented loopback host and stock Chrome startup only. No user actions, provider access, project operations, scientific runs or visual qualification.' };
+    buildManifestSHA256: built.manifestSHA256, variant, buildFiles: built.files, origin: url, stockBoot,
+    selectionPhase: { source: 'emitted band-slice component and SDK closure', separateOrigin: '127.0.0.1:4174',
+      csp, requests, savedReceiptSHA256: hash(savedBytes), savedReceiptBytes: savedBytes.length,
+      firstSelection, reopened, providerRequests: 0, solverRequests: 0, projectOperations: 0,
+      scientificQualification: 'not-assessed' },
+    scope: 'Unmodified documented stock workbench boot followed by a separately served fixed selection fixture using the emitted first-party band inspector. No provider access, solver execution, project operations, scientific qualification or external dispatch.' };
 } finally {
-  if (browser?.pid) {
-    try { process.kill(-browser.pid, 'SIGKILL'); cleanup.chromeGroupSignal = 'sent'; }
-    catch (error) { cleanup.chromeGroupSignal = error.code === 'ESRCH' ? 'group-absent' : 'failed'; }
-    cleanup.chromeExitObserved = await waitExit(browser);
+  for (const browser of browsers) {
+    if (browser.pid && browser.exitCode === null && browser.signalCode === null) {
+      try { process.kill(-browser.pid, 'SIGKILL'); cleanup.chromeGroupSignal = 'sent'; }
+      catch (error) { if (error.code !== 'ESRCH') cleanup.chromeGroupSignal = 'failed'; }
+    }
+    cleanup.chromeExitObserved = cleanup.chromeExitObserved && await waitExit(browser);
+  }
+  if (selectionServer) {
+    selectionServer.close();
+    cleanup.selectionServerExitObserved = await new Promise(resolve => selectionServer.once('close', () => resolve(true)));
   }
   if (server) {
     if (server.exitCode === null && server.signalCode === null) server.kill('SIGTERM');
@@ -106,6 +206,6 @@ try {
   rmSync(actual, { recursive: true, force: true }); cleanup.tempRemoved = true;
   console.log('OWNED_BOOT_CLEANUP=' + JSON.stringify(cleanup));
 }
-check(cleanup.chromeExitObserved && cleanup.chromeGroupSignal !== 'failed' && cleanup.serverExitObserved && cleanup.tempRemoved,
-  'Cleanup unconfirmed');
+check(cleanup.chromeExitObserved && cleanup.chromeGroupSignal !== 'failed' && cleanup.serverExitObserved &&
+  cleanup.selectionServerExitObserved && cleanup.tempRemoved, 'Cleanup unconfirmed');
 console.log('OWNED_BOOT_RESULT=' + JSON.stringify({ ...report, cleanup }));

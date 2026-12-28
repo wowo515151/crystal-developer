@@ -446,6 +446,18 @@
       "bytes": 21127
     },
     {
+      "path": "apps/web/owned-workbench/selection-qualification.html",
+      "gitBlob": "e5d8ed300880e25bb836a092ffbb4f464a7d60fd",
+      "sha256": "b41a7fb5c07c3cdaa8fdc2644b77a38db97c6552bdfb367b5fcf7b1f1d3d812e",
+      "bytes": 460
+    },
+    {
+      "path": "apps/web/owned-workbench/selection-qualification-fixture.mjs",
+      "gitBlob": "d4cb6b345d690a723a339ec5666dcf921c33526f",
+      "sha256": "ca3201891305b88aaed604405c4a0cc910b05c75c6622454e221d661b3d62731",
+      "bytes": 5284
+    },
+    {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
       "gitBlob": "1632ab5d2270b7d06f9cea936aa201f70364fbee",
       "sha256": "d85f57b0cc4133dbe02a8c1bb9f9b151d806abc7e80737d6178a5e5f3b62da88",
@@ -2625,9 +2637,9 @@
     },
     {
       "path": "scripts/verify-owned-workbench-boot.mjs",
-      "gitBlob": "ac61d6c2000a8d77935ed92d5299abeeabbc7c32",
-      "sha256": "5563351b6964da1c65d648e89960d3f6d26b9c5daf92fe8baebcb6a1122845bf",
-      "bytes": 7479
+      "gitBlob": "6014c55afbafab6013154a1a16cc745d95026735",
+      "sha256": "1addbd019ec3da308c3b32ced9ca7d85037f679375c3c29c3cb39af8b5211be4",
+      "bytes": 14156
     },
     {
       "path": "scripts/verify-owned-workbench-build.mjs",
