@@ -30,6 +30,29 @@ Neither call accepts predictions, an estimated alignment shift or a score.
 keys, original array order and JSON numbers. It never hashes a filename in
 place of the electronic file. Use the independent raw SHA-256 for file bytes.
 
+## Prepare the three original cells together
+
+For a geometry-only handoff, pass the original study text and the exact
+retained structures shard to `selectArchivedBandStudy({manifestText, structureText})`.
+The serialized operation is `select-archive` with the same two text fields.
+Read the shard as UTF-8 from the repository root at
+
+```text
+apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json
+```
+
+The study pins the entire shard. Keep its original bytes and site order.
+The three results include the ordered sites with occupancies, lattice rows,
+source attribution and per-structure and site-array digests. Compare
+`referenceSHA256` with the matching retained cell in the study's
+`sourceRecords.path`. That projection uses its listed JSON field order,
+including site IDs, elements and unwrapped fractional coordinates. Each structure
+carries its own 13 ordered fractional requests. Keep these identities with the
+input record before any basis change. A caller supplying a different phase
+or reordering the file must obtain a new study registration. Geometry alone
+supplies no measured energies, file permissions for electronic models or
+independent comparison.
+
 ## Select from the retained source at runtime
 
 Use the headless native SDK action instead of copying a structure ID or

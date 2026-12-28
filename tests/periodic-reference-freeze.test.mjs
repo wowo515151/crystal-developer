@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { replay, readDeclaration, readObservations, pinnedBytes, localDeclaration } from './reference-declaration-controls.mjs';
 import { analyzeBandReferenceCoverage } from '../scripts/band-reference-coverage.mjs';
 import { normalizePeriodicReferenceId, bandEvidenceSHA256, freezeBandReferenceProtocol,
-  selectPeriodicBandReferencePoints, selectRetainedPeriodicBandReferencePoints, preflightBandReference, compareBandDeclarations,
+  selectArchivedBandStudy, selectPeriodicBandReferencePoints, selectRetainedPeriodicBandReferencePoints, preflightBandReference, compareBandDeclarations,
   dispatchPeriodicBandReferenceAgent } from '../packages/sdk/src/periodic-reference-freeze.mjs';
 
 const manifestText=readDeclaration();
@@ -77,6 +77,46 @@ test('retained catalogue host loads only inside the explicit native selection ac
   const source=readFileSync(new URL('../packages/sdk/src/periodic-reference-freeze.mjs',import.meta.url),'utf8');
   assert(!/from\s+['"]\.\/retained-structure-native\.mjs['"]/.test(source));
   assert(source.includes("await import('./retained-structure-native.mjs')"));
+});
+
+test('archive selection binds three exact ordered structures to all 39 requests without a catalogue host',async()=>{
+  const structureText=readFileSync(new URL('../apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json',import.meta.url),'utf8');
+  const request={manifestText:physicalManifestText,structureText};
+  const result=selectArchivedBandStudy(request);
+  assert.equal(result.shardSHA256,physicalManifest.sourceRecords.retainedPackSHA256);
+  assert.equal(result.requested,39);
+  assert.equal(result.comparisonEligible,false);
+  assert.equal(result.independentObservedEnergyCount,0);
+  assert.equal(result.scoreComputed,false);
+  assert.deepEqual(result.materials.map(m=>m.sites.length),[2,4,6]);
+  // Separate pins from the registered cell-comparison record, in study order.
+  assert.deepEqual(result.materials.map(m=>m.referenceSHA256),[
+    '5fd22f8c754d2803a8992baf4f49465d5267ea647a5dd2a2dd3ed42ac2319b6b',
+    '2db6fdb745a98af40fd9c7281372ef791a8c57b186bea7e234df5937a9424d05',
+    '33053de1f74b995b82c50f64b8676ed34cd7f878e43eff5522f04e232fa919c9'
+  ]);
+  const sourceRows=JSON.parse(structureText);
+  for(const [i,material] of result.materials.entries()){
+    const entry=physicalManifest.cases[i];
+    const source=sourceRows.find(row=>row.id===entry.retainedStructureId);
+    assert.equal(material.source.originalRecord,entry.id);
+    assert.equal(material.structureSHA256,bandEvidenceSHA256(source));
+    assert.equal(material.orderedSitesSHA256,bandEvidenceSHA256(source.sites));
+    assert.deepEqual(material.sites,source.sites);
+    assert.deepEqual(material.lattice.vectors,entry.retainedLatticeAngstrom);
+    assert.deepEqual(material.requests.map(row=>row.fractionalReciprocal),
+      physicalManifest.sampling.fractionalPoints.map(row=>row.fractionalReciprocal));
+  }
+  const serialized=await wire({operation:'select-archive',...request});
+  assert.deepEqual(serialized.value,result);
+  sourceRows[0].sites.reverse();
+  for(const changed of [structureText+' ',JSON.stringify(sourceRows)]){
+    assert.throws(()=>selectArchivedBandStudy({...request,structureText:changed}),{code:'MANIFEST_MISMATCH'});
+    const denied=await wire({operation:'select-archive',...request,structureText:changed});
+    assert.equal(denied.ok,false);
+    assert.equal(Object.hasOwn(denied,'value'),false);
+  }
+  assert.throws(()=>selectArchivedBandStudy(request,{aborted:true}),{code:'CANCELLED'});
 });
 
 test('native retained selection binds exact source bytes and the three frozen ordered 13-point sets',async()=>{

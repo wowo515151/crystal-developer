@@ -155,6 +155,45 @@ export function selectPeriodicBandReferencePoints(input,signal) {
     disposition:'coordinate-identities-only; no independent observed energies are available for scoring'};
 }
 
+/** Read the exact preregistered JSON shard without opening a catalogue host. */
+export function selectArchivedBandStudy(input,signal) {
+  stop(signal);
+  inspectJson(input,limits);
+  if (!exact(input,'manifestText,structureText') || typeof input.structureText!=='string') fail();
+  const manifest=readManifest(input.manifestText);
+  const shardSHA256=digest(input.structureText);
+  if (shardSHA256!==manifest.sourceRecords.retainedPackSHA256) fail('MANIFEST_MISMATCH');
+  const rows=JSON.parse(input.structureText);
+  const materials=manifest.cases.map(entry=>{
+    stop(signal);
+    const matches=rows.filter(row=>row.id===entry.retainedStructureId);
+    if (matches.length!==1) fail('SOURCE_MISMATCH');
+    const structure=matches[0];
+    const source=structure.provenance.sources.find(row=>row.originalRecord===entry.id);
+    if (!source || structure.kind!=='structure' || structure.lattice.unit!=='angstrom' ||
+        structure.lattice.convention!==entry.retainedBasisConvention ||
+        !structure.periodic.every(value=>value===true) || structure.periodic.length!==3) fail('SOURCE_MISMATCH');
+    const geometrySHA256=geometry({retainedStructureId:structure.id,
+      retainedLatticeAngstrom:structure.lattice.vectors,retainedSites:structure.sites.length});
+    const selected=selectPeriodicBandReferencePoints({manifestText:input.manifestText,selection:{
+      materialId:entry.id,structureId:structure.id,geometrySHA256}},signal);
+    // Match the cell-comparison archive's listed field order and encoding.
+    const retained={structureId:structure.id,periodic:structure.periodic,lattice:structure.lattice,
+      sites:structure.sites.map(site=>{
+        if (site.species.length!==1 || site.species[0].occupancy!==1) fail('SOURCE_MISMATCH');
+        return {id:site.id,element:site.species[0].element,fractional:site.fractional};
+      })};
+    return {...selected,structureSHA256:pin(structure),phaseId:structure.phaseId,
+      referenceSHA256:digest(JSON.stringify(retained)),
+      orderedSitesSHA256:pin(structure.sites),lattice:structure.lattice,sites:structure.sites,
+      source:{id:source.id,originalRecord:source.originalRecord,doi:source.doi,license:source.license}};
+  });
+  const requested=new Set(materials.flatMap(row=>row.requests.map(point=>point.requestId)));
+  if (requested.size!==39) fail('SOURCE_MISMATCH');
+  return {schema:'archived-band-study-selection@1',manifestSHA256,shardSHA256,materials,
+    requested:requested.size,independentObservedEnergyCount:0,comparisonEligible:false,scoreComputed:false};
+}
+
 /** Select frozen k-point identities from one exact, reread retained source record. */
 export async function selectRetainedPeriodicBandReferencePoints(input,signal) {
   stop(signal);
@@ -600,6 +639,8 @@ export async function dispatchPeriodicBandReferenceAgent(text,signal) {
       arg?.operation==='compare-declarations' && exact(arg,'operation,request') ? compareBandDeclarations(arg.request,signal) :
       arg?.operation==='select' && exact(arg,'manifestText,operation,selection') ?
         selectPeriodicBandReferencePoints({manifestText:arg.manifestText,selection:arg.selection},signal) :
+      arg?.operation==='select-archive' && exact(arg,'manifestText,operation,structureText') ?
+        selectArchivedBandStudy({manifestText:arg.manifestText,structureText:arg.structureText},signal) :
       arg?.operation==='select-retained' && exact(arg,'expectedStructureSHA256,manifestText,materialId,operation') ?
         await selectRetainedPeriodicBandReferencePoints({manifestText:arg.manifestText,materialId:arg.materialId,
           expectedStructureSHA256:arg.expectedStructureSHA256},signal) : fail();
