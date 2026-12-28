@@ -131,6 +131,8 @@ and native checkpoint custody are not written into study metadata. Reopening
 also reads the saved, versioned reuse observation through the same chain
 validator used by native and serialized-agent inspection. Legacy records
 without that field remain visibly distinct from an observed empty reuse list.
+The recovery comparison CLI exercises both interrupted-to-recovered and
+recovered-to-clean reopen paths and emits only reuse/dispatched counts.
 Reopening only inspects package structure and settlement integrity; it supplies
 no authority to execute or resume a study. A denied whole project release
 fails closed.

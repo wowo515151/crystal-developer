@@ -92,7 +92,14 @@ export async function saveStudyAttempt(session, priorReceipt, projectId, revisio
     projectId, baseRevision: revision, binding: receipt.expectedBinding,
     recordedSHA256: inspected.settlementSHA256, cancelled: inspected.cancelled, rows };
   if (observation) body.reuseObservation = { schema: 'typed-study-reuse-observation@1',
-    reused: observation.reused, dispatched: observation.dispatched, inputRevision: observation.inputRevision };
+    reused: observation.reused, dispatched: observation.dispatched,
+    inputRevision: observation.inputRevision === null ? null : {
+      previousAttemptId: observation.inputRevision.previousCustody?.attemptId,
+      previousInputsSHA256: observation.inputRevision.previousInputsSHA256,
+      currentInputsSHA256: observation.inputRevision.currentInputsSHA256,
+      changedInputs: observation.inputRevision.changedInputs,
+      invalidated: observation.inputRevision.invalidated, eligible: observation.inputRevision.eligible
+    } };
   const candidate = await checkMetadata({ ...body, sha256: await hash(body) });
   check(current(session, projectId, revision, isSelected), 'STALE_STUDY');
   const appended = await session.appendAuthoredRecords(revision, [candidate], () => current(session, projectId, revision, isSelected));

@@ -33,12 +33,12 @@ function validateReuseObservation(value, binding, rows) {
     && !value.reused.some(id => value.dispatched.includes(id))
     && value.reused.every(id => rowById.get(id).status === 'succeeded' && rowById.get(id).phase === 'settled')
     && value.dispatched.every(id => rowById.get(id).phase !== 'never-dispatched'));
+  const handled = new Set([...value.reused, ...value.dispatched]);
+  check(rows.every(row => row.status !== 'succeeded' || handled.has(row.id)));
   if (value.inputRevision === null) return freeze(copy(value));
   const revision = value.inputRevision;
-  check(exact(revision, ['previousCustody','previousInputsSHA256','currentInputsSHA256','changedInputs','invalidated','eligible'])
-    && exact(revision.previousCustody, ['attemptId','checkpointSHA256'])
-    && id(revision.previousCustody.attemptId) && revision.previousCustody.attemptId !== binding.attemptId
-    && digest(revision.previousCustody.checkpointSHA256)
+  check(exact(revision, ['previousAttemptId','previousInputsSHA256','currentInputsSHA256','changedInputs','invalidated','eligible'])
+    && id(revision.previousAttemptId) && revision.previousAttemptId !== binding.attemptId
     && digest(revision.previousInputsSHA256) && digest(revision.currentInputsSHA256)
     && revision.previousInputsSHA256 !== revision.currentInputsSHA256
     && revision.currentInputsSHA256 === binding.inputsSHA256
@@ -57,10 +57,8 @@ function validateReuseObservation(value, binding, rows) {
   }
   check(orderedUnique(invalidatedIds) && orderedUnique(revision.eligible)
     && !invalidatedIds.some(id => revision.eligible.includes(id))
-    && new Set([...invalidatedIds, ...revision.eligible]).size === order.length
-    && order.every(id => invalidatedIds.includes(id) || revision.eligible.includes(id))
     && value.reused.every(id => revision.eligible.includes(id))
-    && value.dispatched.every(id => invalidatedIds.includes(id)));
+    && value.dispatched.every(id => !revision.eligible.includes(id)));
   return freeze(copy(value));
 }
 

@@ -267,7 +267,13 @@ test('two inspected branches survive scoped edit, trusted recovery, rights denia
   const savedRows = await inspectStudyAttemptRecords(session.document.authoredRecords);
   const savedEntry = savedRows.entries.find(row => row.status === 'integrity-checked-untrusted');
   assert.deepEqual(savedEntry.reuseObservation, { status: 'observed', schema: 'typed-study-reuse-observation@1',
-    reused: ['Energy'], dispatched: ['Projection', 'Pair'], inputRevision: recovered.inputRevision });
+    reused: ['Energy'], dispatched: ['Projection', 'Pair'], inputRevision: {
+      previousAttemptId: recovered.inputRevision.previousCustody.attemptId,
+      previousInputsSHA256: recovered.inputRevision.previousInputsSHA256,
+      currentInputsSHA256: recovered.inputRevision.currentInputsSHA256,
+      changedInputs: recovered.inputRevision.changedInputs,
+      invalidated: recovered.inputRevision.invalidated, eligible: recovered.inputRevision.eligible
+    } });
   assert.equal(savedRows.authority, 'none');
   assert.equal(savedRows.executed, false);
   assert.equal(savedRows.resumeAllowed, false);

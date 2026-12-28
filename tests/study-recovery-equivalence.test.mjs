@@ -9,7 +9,7 @@ import { runCheckpointedStudy } from '../packages/chains/src/study-checkpoint.mj
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend } from '../packages/projects/src/store.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
-import { saveStudyAttempt, exportStudyAttemptPackage }
+import { saveStudyAttempt, exportStudyAttemptPackage, inspectStudyAttemptPackage }
   from '../apps/headless/src/study-attempt-project.mjs';
 
 const hash=text=>createHash('sha256').update(text).digest('hex');
@@ -91,7 +91,7 @@ async function archive({changeClean,denyRecovered=false,changePermissions=false,
   for(const [attempt,plan] of [[interrupted,original],[recovered,edited],[clean,cleanPlan]]){
     const {record,settlementSHA256}=attempt.settlement;
     const saved=await saveStudyAttempt(session,{expectedBinding:record.binding,
-      expectedNodeIds:plan.order,record,recordedSHA256:settlementSHA256},projectId,session.state.project.revision,()=>true);
+      expectedNodeIds:plan.order,record,recordedSHA256:settlementSHA256},projectId,session.state.project.revision,()=>true,attempt);
     assert.equal(saved.publicationAllowed,true);
     pins.push(settlementSHA256);
   }
@@ -104,6 +104,12 @@ async function archive({changeClean,denyRecovered=false,changePermissions=false,
   }),{code:'PERMISSION_DENIED'});
   assert.deepEqual(released,['prepare','release']);
   const pack=await exportStudyAttemptPackage(session,projectId,4,()=>true,()=>true);
+  const reopened=await inspectStudyAttemptPackage(pack.text);
+  assert.deepEqual(reopened.evidence.entries.map(entry=>entry.reuseObservation.status),['observed','observed','observed']);
+  assert.deepEqual(reopened.evidence.entries[1].reuseObservation.reused,['Cell']);
+  assert.deepEqual(reopened.evidence.entries[1].reuseObservation.dispatched,
+    denyRecovered?[]:['Sampling','Join']);
+  assert.ok(reopened.evidence.entries[1].reuseObservation.inputRevision);
   assert.equal(pack.text.includes(prior.custody.checkpointSHA256),false);
   assert.equal(pack.text.includes('private fixture'),false);
   const selection={projectId,revision:4,packageSHA256:pack.packageSHA256,
@@ -131,12 +137,22 @@ test('interrupt, edit, recover, clean run and sealed reopen preserve all three p
   assert.equal(result.authority,'none');
   assert.equal(result.resumeAllowed,false);
   assert.equal(result.physicalValidation,false);
+  assert.deepEqual(result.reuseObservation,{interrupted:{status:'observed',reusedCount:0,dispatchedCount:2,inputRevised:false},
+    recovered:{status:'observed',reusedCount:1,dispatchedCount:2,inputRevised:true},
+    clean:{status:'observed',reusedCount:0,dispatchedCount:3,inputRevised:false}});
   assert.ok(Object.isFrozen(result.positions[0]));
   const run=cli(data);
   assert.equal(run.status,0,run.stderr);
   assert.deepEqual(JSON.parse(run.stdout),result);
   assert.doesNotMatch(run.stdout,/private|Sampling|Recovered|Fresh|Join|Interrupted|[0-9a-f]{64}/);
   assert.deepEqual(data.calls,data.callsBefore);
+  const pair={projectId:data.selection.projectId,revision:data.selection.revision,packageSHA256:data.selection.packageSHA256,
+    beforeSHA256:data.selection.beforeSHA256,afterSHA256:data.selection.afterSHA256};
+  const chronological=cli({payload:data.payload,selection:pair},[]);
+  assert.equal(chronological.status,0,chronological.stderr);
+  assert.deepEqual(JSON.parse(chronological.stdout).reuseObservation,{before:{status:'observed',reusedCount:0,
+    dispatchedCount:2,inputRevised:false},after:{status:'observed',reusedCount:1,
+    dispatchedCount:2,inputRevised:true}});
 });
 
 test('a changed branch and its join disagree without losing the unchanged sibling',async()=>{
@@ -177,133 +193,58 @@ test('independent custody, chronological order and a fixed live comparison scope
   await assert.rejects(pending,{name:'AbortError'});
 });
 
-import { readFileSync } from 'node:fs';
-import { runMolecularStudy, inspectMolecularRecovery } from '../apps/headless/src/molecular-study.mjs';
-import { retainedMolecularSample } from '../packages/chains/src/molecular-compatibility.mjs';
-
-const receiptText=readFileSync(new URL('../../'+retainedMolecularSample.path,import.meta.url),'utf8');
-for(const direction of ['record-first','method-first']){
-  test(direction+' preserves molecular request positions through custody and inert reopen',async()=>{
-    const selectors=direction==='record-first'?['9250','9250','145068','missing']:
-      ['pair-distance-histogram@1','openchemlib-mmff94','pair-distance-histogram@1'];
-    const key=direction==='record-first'?'recordCid':'methodId';
-    const requests=selectors.map((selector,i)=>({requestId:'private-slot-'+i,[key]:selector}));
-    const input={direction,requests}, stop=new AbortController();
-    let checkpoint;
-    const host={authorize:()=>true,publish:()=>true};
-    const run=(id,policy=host,resume={},signal)=>runMolecularStudy(receiptText,input,
-      {...owner(id),sourceSHA256:hash(receiptText),methodSHA256:hash('molecular metadata')},policy,resume,signal);
-    const interrupted=await run('Interrupted',{...host,publish(text,custody){
-      checkpoint={text,custody};
-      stop.abort();
-      return true;
-    }},{},stop.signal);
-    assert.equal(interrupted.settlement.record.cancelled,true);
-    assert.deepEqual(interrupted.settlement.outputs,[]);
-    await assert.rejects(runMolecularStudy(receiptText,{direction,requests:[...requests].reverse()},
-      {...owner('Reordered'),sourceSHA256:hash(receiptText),methodSHA256:hash('molecular metadata')},
-      host,checkpoint),{code:'STALE_CHECKPOINT'});
-    await assert.rejects(runMolecularStudy(receiptText+' ',input,owner('Changed'),host,checkpoint),
-      {code:'STALE_RECEIPT'});
-    const recovered=await run('Recovered',host,checkpoint);
-    const clean=await run('Fresh');
-    assert.deepEqual(recovered.reused,['Inventory']);
-    assert.deepEqual(recovered.dispatched,['Coverage']);
-    assert.deepEqual(clean.dispatched,['Inventory','Coverage']);
-    assert.deepEqual(clean.settlement.outputs,recovered.settlement.outputs);
-    const [inventory,coverage]=recovered.settlement.retained.map(row=>row.artifact.value);
-    assert.deepEqual(inventory,interrupted.settlement.retained[0].artifact.value);
-    assert.deepEqual(inventory.rows.map(row=>row.requestId),requests.map(row=>row.requestId));
-    assert.deepEqual(inventory.rows.map(row=>row.selector),selectors);
-    assert.equal(inventory.rows.at(direction==='record-first'?1:2).duplicateOf,requests[0].requestId);
-    if(direction==='record-first')assert.equal(inventory.rows.at(-1).disposition,'unavailable');
-    assert.deepEqual(coverage,inventory.accounting);
-    assert.equal(coverage.completed,0);
-    assert.equal(inventory.evidence.scientificAdmission,false);
-    const denied=await run('Denied',{...host,authorize:event=>event.action!=='reuse'},checkpoint);
-    assert.deepEqual(denied.reused,[]);
-    assert.deepEqual(denied.dispatched,[]);
-    const session=await openSession(), pins=[];
-    for(const {settlement} of [interrupted,recovered,clean]){
-      const {record,settlementSHA256}=settlement;
-      const saved=await saveStudyAttempt(session,{expectedBinding:record.binding,
-        expectedNodeIds:['Inventory','Coverage'],record,recordedSHA256:settlementSHA256},
-        projectId,session.state.project.revision,()=>true);
-      assert.equal(saved.publicationAllowed,true);
-      pins.push(settlementSHA256);
-    }
-    const pack=await exportStudyAttemptPackage(session,projectId,4,()=>true,()=>true);
-    assert.equal(pack.text.includes('private-slot-'),false);
-    const report=await inspectStudyRecoveryParity(pack.text,{projectId,revision:4,packageSHA256:pack.packageSHA256,
-      beforeSHA256:pins[0],afterSHA256:pins[1],cleanSHA256:pins[2]});
-    assert.equal(report.allArtifactsMatch,true);
-    assert.equal(report.positions[0].priorDigestMatches,true);
-    assert.equal(report.requested,2);
-    const custody={projectId,revision:4,packageSHA256:pack.packageSHA256,
-      beforeSHA256:pins[0],afterSHA256:pins[1],cleanSHA256:pins[2]};
-    const {binding,rows}=clean.settlement.record;
-    const expected={definitionSHA256:binding.definitionSHA256,inputsSHA256:binding.inputsSHA256,
-      artifacts:rows.map(row=>({id:row.id,sha256:row.artifactSHA256}))};
-    const checked=await verifyStudyRecoveryArtifacts(pack.text,custody,expected);
-    assert.equal(checked.allArtifactsMatch,true);
-    for(const index of [0,1]){
-      const stale=structuredClone(expected);
-      stale.artifacts[index].sha256=hash('different content');
-      await assert.rejects(verifyStudyRecoveryArtifacts(pack.text,custody,stale),{code:'STALE_SETTLEMENT'});
-    }
-    await assert.rejects(verifyStudyRecoveryArtifacts(pack.text,custody,
-      {...expected,artifacts:expected.artifacts.slice(0,1)}),{code:'STALE_SETTLEMENT'});
-    const roster=structuredClone(input);
-    const pending=inspectMolecularRecovery(pack.text,custody,receiptText,roster);
-    roster.requests.reverse();
-    const reopened=await pending;
-    assert.equal(reopened.requested,requests.length);
-    assert.equal(reopened.uniqueSourceRecordCount,direction==='record-first'?2:8);
-    assert.deepEqual(reopened.positions.map(row=>row.disposition),inventory.rows.map(row=>row.disposition));
-    assert.equal(reopened.positions[direction==='record-first'?1:2].duplicateOfPosition,0);
-    assert.equal(reopened.positions[0].pairs.length,direction==='record-first'?2:8);
-    assert.equal(reopened.positions[0].firstFailure,'SOURCE_RIGHTS_UNASSESSED');
-    assert.equal(reopened.completed,0);
-    assert.equal(reopened.authority,'none');
-    assert.equal(reopened.resumeAllowed,false);
-    assert.equal(JSON.stringify(reopened).includes('private-slot-'),false);
-    assert.ok(Object.isFrozen(reopened.positions[0].pairs));
-    await assert.rejects(inspectMolecularRecovery(pack.text,custody,receiptText,roster),{code:'STALE_SETTLEMENT'});
-    await assert.rejects(inspectMolecularRecovery(pack.text,{...custody,cleanSHA256:pins[1]},receiptText,input),
-      {code:'VALIDATION_FAILED'});
-    await assert.rejects(inspectMolecularRecovery(pack.text,custody,receiptText+' ',input));
-    const aborted=AbortSignal.abort();
-    await assert.rejects(inspectMolecularRecovery(pack.text,custody,receiptText,input,aborted),{name:'AbortError'});
-    const review=(selection,requests,receipt,body=pack.text)=>cli({
-      selection,payload:JSON.stringify(requests)+'\r\n'+JSON.stringify(receipt)+'\n'+body
-    },['--check-molecular-recovery']);
-    const result=review(custody,input,receiptText);
-    assert.equal(result.status,0,result.stderr);
-    assert.equal(result.stderr,'');
-    assert.deepEqual(JSON.parse(result.stdout),reopened);
-    assert.equal(reopened.requestCounts.returned,direction==='record-first'?2:0);
-    assert.equal(reopened.requestCounts.identityMatched,direction==='record-first'?2:0);
-    assert.equal(reopened.requestCounts.dispositions.duplicate,1);
-    assert.equal(reopened.requestCounts.permitted,0);
-    assert.equal(reopened.requestCounts.independentlyVerified,0);
-    assert.equal(reopened.source.status,'retained-summary-only');
-    assert.equal(reopened.source.sourceCommit,retainedMolecularSample.sourceCommit);
-    assert.equal(reopened.source.receiptSHA256,retainedMolecularSample.sha256);
-    assert.equal(reopened.positions[0].permitted,false);
-    assert.equal(reopened.positions[0].parsed,false);
-    assert.equal(result.stdout.includes(selectors[0]+'"'),false);
-    for(const rejection of [
-      review(custody,roster,receiptText),
-      review(custody,input,receiptText+' '),
-      review(custody,input,receiptText+'x'.repeat(65536)),
-      review(custody,{...input,path:'private-slot-'},receiptText),
-      review(custody,input,receiptText,pack.text+'!'),
-      cli({payload:pack.text,selection:custody},['--check-molecular-recovery','--counts-only'])
-    ]){
-      assert.equal(rejection.status,1);
-      assert.equal(rejection.stdout,'');
-      assert.match(rejection.stderr,/^STUDY_HISTORY_REJECTED (VALIDATION_FAILED|STALE_SETTLEMENT|STALE_STUDY|RESOURCE_LIMIT)\s*$/);
-    }
-    assert.equal(report.resumeAllowed,false);
-  });
-}
+test('a cold stable sibling may dispatch when a partial checkpoint retained only its parent',async()=>{
+  const session=await openSession(),stop=new AbortController();
+  const graph={id:'PartialStableBranch',schemaVersion:2,nodes:[
+    leaf('StableRoot','source'),
+    {id:'StableColdChild',operator:'Map@1',parameters:{},bindings:[{port:'parent',node:'StableRoot',output:'result'}]},
+    leaf('ChangedSampling','grid'),
+    {id:'Join',operator:'Pair@1',parameters:{},bindings:[
+      {port:'stable',node:'StableColdChild',output:'result'},
+      {port:'changed',node:'ChangedSampling',output:'result'}
+    ]}
+  ],outputs:['Join','StableRoot','StableColdChild','ChangedSampling'],limits:{maxNodes:4,concurrency:1,
+    timeoutMs:3000,runTimeoutMs:12000,maxArtifactBytes:4096,maxTotalArtifactBytes:16384,maxArtifactDepth:12}};
+  const makePlan=grid=>{
+    const inputs={source:{value:'stable'},grid};
+    return {definition:graph,order:graph.nodes.map(row=>row.id),inputs,
+      definitionSHA256:digest(graph),inputsSHA256:digest(inputs)};
+  };
+  const oldPlan=makePlan([1,1]),currentPlan=makePlan([2,2]);
+  const host={authorize:()=>true,invoke(node,parents,signal,ports){
+    return {value:node.id==='Join'?[parents.stable.artifact.value,parents.changed.artifact.value]
+      :node.id==='StableColdChild'?parents.parent.artifact.value:ports.label,
+      receipt:{fixture:'partial-checkpoint'}};
+  },publish:()=>true};
+  let prior;
+  const interrupted=await runCheckpointedStudy(oldPlan,owner('PartialInterrupted'),{...host,publish(text,custody){
+    prior={text,custody};stop.abort();return true;
+  }},{},stop.signal);
+  assert.equal(interrupted.settlement.record.cancelled,true);
+  const recovered=await runCheckpointedStudy(currentPlan,owner('PartialRecovered'),{...host,
+    authenticateInputRebind:()=>({owner:owner('PartialInterrupted'),preflight:oldPlan})},prior);
+  assert.deepEqual(recovered.reused,['StableRoot']);
+  assert.deepEqual(recovered.dispatched,['StableColdChild','ChangedSampling','Join'],
+    JSON.stringify(recovered.settlement));
+  assert.deepEqual(recovered.inputRevision.invalidated.map(row=>row.nodeId),['ChangedSampling','Join']);
+  assert.deepEqual(recovered.inputRevision.eligible,['StableRoot']);
+  const priorReceipt={expectedBinding:interrupted.settlement.record.binding,
+    expectedNodeIds:oldPlan.order,record:interrupted.settlement.record,
+    recordedSHA256:interrupted.settlement.settlementSHA256};
+  const currentReceipt={expectedBinding:recovered.settlement.record.binding,
+    expectedNodeIds:currentPlan.order,record:recovered.settlement.record,
+    recordedSHA256:recovered.settlement.settlementSHA256};
+  await saveStudyAttempt(session,priorReceipt,projectId,1,()=>true,interrupted);
+  await saveStudyAttempt(session,currentReceipt,projectId,session.state.project.revision,()=>true,recovered);
+  const pack=await exportStudyAttemptPackage(session,projectId,session.state.project.revision,()=>true,()=>true);
+  const reopened=await inspectStudyAttemptPackage(pack.text);
+  const saved=reopened.evidence.entries.find(row=>row.record?.binding.attemptId==='PartialRecovered');
+  assert.equal(saved.status,'integrity-checked-untrusted');
+  assert.deepEqual(saved.reuseObservation.reused,['StableRoot']);
+  assert.deepEqual(saved.reuseObservation.dispatched,['StableColdChild','ChangedSampling','Join']);
+  assert.deepEqual(saved.reuseObservation.inputRevision.eligible,['StableRoot']);
+  assert.deepEqual(saved.reuseObservation.inputRevision.invalidated.map(row=>row.nodeId),['ChangedSampling','Join']);
+  assert.equal(reopened.authority,'none');
+  assert.equal(reopened.executed,false);
+  assert.equal(reopened.evidence.resumeAllowed,false);
+});

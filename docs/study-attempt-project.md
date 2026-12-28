@@ -10,12 +10,16 @@ New saves may also include a typed reuse observation: ordered reused and
 dispatched node IDs plus the prior-to-current input revision summary. Supply
 the result returned by the checkpointed host to `saveStudyAttempt` as its
 sixth argument. The observation is an integrity-checked, caller-supplied
-historical declaration. It grants no authority and never resumes work.
+historical declaration. It retains the prior attempt identity and input
+digests but omits native checkpoint custody tokens. It grants no authority
+and never resumes work.
 Older v2 records have no observation; the reader reports
 `not-recorded-legacy`, distinct from a v3 observation with empty `reused`.
 It rejects duplicate or out-of-plan node IDs, reused/dispatched overlap,
-invalidated/eligible overlap, inconsistent node partitions and an A-to-B
-input revision that does not bind to the saved current inputs.
+invalidated/eligible overlap, successful rows missing from both execution
+lists, and an A-to-B input revision that does not bind to the saved current
+inputs. `eligible` lists only retained prior checkpoint outputs; a stable node
+that was absent from a partial checkpoint can still be dispatched as cold work.
 On reopen the reader reconstructs the settlement metadata and reruns
 `inspectBoundStudySettlement`. Changing a row and rehashing only its outer
 envelope fails this check. Repeated attempt identities withhold all copies.
@@ -59,6 +63,8 @@ bounded validator. The panel clears its display when project identity or
 revision changes and supports cancellation. All inspection results state
 `authority: none`, `executed: false`, and `resumeAllowed: false`. A newly
 selected project still requires fresh execution authorization for every node.
+The recovery CLI summarizes observed reused and dispatched counts for each
+compared attempt; it does not print node labels, input digests or custody pins.
 
 ## Compare an interrupted attempt with an edited recovery
 

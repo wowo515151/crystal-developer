@@ -53,11 +53,19 @@ function comparePair({projectId,revision,packageSHA256,beforeSHA256,afterSHA256,
   });
   return freeze({schema:'typed-study-history-comparison@1',projectId,revision,packageSHA256,
     studyId:before.binding.studyId,bindingChanges,rows,
+    reuseObservation:{before:reuseSummary(before),after:reuseSummary(after)},
     before:{attemptId:before.binding.attemptId,settlementSHA256:beforeSHA256,cancelled:before.cancelled},
     after:{attemptId:after.binding.attemptId,settlementSHA256:afterSHA256,cancelled:after.cancelled},
     paired:rows.filter(row=>row.sameArtifactDigest!==null).length,
     trust:'integrity-checked-untrusted',authority:'none',executed:false,resumeAllowed:false,
     physicalValidation:false,permissionStatus:'not-assessed'});
+}
+
+function reuseSummary(record) {
+  if (record.version === 2) return {status:'not-recorded-legacy'};
+  const observation=record.reuseObservation;
+  return {status:'observed',reusedCount:observation.reused.length,
+    dispatchedCount:observation.dispatched.length,inputRevised:observation.inputRevision!==null};
 }
 
 export async function compareStudyHistory(text, raw, signal) {
@@ -97,6 +105,7 @@ function recoveryParity(history) {
   });
   return freeze({schema:'typed-study-recovery-parity@1',inputChanged:edit.bindingChanges.length!==0,
     recoveredCancelled:after.cancelled,requested:positions.length,matching,different,incomplete,positions,
+    reuseObservation:{interrupted:reuseSummary(before),recovered:reuseSummary(after),clean:reuseSummary(clean)},
     allArtifactsMatch:!after.cancelled && incomplete===0 && different===0,
     trust:'integrity-checked-untrusted',independentRunVerified:false,authority:'none',
     executed:false,replayPerformed:false,resumeAllowed:false,permissionStatus:'not-assessed',physicalValidation:false});

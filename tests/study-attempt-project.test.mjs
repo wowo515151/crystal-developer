@@ -68,14 +68,15 @@ test('versioned reuse observations distinguish zero reuse and reject ambiguous o
     rewrite({ schema: 'typed-study-reuse-observation@1', reused: ['outsidePlan'], dispatched: ['nodeA'], inputRevision: null }),
     rewrite({ schema: 'typed-study-reuse-observation@1', reused: ['nodeA'], dispatched: ['nodeA'], inputRevision: null }),
     rewrite({ schema: 'typed-study-reuse-observation@1', reused: [], dispatched: ['nodeA','nodeA'], inputRevision: null }),
+    rewrite({ schema: 'typed-study-reuse-observation@1', reused: [], dispatched: [], inputRevision: null }),
     rewrite({ schema: 'typed-study-reuse-observation@1', reused: [], dispatched: ['nodeA'], inputRevision: {
-      previousCustody: { attemptId: 'attempt-prior', checkpointSHA256: digest('prior checkpoint') },
+    previousAttemptId: 'attempt-prior',
       previousInputsSHA256: digest('A inputs'), currentInputsSHA256: digest('not-bound current inputs'),
       changedInputs: ['projection'], invalidated: [{ nodeId: 'nodeA', inputs: ['projection'] }], eligible: []
     } })
   ];
   assert.deepEqual((await inspectStudyAttemptRecords(invalid)).entries.map(entry => entry.status),
-    ['invalid','invalid','invalid','invalid']);
+    ['invalid','invalid','invalid','invalid','invalid']);
 });
 
 test('rejects invalid, duplicate, stale and deselected attempts while allowing a newer attempt', async () => {
