@@ -9,6 +9,7 @@ import { join, dirname, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { createOwnedWorkbenchServer } from './serve-owned-workbench.mjs';
 import { stageSolverPackages } from './stage-solver-packages.mjs';
+import { qualifyMMFF94MemoryPhases } from './qualify-mmff94-memory-phases.mjs';
 
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
@@ -74,6 +75,7 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
   // The host takes a Linux session snapshot while the workers are idle.
   // Keep sampling outside the measured interval. No command or path crosses CDP.
   function snapshot(label = 'idle') {
+    if (!sampleProcessMemory) return Promise.resolve({ label, skipped: true, observerEnabled: false });
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => reject(Error('MEMORY_TIMEOUT')), 5000);
       window.finishSample = sample => {
@@ -86,7 +88,7 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
     });
   }
   function memoryPhase(action, label) {
-    if (!sampleProcessMemory) return Promise.resolve({ label, complete: false, skipped: true });
+    if (!sampleProcessMemory) return Promise.resolve({ label, complete: false, skipped: true, observerEnabled: false });
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => reject(Error('MEMORY_PHASE_TIMEOUT')), 5000);
       window.finishMemoryPhase = result => {
@@ -551,7 +553,8 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
         const sameXYZ = warm.rows.filter((row, i) => row.xyz === reference[i].xyz).length;
         check(maxDifference <= 1e-4 && sameXYZ === jobs.length, 'REPEAT_PARITY');
         repeatedWarmRounds.push({ repeat: repeat + 1, position: position + 1, slots,
-          order, created: result.created, peak: result.peak, elapsedMs: warm.elapsedMs, memory: warm.memory,
+          order, created: result.created, peak: result.peak, elapsedMs: warm.elapsedMs,
+          poolStartMemory: result.rounds[0].memory, memory: warm.memory,
           replyMs: warm.rows.map(row => row.replyMs), held: warm.held,
           completed: warm.rows.length, maxDifference, sameXYZ, withinTolerance: true });
       }
@@ -1275,7 +1278,7 @@ try {
   } else if (matrix) {
     report.memoryBudget = memoryBudget ? { summary: memoryBudget.summary(), checkpoints: memoryBudget.checkpoints,
       units: 'Linux procfs kB (KiB)',
-      observer: { requestedCadenceMs: 20, maximumSessionPidsPerSample: 64, checkpointCount: 8,
+      observer: { requestedCadenceMs: 20, enabled: true, maximumSessionPidsPerSample: 64, checkpointCount: 8,
         maximumCheckpointProcessRows: 12, maximumMemoryPhases: report.memorySchedule.expectedPhases,
         resultJsonMaximumBytes: 1048576 },
       interpretation: 'Per-process VmHWM lifetime high-water and sampled aggregate VmRSS are separate observations. Neither is an allocation trace or a simultaneous true peak. Process churn between sample requests, non-atomic parallel PID reads, permissions, shared pages, and unobserved exits limit completeness. Sampling overhead is unmeasured and may affect timings. No Chrome or worker memory quota is configured by this probe.' } :
@@ -1284,6 +1287,8 @@ try {
         observer: { requestedCadenceMs: 20, enabled: false, maximumSessionPidsPerSample: 64,
           maximumCheckpointProcessRows: 12, maximumMemoryPhases: report.memorySchedule.expectedPhases,
           resultJsonMaximumBytes: 1048576 } };
+    report.memoryPhaseCoverage = qualifyMMFF94MemoryPhases(report,
+      process.env.GITHUB_RUN_ID + '.' + process.env.GITHUB_RUN_ATTEMPT);
     const observation = report.panel.orbital;
     const cube = readFileSync('electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz');
     assert.equal(createHash('sha256').update(cube).digest('hex'), observation.compressedSHA256);
@@ -1350,6 +1355,16 @@ try {
     assert.equal(report.repeatedWarmRounds.length, 9);
     assert.equal(report.memoryBudget.summary.phases,
       sampleProcessMemory ? report.memorySchedule.expectedPhases : 0);
+    assert.equal(report.memoryPhaseCoverage.accounted, report.memorySchedule.expectedPhases, 'MEMORY_PHASE_ACCOUNTING');
+    assert.equal(report.memoryPhaseCoverage.identityUnique, true, 'MEMORY_PHASE_IDENTITY');
+    assert.equal(report.memoryPhaseCoverage.orderValid, true, 'MEMORY_PHASE_ORDER');
+    assert.equal(report.memoryPhaseCoverage.scheduleValid, true, 'MEMORY_PHASE_SCHEDULE');
+    assert.equal(report.memoryPhaseCoverage.labelsValid, true, 'MEMORY_PHASE_LABEL');
+    assert.equal(report.memoryPhaseCoverage.phaseCounterValid, true, 'MEMORY_PHASE_COUNTER');
+    assert.equal(report.memoryPhaseCoverage.idleProbes.valid, true, 'MEMORY_IDLE_PROBES');
+    assert.equal(report.memoryPhaseCoverage.counts.missing, 0, 'MEMORY_PHASE_MISSING');
+    assert.equal(report.memoryPhaseCoverage.counts['observer-off'], sampleProcessMemory ? 0 : report.memorySchedule.expectedPhases, 'MEMORY_OBSERVER_STATUS');
+    assert.equal(report.memoryPhaseCoverage.accountingComplete, true, 'MEMORY_PHASE_ACCOUNTING_INCOMPLETE');
     assert.equal(report.memoryBudget.summary.checkpoints, sampleProcessMemory ? 8 : 0);
     assert.equal(report.processMemorySamplingEnabled, sampleProcessMemory);
     assert.deepEqual(sampleProcessMemory ? report.memoryBudget.checkpoints.map(row => row.label).filter((label, index, all) =>
