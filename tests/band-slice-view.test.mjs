@@ -415,6 +415,19 @@ test('check the independently pinned property route and invalidate it on change'
   assert.doesNotMatch(ui.evidence.textContent,/fabricated-1|synthetic panel|[a-f0-9]{64}/);
   const saved=await resolveObjectURL(ui.save.href).text();
   assert.equal(saved.includes(sha(original)),false);
+  const page=JSON.stringify({data:[route.bandProperty]});
+  await choose(page,sha(page));
+  assert.match(ui.evidence.textContent,/withheld/);
+  ui.property.checked=true;
+  ui.property.events.change();
+  assert.equal(ui.evidence.textContent,'');
+  await ui.verify.events.click();
+  assert.match(ui.evidence.textContent,/material and band task match/);
+  assert.doesNotMatch(ui.evidence.textContent,/property record matches|[a-f0-9]{64}/);
+  assert.match(ui.evidence.textContent,/sampling remain unchecked/);
+  ui.property.checked=false;
+  ui.property.events.change();
+  assert.equal(ui.evidence.textContent,'');
   const other=JSON.stringify({...route,bandProperty:{...route.bandProperty,task_id:'mp-123'}});
   for(const [record,digest] of [[other,sha(other)],[original+'\n',sha(original)]]) {
     await choose(record,digest);

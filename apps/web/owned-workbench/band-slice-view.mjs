@@ -1,7 +1,7 @@
 import { inspectMaterialsProjectBands } from '../../../packages/sdk/src/materials-project-bands.mjs';
 import { reviewProjectionOrder } from '../../../packages/sdk/src/materials-project-projection-order.mjs';
 import { inspectBandPointPair } from '../../../packages/sdk/src/materials-project-band-pair.mjs';
-import { compareMaterialsProjectSourceRow, compareMaterialsProjectTaskRoute } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
+import { compareElectronicStructureProperty, compareMaterialsProjectSourceRow, compareMaterialsProjectTaskRoute } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 
 async function readFile(file, limit) {
@@ -91,6 +91,7 @@ export function mountBandSlice(root) {
   function clearEvidence(forget = false) {
     evidencePending?.abort();
     evidencePending = undefined;
+    if (forget) read('property').checked = false;
     if (forget) for (const key of [...records,'route','digest']) read(key).value = '';
     read('evidence').textContent = '';
     read('verify').disabled = !lastInput?.expected || records.some(key => !read(key).files.length);
@@ -102,7 +103,8 @@ export function mountBandSlice(root) {
     const input = lastInput;
     const digest = read('digest').value ?? '';
     const route = read('route').files[0];
-    if ((route || digest) && (!route || !/^[a-f0-9]{64}$/.test(digest))) {
+    const property = read('property').checked;
+    if ((property || route || digest) && (!route || !/^[a-f0-9]{64}$/.test(digest))) {
       read('evidence').textContent = 'Choose the task route and enter its saved 64-character lowercase SHA-256, or clear both fields.';
       return;
     }
@@ -119,8 +121,9 @@ export function mountBandSlice(root) {
         await Promise.all(files.map(file => readFile(file,1048576)));
       if (job.signal.aborted) return;
       const request = { ...input, sourceRecordText, methodRecordText, rightsRecordText };
+      const compare = property ? compareElectronicStructureProperty : compareMaterialsProjectTaskRoute;
       const { sourceRow, receipt, taskRoute } = route
-        ? await compareMaterialsProjectTaskRoute(request,digest,routeText,job.signal)
+        ? await compare(request,digest,routeText,job.signal)
         : await compareMaterialsProjectSourceRow(request,job.signal);
       if (job.signal.aborted || input !== lastInput) return;
       const original = receipt.sourcePosition;
@@ -129,7 +132,9 @@ export function mountBandSlice(root) {
         : sourceRow.projection === 'absent-in-record'
           ? 'Energy only. The source row has no projections.'
           : 'Energy only. The source row contains projections omitted from this slice.';
-      const provenance = taskRoute
+      const provenance = taskRoute?.status === 'matched-identifiers'
+        ? ' The material and band task match the saved response. Release, collection and sampling remain unchecked.'
+        : taskRoute
         ? ' The pinned property record matches this material, task, release, collection and sampling.'
         : ' Task route unchecked.';
       const group = taskRoute?.group?.status === 'matched-declaration'
@@ -276,6 +281,7 @@ export function mountBandSlice(root) {
   for (const name of ['slice','receipt']) read(name).addEventListener('change',reset);
   for (const name of [...records,'route']) read(name).addEventListener('change',()=>clearEvidence());
   read('digest').addEventListener('input',()=>clearEvidence());
+  read('property').addEventListener('change',()=>clearEvidence());
   read('verify').addEventListener('click',compareOriginal);
   read('forget').addEventListener('click',()=>clearEvidence(true));
   for (const name of axes) read(name).addEventListener('change',()=>inspect(false));

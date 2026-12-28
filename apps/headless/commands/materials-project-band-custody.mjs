@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstat, open } from 'node:fs/promises';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
-import { compareMaterialsProjectSourceRow, compareMaterialsProjectTaskRoute, inspectMaterialsProjectBandCustodyPair,
+import { compareElectronicStructureProperty, compareMaterialsProjectSourceRow, compareMaterialsProjectTaskRoute, inspectMaterialsProjectBandCustodyPair,
   inspectMaterialsProjectBandsWithCustody } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
 
 const aggregateLimit=1048576;
@@ -53,14 +53,14 @@ async function readSet(paths,used=0) {
     methodRecordText:values[3],rightsRecordText:values[4]};
 }
 
-async function checkTaskRoute(digest,path,paths) {
+async function checkTaskRoute(digest,path,paths,compare=compareMaterialsProjectTaskRoute) {
   const route=await readExactText(path,aggregateLimit);
   // Reject a stale property pin before opening the five private records.
   if(!/^[a-f0-9]{64}$/.test(digest)) throw Error();
   if(createHash('sha256').update(route.text).digest('hex')!==digest)
     throw Object.assign(Error(),{code:'STALE_SELECTION'});
   const request=await readSet(paths,route.bytes);
-  const report=await compareMaterialsProjectTaskRoute(request,digest,route.text,controller.signal);
+  const report=await compare(request,digest,route.text,controller.signal);
   return {request,report};
 }
 
@@ -95,16 +95,17 @@ function writePair(pair,summary) {
 
 try {
   const args=process.argv.slice(2);
-  const modes=['--pair-summary','--pair','--source-row','--task-route','--task-pair','--task-pair-summary'];
+  const modes=['--electronic-property','--pair-summary','--pair','--source-row','--task-route','--task-pair','--task-pair-summary'];
   if(args.slice(1).some(arg=>modes.includes(arg))) {
     throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
   } else if(args[0]==='--task-pair'||args[0]==='--task-pair-summary') {
     if(args.length!==15) throw Error();
     const pair=await inspectTaskPair(args.slice(1));
     writePair(pair,args[0]==='--task-pair-summary');
-  } else if(args[0]==='--task-route') {
+  } else if(args[0]==='--task-route'||args[0]==='--electronic-property') {
     if(args.length!==8) throw Error();
-    const {report:result}=await checkTaskRoute(args[1],args[2],args.slice(3));
+    const compare=args[0]==='--electronic-property' ? compareElectronicStructureProperty : compareMaterialsProjectTaskRoute;
+    const {report:result}=await checkTaskRoute(args[1],args[2],args.slice(3),compare);
     process.stdout.write(JSON.stringify(result)+'\n');
   } else if(args[0]==='--source-row') {
     if(args.length!==6) throw Object.assign(Error(),{code:'VALIDATION_FAILED'});

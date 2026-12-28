@@ -551,6 +551,33 @@ headless `--pair`, and `--pair-summary` use the same check. Saved selection
 receipts remain selectors and integrity checks; they carry no provider,
 solver, rights, or model-admission authority.
 
+### Check a saved electronic-structure response
+
+For an authorized lookup, request only `material_id` and `task_id` from the
+electronic-structure endpoint for one material. Retain the exact response
+and pin its SHA-256 independently. Use the top-level band task described in
+the [Materials Project examples](https://docs.materialsproject.org/downloading-data/using-the-api/examples).
+The nested DOS task serves a separate calculation.
+
+The offline reader accepts one JSON page shaped like this synthetic example.
+
+```json
+{"data":[{"material_id":"mp-149","task_id":"mp-987654321"}],"meta":{"total_doc":1}}
+```
+
+Choose the saved response option in the row checker or run
+
+```sh
+node apps/headless/commands/materials-project-band-custody.mjs --electronic-property "$digest" response.json receipt.json slice.json row.json method.txt rights.txt
+```
+
+The response needs exactly one result containing those two fields. Optional
+metadata stays private and any supplied `total_doc` must equal one. All six
+files share the 1 MiB allowance. A `matched-identifiers` result ties both IDs
+to the checked original row. It leaves sampling, release, collection, group
+membership and provider authenticity unresolved. For a selected line or
+uniform calculation, retain those details separately using the route below.
+
 ### Follow the band property to the task
 
 For an authorized electronic-structure lookup, retain the band task separately

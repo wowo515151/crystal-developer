@@ -78,6 +78,31 @@ test('independent original row catches a mutually repinned slice and selection',
     writeFileSync(routePath,JSON.stringify(record));
     return run(['--task-route',pin,routePath,...paths]);
   };
+  function propertyPage(page,pin=sha(JSON.stringify(page))) {
+    writeFileSync(routePath,JSON.stringify(page));
+    return run(['--electronic-property',pin,routePath,...paths]);
+  }
+  const page={data:[route.bandProperty],meta:{total_doc:1,private:'hidden query marker'}};
+  const direct=propertyPage(page);
+  assert.equal(direct.status,0,direct.stderr);
+  assert.deepEqual(JSON.parse(direct.stdout).taskRoute,{
+    status:'matched-identifiers',sha256:sha(JSON.stringify(page))
+  });
+  assert.doesNotMatch(direct.stdout,/hidden query marker|private synthetic collection|weights|rawValue/);
+  for(const [bad,pin,code] of [
+    [page,'0'.repeat(64),'STALE_SELECTION'],
+    [{data:[{...route.bandProperty,task_id:'mp-12'}]},undefined,'STALE_SELECTION'],
+    [{data:[{...route.bandProperty,material_id:'mp-13'}]},undefined,'STALE_SELECTION'],
+    [{data:[{material_id:original.materialId,dos:{task_id:original.taskId}}]}],
+    [{data:[route.bandProperty,route.bandProperty]}],
+    [{data:[]}],[{...page,meta:{total_doc:2}}],[route]
+  ]) {
+    const rejected=propertyPage(bad,pin);
+    assert.equal(rejected.status,1);
+    assert.equal(rejected.stdout,'');
+    assert.equal(JSON.parse(rejected.stderr).error.code,code??'VALIDATION_FAILED');
+  }
+  assert.equal(trace(page).status,1);
   const linked=trace();
   assert.equal(linked.status,0,linked.stderr);
   const checked=JSON.parse(linked.stdout);

@@ -39,7 +39,24 @@ function compareTaskGroup(record,declared,review) {
   return {status:review==='declared-group-only'?'matched-declaration':'withheld',compared:group.members.length};
 }
 
-export async function compareMaterialsProjectTaskRoute(request,digest,routeText,signal) {
+// Compare a saved electronic-structure response independently of the slice.
+// Only the top-level band task is in scope. Never substitute the DOS task.
+export async function compareElectronicStructureProperty(request,digest,routeText,signal) {
+  const {reading,evidence}=await readPinnedProperty(request,digest,routeText,signal);
+  const page=object(evidence,['data','meta'],['meta']);
+  if(!Array.isArray(page.data)||page.data.length!==1) fail();
+  if(page.meta!==undefined) {
+    if(!page.meta || typeof page.meta!=='object' || Array.isArray(page.meta)) fail();
+    if(Object.hasOwn(page.meta,'total_doc') && page.meta.total_doc!==1) fail();
+  }
+  const property=object(page.data[0],['material_id','task_id']);
+  const result=compareRow(reading);
+  if(property.material_id!==result.receipt.identity.materialId ||
+    property.task_id!==result.receipt.identity.taskId) fail('STALE_SELECTION');
+  return {...result,taskRoute:{status:'matched-identifiers',sha256:digest}};
+}
+
+async function readPinnedProperty(request,digest,routeText,signal) {
   if(signal?.aborted) fail('CANCELLED');
   if(typeof digest!=='string'||!/^[a-f0-9]{64}$/.test(digest)) fail();
   const [pinned,reading]=await Promise.all([
@@ -47,8 +64,13 @@ export async function compareMaterialsProjectTaskRoute(request,digest,routeText,
   ]);
   if(pinned!==digest) fail('STALE_SELECTION');
   if(signal?.aborted) fail('CANCELLED');
+  return {reading,evidence:parseJSON(routeText)};
+}
+
+export async function compareMaterialsProjectTaskRoute(request,digest,routeText,signal) {
+  const {reading,evidence:record}=await readPinnedProperty(request,digest,routeText,signal);
   const stale=()=>fail('STALE_SELECTION');
-  const evidence=object(parseJSON(routeText),['schema','release','collection','sampling','bandProperty','sourceGroup'],['sourceGroup']);
+  const evidence=object(record,['schema','release','collection','sampling','bandProperty','sourceGroup'],['sourceGroup']);
   if(evidence.schema!=='mp-band-task-route@1') fail();
   const property=object(evidence.bandProperty,['material_id','task_id']);
   const result=compareRow(reading);
