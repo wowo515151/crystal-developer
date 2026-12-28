@@ -1403,7 +1403,7 @@
     },
     {
       "path": "packages/data/src/qe-projwfc-printed.mjs",
-      "sha256": "6637342fc36489461ea58814ce3830227af579e9e0186ca1a41ea283947b4f2a"
+      "sha256": "95126e1a4c22493a9de653d72642cdf06e383b40431c1378fb7152bbe158db49"
     },
     {
       "path": "packages/data/src/query.ts",

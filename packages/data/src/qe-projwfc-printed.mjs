@@ -1,3 +1,5 @@
+import { inspectJson } from '../../contracts/src/json.ts';
+
 const fail = code => { throw Object.assign(new Error('QE projection review withheld.'), { code }); };
 const hash = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(x => x.toString(16).padStart(2, '0')).join('');
 const digestPattern = /^[a-f0-9]{64}$/;
@@ -5,12 +7,22 @@ const number = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[Ee][+-]?\\d+)?';
 const termPattern = () => new RegExp(`(${number})\\s*\\*\\s*\\[\\s*#\\s*(\\d+)\\s*\\]`, 'g');
 const abortIfNeeded = signal => { if (signal?.aborted) fail('CANCELLED'); };
 
+// Hash the same wire record that supplies the ordered atoms, even across async yields.
+function bindingJSON(binding) {
+  inspectJson(binding, { maxBytes: 8 * 1024 * 1024, maxArrayLength: 100000, maxNodes: 650000 });
+  return JSON.stringify(binding);
+}
+
 export async function qeProjwfcBindingSHA256(binding) {
-  return hash(JSON.stringify(binding));
+  return hash(bindingJSON(binding));
 }
 
 export async function pinQeProjwfcSelection(sourceText, binding, selection) {
-  return Object.freeze({ ...selection, sourceSHA256: await hash(sourceText), bindingSHA256: await qeProjwfcBindingSHA256(binding) });
+  const encoded = bindingJSON(binding);
+  inspectJson(selection);
+  const pick = JSON.parse(JSON.stringify(selection));
+  const [sourceSHA256, bindingSHA256] = await Promise.all([hash(sourceText), hash(encoded)]);
+  return Object.freeze({ ...pick, sourceSHA256, bindingSHA256 });
 }
 
 function parseTerms(body, band, states, allowTrailingPlus = false) {
@@ -33,7 +45,13 @@ function parseTerms(body, band, states, allowTrailingPlus = false) {
 export async function inspectQeProjwfcPrinted(sourceText, binding, selection, signal) {
   if (typeof sourceText !== 'string' || sourceText.length > 8 * 1024 * 1024 || new TextEncoder().encode(sourceText).byteLength > 8 * 1024 * 1024 || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(sourceText)) fail('RESOURCE_LIMIT');
   abortIfNeeded(signal);
-  if (!binding || !Array.isArray(binding.siteOrder) || binding.siteOrder.length < 1 || binding.siteOrder.length > 100000 ||
+  if (!binding) fail('BINDING_REQUIRED');
+  if (!selection) fail('STALE_SELECTION');
+  const encoded = bindingJSON(binding);
+  binding = JSON.parse(encoded);
+  inspectJson(selection);
+  selection = JSON.parse(JSON.stringify(selection));
+  if (!Array.isArray(binding.siteOrder) || binding.siteOrder.length < 1 || binding.siteOrder.length > 100000 ||
       !Array.isArray(binding.cellRows) || binding.cellRows.length !== 3 || !['angstrom', 'bohr'].includes(binding.cellUnit) ||
       !['fractional', 'cartesian'].includes(binding.positionMode) || !Array.isArray(binding.positions) ||
       binding.positions.length !== binding.siteOrder.length || !digestPattern.test(binding.parentInputSHA256 || '') ||
@@ -43,7 +61,7 @@ export async function inspectQeProjwfcPrinted(sourceText, binding, selection, si
       new Set(binding.siteOrder).size !== binding.siteOrder.length ||
       binding.cellRows.some(row => !Array.isArray(row) || row.length !== 3 || row.some(x => !Number.isFinite(x))) ||
       binding.positions.some(row => !Array.isArray(row) || row.length !== 3 || row.some(x => !Number.isFinite(x)))) fail('BINDING_REQUIRED');
-  const sourceSHA256 = await hash(sourceText), bindingSHA256 = await qeProjwfcBindingSHA256(binding);
+  const [sourceSHA256, bindingSHA256] = await Promise.all([hash(sourceText), hash(encoded)]);
   abortIfNeeded(signal);
   if (!selection || selection.spin !== 'scalar' || selection.sourceSHA256 !== sourceSHA256 || selection.bindingSHA256 !== bindingSHA256 ||
       !Number.isSafeInteger(selection.kIndex) || selection.kIndex < 0 || !Number.isSafeInteger(selection.bandNumber) || selection.bandNumber < 1 ||
