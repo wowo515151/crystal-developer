@@ -9,9 +9,11 @@
   "files": {
     "apps/headless/src/cafes-field-records.mjs": "1bd6daca430da65c1d3646f8121ecf6ab598488669379f6d3d07e3f1103514cf",
     "apps/headless/src/project-import-compat.ts": "1a027bf180af50b6e150ad515fa6c2f6495c975769256b8910ed907b0c4a8e69",
-    "apps/headless/src/project-research-package.ts": "3634ac3cdcdf82a5a1c0660a6bd527828d6a92839ba03a13a370c45421b991e9",
+    "apps/headless/src/project-research-package.ts": "91f5dc7b5e956e47228e2499eeb75600e8f87ef342e18c9fb0fe6ffd82f00f88",
     "apps/headless/src/project-session.ts": "d5ceeeb2438cf906068f2740b261c748979d0cf0b73f85615e46421198a09e15",
+    "apps/headless/src/retained-plane-record.ts": "1d91f87f43d32331e5e74a5e4efbb46bc873d87fa0f00428b46f325de9355626",
     "dataviewer/clients/cafes-spatial-catalogue.mjs": "f5e486517d4c8c7cecc05aa30a5620bbbe4a4b9e6c12ee336db7d0f9a38b78f2",
+    "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs": "c0bcf6fcdb5953674592ac1d33ba16ac7e0b6f8188ba33177bfbb3e21e7c856d",
     "packages/chains/src/sha256.ts": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c",
     "packages/contracts/src/json.ts": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a",
     "packages/data/src/cafes-catalogue-selection.mjs": "c4f1f9bd5a34fe6ec2b06a9b3b8d4670aeab99a0ab6039be3e0bb5f8467b2e6a",
@@ -39,6 +41,7 @@
     "apps/headless/src/project-import-compat.ts": [],
     "apps/headless/src/project-research-package.ts": [
       "apps/headless/src/project-import-compat.ts",
+      "apps/headless/src/retained-plane-record.ts",
       "packages/data/src/pack.ts",
       "packages/imports/src/json.ts",
       "packages/projects/src/research-native-synthetic-pack.ts",
@@ -50,7 +53,14 @@
       "packages/contracts/src/json.ts",
       "packages/projects/src/store.ts"
     ],
+    "apps/headless/src/retained-plane-record.ts": [
+      "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
+      "packages/chains/src/sha256.ts",
+      "packages/contracts/src/json.ts",
+      "packages/imports/src/json.ts"
+    ],
     "dataviewer/clients/cafes-spatial-catalogue.mjs": [],
+    "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs": [],
     "packages/chains/src/sha256.ts": [],
     "packages/contracts/src/json.ts": [],
     "packages/data/src/cafes-catalogue-selection.mjs": [
@@ -104,5 +114,15 @@
     ]
   },
   "externalRuntimeImports": [],
-  "unparsedImports": []
+  "unparsedImports": [],
+  "graphNotes": {
+    "typeOnlyImports": "TypeScript import type edges are erased and are not runtime imports; they are not admitted by this runtime graph.",
+    "packagingOnlyFiles": [],
+    "excludedExecutionFiles": [
+      "apps/headless/src/retained-plane-project.ts",
+      "packages/chains/src/retained-reciprocal-plane.ts"
+    ],
+    "executionPolicy": "Caller-authored inert native CAFES inspection only; no retained-plane operator execution entry is admitted.",
+    "rightsPolicy": "No rights determination or notice change; existing rights and publication holds remain in force."
+  }
 }
