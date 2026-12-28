@@ -1,0 +1,9 @@
+# Wannier90 real-space matrix review
+
+`inspectWannier90Hr` reads caller-supplied text only. The caller must pin the exact UTF-8 source bytes with `sourceSHA256` and supply ordered site IDs, one-based basis indices and orbitals, centres, row-vector cell, method, spin, and a translation convention. The returned record preserves the original `R,m,n` axes and verifies the input digest, complete `num_wann² × nrpts` matrix coverage, duplicate absence, and complex Hermiticity within `1e-8`.
+
+The header count of degeneracies is read as 15 positive integers per line, with a shorter final line when needed. `preweighted-expanded` reports that the imported matrix already has the declared expansion/weight treatment and warns downstream consumers not to double count. `raw-degeneracy` retains factors without applying them; one later, separately reviewed operation may apply them once. No sums or interpolation occur in this intake.
+
+Optional `wsvec` input accepts only `wannier90-wsvec-entry-review@1`: an object with `useWsDistance`, a declared `added-to-R-before-mesh-phase` or `replaces-R-for-mesh-phase` convention, and one exact `{R,m,n,shiftCount,T}` entry per matrix row. Each shift count must match its integer triple list; duplicate translations, entries, or unsupported raw text are withheld. The supplied vectors are recorded but never applied. This normalized review schema is not a parser for arbitrary `wsvec.dat` variants.
+
+Native SDK, agent protocol and the existing owned workbench expose the same read-only intake. Rights remain unverified, redistribution is false, and the record does not verify provenance, basis claims, reciprocal periodicity, position matrices, band fidelity, off-path error, or physical usefulness. A supplied site order or method label is a binding claim, not an independent source check. No solver, interpolation, or matrix evaluation is performed.

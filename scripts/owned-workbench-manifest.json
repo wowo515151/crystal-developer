@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "faf86719830fb2982d8e1fda17627a6371338f46157cd89b089a7222c468e1f8"
+    "sha256": "6d38ea532727db63881c8cc61faf616bff66e26927d5c797fab23268433d7a79"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "75568fbd44d530d781731cff6d2b1a2249afb828bdf3b0e1bba00cf19b8d921f"
+    "sha256": "0c90f3cac8db1a22bfd12b2cc6fac323aa480c8b33cb219f0af9b2177297862e"
   },
   "modules": [
     {
@@ -472,6 +472,10 @@
     {
       "path": "apps/web/owned-workbench/thermal-substrate-screen-view.mjs",
       "sha256": "09d83e693049da475713c3e9e139e0fb07d6db35ff29c42f5e63a5ae0e4e7cfe"
+    },
+    {
+      "path": "apps/web/owned-workbench/wannier90-hr-view.mjs",
+      "sha256": "b71ffec8bc216b83ff45d55ad02d9fc8719d2cbd278f6f5225ab289820143eb4"
     },
     {
       "path": "apps/web/project-feedback.mjs",
@@ -1398,6 +1402,10 @@
       "sha256": "8c55909e851ce2f8f223be236db804bd99948319aacf69e4b2e9954c6f298954"
     },
     {
+      "path": "packages/data/src/wannier90-hr-review.mjs",
+      "sha256": "ab7df252161e3b2765a749c7c2fa6e844e1e2b3d7e310eeb72fa40056c572720"
+    },
+    {
       "path": "packages/detectors/src/context.ts",
       "sha256": "5b393a4d304c4d524dbda5eb7c1afb47f61454c2131ebffac2771df6674ece84"
     },
@@ -1644,6 +1652,10 @@
     {
       "path": "packages/sdk/src/thermoelectric-screen.mjs",
       "sha256": "d7efb3605a32cb37240919e4175b72c0fb5797b2934cc7025fff9b651566560e"
+    },
+    {
+      "path": "packages/sdk/src/wannier90-hr-review-native.mjs",
+      "sha256": "e053e1e5fcc0d3e84c9f7dba8d837bdf928fca29b57eb8e4bdd3fa344265abc5"
     },
     {
       "path": "packages/solar/src/illumination.ts",

@@ -97,6 +97,7 @@ import { mountChainAGraph } from '../chain-a-graph/view.mjs';
 import { prepareWorkbenchChainACapture } from '../chain-a/workbench-capture.mjs';
 import { projectPubChemCapture } from '../../../packages/chains/src/chain-a-study.ts';
 import { mountMolecularLevels } from './molecular-levels-view.mjs';
+import { mountWannier90HrReview } from './wannier90-hr-view.mjs';
 import { searchCodCrystals, selectCodPeriodicGeometry } from './cod-crystal-lookup.mjs';
 import { inspectCodNativeCifEvidence } from '../../../packages/data/src/cod-native-cif-evidence.mjs';
 import {
@@ -109,6 +110,7 @@ import {
 
 const exactChainFCommand = await connectExactChainF();
 const byId = id => document.getElementById(id);
+mountWannier90HrReview(byId('wannier90-hr-panel'));
 let cafesView;
 if (cafesProvisioned) {
   if (cafesProvisioned === 'catalogue') enablePairedCafesAssets();
