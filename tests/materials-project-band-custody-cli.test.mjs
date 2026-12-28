@@ -103,6 +103,43 @@ test('independent original row catches a mutually repinned slice and selection',
   rejectRoute(route);
   original.taskId=slice.taskId=receipt.expected.taskId=route.bandProperty.task_id;
   save();
+  const group={spin:'nonpolarized',kIndex:4,siteIndex:7,orbitalIndex:0,
+    members:[{bandIndex:8,energyEV:1,rawValue:0.35},{bandIndex:2,energyEV:1,rawValue:0.2}]};
+  const grouped={...route,sourceGroup:group};
+  rejectRoute(grouped);
+  receipt.expected.sourceGroup={...group,groupId:'private-doublet',multiplicity:2,
+    members:group.members.toReversed().map(member=>({...member}))};
+  save();
+  const summary=record=>{
+    const outcome=trace(record);
+    assert.equal(outcome.status,0,outcome.stderr);
+    assert.doesNotMatch(outcome.stdout,/private-doublet|rawSum|rawValue|0\.35/);
+    return JSON.parse(outcome.stdout).taskRoute.group;
+  };
+  assert.deepEqual(summary(grouped),{status:'withheld',compared:2});
+  slice.sourceIndices.bands.push(8);
+  slice.bands[1].push([1]);
+  slice.projections[1].push([[[0.35,0.65],[0.3,0.7]]]);
+  save();
+  assert.deepEqual(summary(route),{status:'missing-independent-record'});
+  assert.deepEqual(summary(grouped),{status:'matched-declaration',compared:2});
+  rejectRoute({...route,sourceGroup:{...group,kIndex:0}});
+  rejectRoute({...route,sourceGroup:{...group,siteIndex:9}});
+  rejectRoute({...route,sourceGroup:{...group,members:[group.members[1],group.members[1]]}});
+  rejectRoute({...route,sourceGroup:{...group,members:group.members.slice(1)}});
+  slice.projections[1][1][0][0][0]=receipt.expected.sourceGroup.members[1].rawValue=0.45;
+  save();
+  assert.equal(compare().status,0);
+  rejectRoute(grouped);
+  slice.bands[1][1][0]=receipt.expected.sourceGroup.members[1].energyEV=1.0000005;
+  slice.projections[1][1][0][0][0]=receipt.expected.sourceGroup.members[1].rawValue=0.35;
+  save();
+  rejectRoute(grouped);
+  delete receipt.expected.sourceGroup;
+  slice.sourceIndices.bands.pop();
+  slice.bands[1].pop();
+  slice.projections[1].pop();
+  save();
   function rejectRepinned() {
     save();
     assert.equal(run(paths).status,0);

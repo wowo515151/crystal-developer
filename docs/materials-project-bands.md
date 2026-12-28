@@ -572,6 +572,28 @@ and compares material, task, sampling mode, release and collection. A match
 reports the digest and sampling mode. This checks consistency with the
 supplied record. Provider authenticity and permission still require review.
 
+For a degenerate group, retain the original member values independently in
+the pinned task record. Add a top-level `sourceGroup` with the same original
+spin, k-point occurrence, site and orbital indices as the selection. For example,
+
+```json
+{
+  "spin": "nonpolarized", "kIndex": 4, "siteIndex": 7, "orbitalIndex": 0,
+  "members": [
+    {"bandIndex": 8, "energyEV": 1, "rawValue": 0.35},
+    {"bandIndex": 2, "energyEV": 1, "rawValue": 0.2}
+  ]
+}
+```
+
+Read these entries directly from the task before reducing the band set.
+The command matches each original band exactly once, in any order. A changed
+energy or weight rejects the trace. Check `taskRoute.group.status` separately.
+Only `matched-declaration` confirms agreement for all declared members.
+A missing independent group gives `missing-independent-record`. A partial
+slice or a failed grouping control keeps the result `withheld`. Even a match
+leaves completeness of the physical subspace open.
+
 ### Check the original calculation row
 
 Use `--source-row` before the five paths below when the third file is an

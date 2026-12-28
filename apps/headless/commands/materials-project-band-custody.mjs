@@ -53,12 +53,29 @@ async function readSet(paths,used=0) {
     methodRecordText:values[3],rightsRecordText:values[4]};
 }
 
+function compareTaskGroup(record,declared,review) {
+  if(record===undefined) return declared ? {status:'missing-independent-record'} : undefined;
+  const group=object(record,['spin','kIndex','siteIndex','orbitalIndex','members']);
+  const stale=()=>{throw Object.assign(Error(),{code:'STALE_SELECTION'});};
+  if(!declared || ['spin','kIndex','siteIndex','orbitalIndex'].some(key=>group[key]!==declared[key])) stale();
+  if(!Array.isArray(group.members) || group.members.length!==declared.multiplicity) stale();
+  const remaining=new Map(declared.members.map(member=>[member.bandIndex,member]));
+  for(const entry of group.members) {
+    const member=object(entry,['bandIndex','energyEV','rawValue']);
+    const expected=remaining.get(member.bandIndex);
+    if(!expected || expected.energyEV!==member.energyEV || expected.rawValue!==member.rawValue) stale();
+    remaining.delete(member.bandIndex);
+  }
+  if(remaining.size) stale();
+  return {status:review==='declared-group-only'?'matched-declaration':'withheld',compared:group.members.length};
+}
+
 async function checkTaskRoute(digest,path,paths) {
   const route=await readExactText(path,aggregateLimit);
   if(!/^[a-f0-9]{64}$/.test(digest)) throw Error();
   const stale=()=>{throw Object.assign(Error(),{code:'STALE_SELECTION'});};
   if(createHash('sha256').update(route.text).digest('hex')!==digest) stale();
-  const evidence=object(parseJSON(route.text),['schema','release','collection','sampling','bandProperty']);
+  const evidence=object(parseJSON(route.text),['schema','release','collection','sampling','bandProperty','sourceGroup'],['sourceGroup']);
   if(evidence.schema!=='mp-band-task-route@1') throw Error();
   const property=object(evidence.bandProperty,['material_id','task_id']);
   const request=await readSet(paths,route.bytes);
@@ -67,7 +84,9 @@ async function checkTaskRoute(digest,path,paths) {
   if(property.material_id!==row.materialId || property.task_id!==row.taskId ||
     evidence.sampling!==row.point.sampling || evidence.collection!==row.collection ||
     evidence.release!==row.release) stale();
-  return {...result,taskRoute:{status:'matched',sha256:digest,sampling:evidence.sampling}};
+  const group=compareTaskGroup(evidence.sourceGroup,request.expected.sourceGroup,result.receipt.groupReview);
+  return {...result,taskRoute:{status:'matched',sha256:digest,sampling:evidence.sampling,
+    ...(group ? {group} : {})}};
 }
 
 async function inspectSet(paths) {
