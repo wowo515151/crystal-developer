@@ -3,8 +3,20 @@
   "sourceBase": "c6e01d645d79a1594abd7a13f03c9de75fb7db37",
   "scope": "owned-workbench-static-serving",
   "buildManifestSHA256": {
-    "withOpenChemLib": "95c820f0644b167dd810face4392b891c13e43b19b1129d3d6ecfacacaa8133b",
     "withoutOpenChemLib": "bf8456fc30e5230231eeb3049656c8be62a498ea95bacf6d34a1eeec8230cac6"
+  },
+  "activeBuildVariants": [
+    "withoutOpenChemLib"
+  ],
+  "optionalOclMetadataProjection": {
+    "profileProjectionSHA256": "22e0c83546f9465f312fb4709998e0d8af4914b7a7b46c9ee41cb5fb48ded6e2",
+    "projectionEvidenceSHA256": "c03a12d67d85455e49c294fdc06389e5e9c756159ac0984424275c48bfd47e04",
+    "status": "projection-only; retained emitted evidence has no OpenChemLib worker or external runtime asset"
+  },
+  "historicalBuildManifestSHA256": {
+    "withOpenChemLib": "95c820f0644b167dd810face4392b891c13e43b19b1129d3d6ecfacacaa8133b",
+    "withoutOpenChemLib": "2ab337c355460baba25346ca07b591f31b86eeaeab03516a46b74827febbc525",
+    "status": "historical only; neither digest is accepted by the active serving profile"
   },
   "files": [
     {

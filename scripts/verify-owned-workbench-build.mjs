@@ -68,13 +68,18 @@ export function verifyOwnedWorkbenchBuild(directory, expectedSHA256) {
 }
 
 /** Hosted profiles commit to both packaging variants before the runner builds. */
-export function verifyHostedWorkbenchBuild(built, pins) {
+export function verifyHostedWorkbenchBuild(built, pins, allowedVariants = ['withOpenChemLib', 'withoutOpenChemLib']) {
   const { manifest, files, bytes } = verifyOwnedWorkbenchBuild(built.output, built.manifestSHA256);
   const provisioned = manifest.files.some(item => item.path === 'assets/solvers/openchemlib.js');
   const variant = provisioned ? 'withOpenChemLib' : 'withoutOpenChemLib';
-  check(pins && ['withOpenChemLib', 'withoutOpenChemLib'].every(key =>
-    typeof pins[key] === 'string' && /^[a-f0-9]{64}$/.test(pins[key])) &&
-    pins.withOpenChemLib !== pins.withoutOpenChemLib, 'Two distinct reviewed build digests required');
+  check(Array.isArray(allowedVariants) && allowedVariants.length > 0 &&
+    allowedVariants.every(key => ['withOpenChemLib', 'withoutOpenChemLib'].includes(key)) &&
+    new Set(allowedVariants).size === allowedVariants.length, 'Invalid active build variant policy');
+  check(pins && allowedVariants.every(key => typeof pins[key] === 'string' && /^[a-f0-9]{64}$/.test(pins[key])) &&
+    Object.keys(pins).length === allowedVariants.length &&
+    (allowedVariants.length < 2 || pins.withOpenChemLib !== pins.withoutOpenChemLib),
+  allowedVariants.length === 1 ? 'One reviewed active build digest required' : 'Two distinct reviewed build digests required');
+  check(allowedVariants.includes(variant), 'Hosted build variant is outside active policy: ' + variant);
   check(built.manifestSHA256 === pins[variant], 'Hosted build digest mismatch: ' + variant);
   check(built.files === files + 1, 'Build total must include exactly one manifest');
   return { variant, files, bytes, manifest };

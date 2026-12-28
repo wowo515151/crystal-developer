@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
@@ -18,12 +18,21 @@ const emittedClosure = new Map([
 
 function checkedEmittedBuild() {
   const root = realpathSync(resolve(buildDir));
+  const runtimeRoots = [resolve(process.cwd(), '.runtime'), resolve(process.cwd(), '..', '.runtime')]
+    .filter(path => existsSync(path) && statSync(path).isDirectory()).map(path => realpathSync(path));
+  assert.ok(runtimeRoots.some(runtimeRoot => {
+    const buildRelative = relative(runtimeRoot, root);
+    return buildRelative && buildRelative !== '..' && !buildRelative.startsWith(`..${sep}`) && !isAbsolute(buildRelative);
+  }), 'emitted build must be contained in workspace .runtime');
   const manifestPath = resolve(root, 'workbench-build.json');
-  assert.equal(realpathSync(manifestPath), manifestPath, 'emitted manifest must not be a symlink');
+  const manifestStat = lstatSync(manifestPath);
+  assert.ok(manifestStat.isFile() && !manifestStat.isSymbolicLink(), 'emitted manifest must be a regular non-symlink file');
+  assert.equal(realpathSync(manifestPath), manifestPath, 'emitted manifest must remain in the build directory');
   const manifestBytes = readFileSync(manifestPath);
   assert.equal(sha256(manifestBytes), activeManifestSHA256, 'only the reviewed current no-OCL build is executable');
   const manifest = JSON.parse(manifestBytes.toString('utf8'));
   assert.ok(Array.isArray(manifest.files));
+  assert.equal(manifest.files.length, 451, 'current emitted manifest inventory must be exact');
   const entries = new Map(manifest.files.map(item => [item.path, item]));
   assert.equal(entries.size, manifest.files.length, 'manifest paths must be unique');
   for (const [path, [expectedSHA, expectedBytes]] of emittedClosure) {
@@ -39,6 +48,16 @@ function checkedEmittedBuild() {
     const bytes = readFileSync(realFilePath);
     assert.equal(bytes.byteLength, expectedBytes, `emitted size ${path}`);
     assert.equal(sha256(bytes), expectedSHA, `emitted digest ${path}`);
+  }
+  for (const path of ['solver-pipeline/hosted-owned-serving/profile.json', 'solver-pipeline/hosted-owned-boot/profile.json']) {
+    const profile = JSON.parse(readFileSync(resolve(process.cwd(), path), 'utf8'));
+    assert.deepEqual(profile.activeBuildVariants, ['withoutOpenChemLib']);
+    assert.deepEqual(Object.keys(profile.buildManifestSHA256), ['withoutOpenChemLib']);
+    assert.equal(profile.buildManifestSHA256.withoutOpenChemLib, activeManifestSHA256);
+    assert.equal(profile.optionalOclMetadataProjection.profileProjectionSHA256,
+      '22e0c83546f9465f312fb4709998e0d8af4914b7a7b46c9ee41cb5fb48ded6e2');
+    assert.ok(!Object.values(profile.buildManifestSHA256).includes('95c820f0644b167dd810face4392b891c13e43b19b1129d3d6ecfacacaa8133b'));
+    assert.ok(!Object.values(profile.buildManifestSHA256).includes('2ab337c355460baba25346ca07b591f31b86eeaeab03516a46b74827febbc525'));
   }
   return root;
 }

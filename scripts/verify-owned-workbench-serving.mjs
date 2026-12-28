@@ -37,7 +37,7 @@ const rejects = (fn, message) => { let rejected = false; try { fn(); } catch { r
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
   const manifestBytes = readFileSync(join(built.output, 'workbench-build.json'));
-  const { manifest, variant, files, bytes } = verifyHostedWorkbenchBuild(built, profile.buildManifestSHA256);
+  const { manifest, variant, files, bytes } = verifyHostedWorkbenchBuild(built, profile.buildManifestSHA256, profile.activeBuildVariants);
   check(hash(manifestBytes) === built.manifestSHA256, 'Manifest changed before serving');
   const serving = createOwnedWorkbenchServer(built.output, built.manifestSHA256); server = serving.server;
   check(serving.files === files && serving.bytes === bytes, 'Server inventory mismatch');

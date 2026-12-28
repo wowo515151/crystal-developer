@@ -43,6 +43,12 @@ test('binds both worker variants to separate preselected digests and checks the 
     const partial = fixture(t,optional.filter(path => path !== missing));
     assert.throws(() => verifyHostedWorkbenchBuild(partial,pins),/Incomplete OCL runtime/);
   }
+  assert.equal(verifyHostedWorkbenchBuild(base,{withoutOpenChemLib:base.manifestSHA256},['withoutOpenChemLib']).variant,
+    'withoutOpenChemLib');
+  assert.throws(() => verifyHostedWorkbenchBuild(full,{withoutOpenChemLib:base.manifestSHA256},['withoutOpenChemLib']),
+    /outside active policy/);
+  assert.throws(() => verifyHostedWorkbenchBuild(base,{withoutOpenChemLib:'2ab337c355460baba25346ca07b591f31b86eeaeab03516a46b74827febbc525'},
+    ['withoutOpenChemLib']),/digest mismatch/);
 });
 
 test('both manifest URLs return verified JSON for GET and empty HEAD, with exact host and path', async t => {

@@ -84,7 +84,7 @@ async function waitForFile(path, directory) {
 }
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
-  const { variant, files, bytes } = verifyHostedWorkbenchBuild(built, profile.buildManifestSHA256);
+  const { variant, files, bytes } = verifyHostedWorkbenchBuild(built, profile.buildManifestSHA256, profile.activeBuildVariants);
   server = spawn(process.execPath, ['scripts/serve-owned-workbench.mjs', built.output, built.manifestSHA256],
     { stdio: ['ignore', 'pipe', 'pipe'] });
   const ready = await new Promise((resolve, reject) => {
