@@ -1,4 +1,5 @@
 import { inspectDFTBParameterCoverage } from '../../../packages/sdk/src/dftb-parameter-preflight.mjs';
+import { inspectRetainedDFTBCompatibility } from '../../../packages/sdk/src/dftb-retained-compatibility.mjs';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 
 const encoder = new TextEncoder();
@@ -24,6 +25,14 @@ function bindCell(selected,context) {
 }
 
 function describe(value) {
+  if (value.schema === 'retained-dftb-compatibility@1') return [
+    'Pinned retained cohort · '+value.requestCount+' structures · '+value.recordsWithNoDeclaredMethod+' with no declared DFTB method',
+    'Distinct record-method pairs: '+value.distinctRecordMethodPairs+' · requested outputs: '+display(value.requestedOutputs),
+    'Structure-source rights do not establish parameter-member rights.',
+    'Files inspected: '+value.filesInspected+' · archive opened: '+value.archiveOpened+' · solver executed: '+value.solverExecuted,
+    'Scientific qualification: '+value.scientificQualification+' · execution available: '+value.executionAvailable+
+      ' · eligible to run: '+value.eligibleToRun
+  ].join('\n');
   const out=['Metadata review only · '+value.methodId,disabled,
     'Execution available: '+value.executionAvailable+' · solver executed: '+value.solverExecuted+
     ' · rights confirmed: '+value.rightsConfirmed+' · models admitted: '+value.modelsAdmitted];
@@ -62,7 +71,8 @@ function describe(value) {
   return out.join('\n');
 }
 
-export function mountDFTBReviewPanel(el, activeBasis, inspect=inspectDFTBParameterCoverage) {
+export function mountDFTBReviewPanel(el, activeBasis, inspect=inspectDFTBParameterCoverage,
+  loadRetainedCohort, inspectCohort=inspectRetainedDFTBCompatibility) {
   const source=el('dftb-source'),direction=el('dftb-direction'),choice=el('dftb-choice');
   const structures=el('dftb-structures'),releases=el('dftb-releases'),run=el('dftb-run');
   const cancel=el('dftb-cancel'),status=el('dftb-status'),report=el('dftb-report');
@@ -102,7 +112,7 @@ export function mountDFTBReviewPanel(el, activeBasis, inspect=inspectDFTBParamet
     reset('Retained selection or project changed. Previous review cleared.',true,true);
     sync();
   }
-  function listChoices() {
+  async function listChoices() {
     if (disposed) return;
     reset('Reading supplied declarations…',true);
     sync();
@@ -113,12 +123,15 @@ export function mountDFTBReviewPanel(el, activeBasis, inspect=inspectDFTBParamet
         fail('RESOURCE_LIMIT');
       const declarations=JSON.parse(a), families=JSON.parse(b);
       bounded(declarations); bounded(families);
-      const requests=retained() ? [bindCell(selected,declarations)] : declarations;
-      if (!Array.isArray(requests) || !requests.length || requests.length>12 ||
+      const cohort=source.value==='cohort';
+      const records=cohort ? await loadRetainedCohort?.() : undefined;
+      if (cohort && (!Array.isArray(records) || records.length!==28)) fail('COHORT_UNAVAILABLE');
+      const requests=retained() ? [bindCell(selected,declarations)] : cohort ? [] : declarations;
+      if ((!cohort && (!Array.isArray(requests) || !requests.length || requests.length>12)) ||
           !Array.isArray(families) || families.length>8 ||
-          !requests.every(r=>token(r?.structureId) && hex(r.structureSHA256)) ||
+          (!cohort && !requests.every(r=>token(r?.structureId) && hex(r.structureSHA256))) ||
           !families.every(f=>token(f?.familyId) && token(f.release) && hex(f.manifestSHA256))) fail('INVALID_CATALOGUE');
-      const entries=direction.value==='structure' ?
+      const entries=cohort ? [{lookup:{by:direction.value==='structure'?'structure':'release'},label:'Pinned retained cohort · '+records.length+' structures'}] : direction.value==='structure' ?
         requests.map(r=>({lookup:{by:'structure',structureId:r.structureId},label:r.structureId+' · '+r.structureSHA256})) :
         families.map(f=>({lookup:{by:'release',familyId:f.familyId,release:f.release,manifestSHA256:f.manifestSHA256},
           label:f.familyId+' · '+f.release+' · '+f.manifestSHA256}));
@@ -131,12 +144,12 @@ export function mountDFTBReviewPanel(el, activeBasis, inspect=inspectDFTBParamet
         choice.append(option);
       }
       choice.value='0';
-      staged={a,b,selected,binding:stamp(selected),requests,families,entries,source:source.value,direction:direction.value};
+      staged={a,b,selected,binding:stamp(selected),requests,families,entries,source:source.value,direction:direction.value,records};
       choice.disabled=false;run.disabled=false;
       status.textContent=entries.length+' exact choices listed. Select one to check all corresponding declarations.';
     } catch(err) {
       reset('Cannot list choices · '+(err?.code==='RESOURCE_LIMIT'?'RESOURCE_LIMIT':
-        ['MISSING_DECLARATIONS','STALE_BINDING','INVALID_CONTEXT','AMBIGUOUS_SITE','EMPTY_RELEASE_LIST','AMBIGUOUS_IDENTITY'].includes(err?.code)?
+        ['MISSING_DECLARATIONS','STALE_BINDING','INVALID_CONTEXT','AMBIGUOUS_SITE','EMPTY_RELEASE_LIST','AMBIGUOUS_IDENTITY','COHORT_UNAVAILABLE'].includes(err?.code)?
           err.code:'INVALID_DECLARATION')+'. '+disabled,true);
     }
   }
@@ -157,8 +170,10 @@ export function mountDFTBReviewPanel(el, activeBasis, inspect=inspectDFTBParamet
     cancel.disabled=false;
     run.disabled=true;
     try {
-      const result=await inspect({selections:draft.requests,releases:draft.families,
-        lookup:draft.entries[Number(index)].lookup},controller.signal);
+      const result=draft.source==='cohort' ? await inspectCohort({records:draft.records,
+        context:JSON.parse(draft.a),releases:draft.families,lookup:draft.direction},controller.signal) :
+        await inspect({selections:draft.requests,releases:draft.families,
+          lookup:draft.entries[Number(index)].lookup},controller.signal);
       if (token!==revision || disposed || controller.signal.aborted) return;
       if (!current(draft,index)) { reset('Stale result discarded. List the current declarations again.',true); return; }
       report.textContent=describe(result);

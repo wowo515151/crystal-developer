@@ -246,7 +246,7 @@ test('retained host connects each field and manifest route and keeps rendering t
   const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'), base='apps/web/owned-workbench/';
   const markup=read(base+'index.html'),host=read(base+'retained-plane-view.mjs'),panel=read(base+'dftb-review-panel.mjs');
   for(const part of fields) assert.equal(markup.split('data-part="dftb-'+part+'"').length,2,part);
-  assert.ok(host.includes('mountDFTBReviewPanel(el, activeBasis)'));
+  assert.ok(host.includes('mountDFTBReviewPanel(el, activeBasis, undefined, loadPinnedDFTBCohort)'));
   assert.ok(host.includes('dftbReview.scopeChanged()'));
   assert.ok(host.includes('dftbReview.dispose()'));
   assert.ok(host.includes('dftbReview.sync()'));

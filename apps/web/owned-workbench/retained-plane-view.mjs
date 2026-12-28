@@ -2178,7 +2178,26 @@ export function mountRetainedPlaneView(root, host) {
   el('wtb').addEventListener('input', filterStructures);
   el('record-query').addEventListener('input', filterStructures);
   el('electronic-chooser-inspect').addEventListener('click', refreshElectronicChooser);
-  const dftbReview = mountDFTBReviewPanel(el, activeBasis);
+  async function loadPinnedDFTBCohort() {
+    const catalogue = await host.openCatalogue();
+    const listed = await inspectVerifiedRetainedStructure(catalogue, { operation: 'list' });
+    if (listed.structures.length !== 28 || listed.pack.manifestSHA256 !==
+        '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' ||
+        listed.pack.catalogueHash !== '7834cefe7a4d3acbcfe28496d6d12bd24475946fc06a8a30d05f8987420519ab')
+      throw Object.assign(Error('Pinned cohort unavailable.'), { code: 'COHORT_UNAVAILABLE' });
+    const records = [];
+    for (const item of listed.structures) {
+      const read = await inspectVerifiedRetainedStructure(catalogue, { operation: 'inspect', structureId: item.structureId });
+      if (read.pack.manifestSHA256 !== listed.pack.manifestSHA256 || read.structure.id !== item.structureId ||
+          read.structure.periodic.length !== 3 || !read.structure.periodic.every(axis => axis === true))
+        throw Object.assign(Error('Pinned cohort binding changed.'), { code: 'COHORT_UNAVAILABLE' });
+      records.push({ structureId: read.structure.id, structureSHA256: read.structureSHA256, structure: read.structure,
+        pack: read.pack, sites: read.structure.sites.map(site => ({ siteId: site.id, element: site.species[0]?.element })),
+        sources: read.sources.map(source => ({ id: source.id, hash: source.sha256, license: source.license })) });
+    }
+    return records;
+  }
+  const dftbReview = mountDFTBReviewPanel(el, activeBasis, undefined, loadPinnedDFTBCohort);
   for (const event of ['input','change']) el('structure').addEventListener(event, dftbReview.scopeChanged);
   el('periodic-coverage-input').addEventListener('input', () =>
     clearPeriodicCoverage('Caller supplied bytes changed. Inspect again before reusing a report.'));
