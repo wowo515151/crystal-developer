@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { inspectVaspProcarPrinted, pinVaspProcarSelection } from '../packages/data/src/vasp-procar-printed.mjs';
 import { dispatchVaspProcarAgent, inspectVaspProcar } from '../packages/sdk/src/vasp-procar-printed.mjs';
@@ -194,6 +194,34 @@ test('headless CLI pins and reopens a raw local file stream without changing its
     for (const path of [selectorPath, receiptPath]) {
       try { unlinkSync(path); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     }
+    rmdirSync(directory);
+  }
+});
+
+test('headless CLI withholds an otherwise valid pin receipt that cannot be reopened under its receipt cap', async () => {
+  const siteOrder = Array.from({ length: 512 }, (_, index) => ({ ionIndex: index + 1,
+    siteId: `site:${String(index).padStart(3, '0')}${'x'.repeat(index === 511 ? 131 : 151)}`, element: 'Si', fractional: [index / 512, 0.1234, 0.25], occupancy: 1 }));
+  const bind = { ...binding(), phaseId: 'phase:x', taskId: 'task:inert', sourceRunId: 'run:inert', energyZero: 'declared', siteOrder };
+  const select = { spinComponent: 1, kOccurrenceIndex: 0, bandNumber: 1, ionIndex: 1, channel: 's' };
+  const selectorText = JSON.stringify({ binding: bind, selection: select });
+  assert.equal(Buffer.byteLength(selectorText), 131071);
+  const standaloneSelection = await pinVaspProcarSelection(bytes('bounded receipt fixture'), bind, select);
+  assert.ok(Buffer.byteLength(JSON.stringify({ schema: 'vasp-procar-selection@1', binding: bind, selection: standaloneSelection })) + 1 > 131072);
+  const sourceText = `PROCAR lm decomposed\n# of k-points: 1 # of bands: 1 # of ions: 512\nk-point 1 : 0.50000000 0.00000000 0.00000000 weight = 1.00000000\n` +
+    `band 1 # energy -0.50000000 # occ. 1.00000000\nion s p d tot\n` +
+    siteOrder.map(site => `${site.ionIndex} 0.001 0.000 0.000 0.001`).join('\n') + '\ntot 0.512 0.000 0.000 0.512\n';
+  const directory = mkdtempSync(join(tmpdir(), 'vasp-procar-large-receipt-'));
+  const selectorPath = join(directory, 'selector.json');
+  const cliPath = fileURLToPath(new URL('../apps/headless/commands/vasp-procar.mjs', import.meta.url));
+  try {
+    writeFileSync(selectorPath, selectorText, { flag: 'wx' });
+    const result = spawnSync(process.execPath, [cliPath, 'pin', selectorPath], { input: sourceText, encoding: 'utf8', timeout: 10000 });
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /VASP_PROCAR_INSPECTION_WITHHELD RESOURCE_LIMIT/);
+    assert.equal(result.stdout, '');
+  } finally {
+    try { unlinkSync(selectorPath); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     rmdirSync(directory);
   }
 });

@@ -49,6 +49,7 @@ try {
     output = await inspectVaspProcar({ sourceBytes, binding: input.binding, selection: input.selection }, controller.signal);
   }
   const text = JSON.stringify(output);
+  if (args[0] === 'pin' && Buffer.byteLength(text) + 1 > receiptLimit) throw Object.assign(Error(), { code: 'RESOURCE_LIMIT' });
   if (Buffer.byteLength(text) > 262144) throw Object.assign(Error(), { code: 'RESOURCE_LIMIT' });
   process.stdout.write(text + '\n');
 } catch (error) {

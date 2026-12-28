@@ -25,7 +25,7 @@ The required binding contains:
 
 These are caller-supplied assertions. The service pins them to the selection so later edits or a different ordered site list cannot be silently substituted. It cannot independently prove the stated source run, phase, structure, method, or task. It returns no provenance or rights approval.
 
-The owned periodic workbench includes a local-file path to enter the binding and printed axes, pin and inspect in place, copy the compact JSON receipt, and reopen it against the same original bytes. It checks the encoded receipt plus the CLI newline against the 128 KiB reopen limit before exposing a reusable receipt. Editing metadata or axes and changing either file clears the prior report. The report displays raw source, binding and selection digests and keeps source verification, rights, scientific validation and admission explicitly withheld.
+The owned periodic workbench includes a local-file path to enter the binding and printed axes, pin and inspect in place, copy the compact JSON receipt, and reopen it against the same original bytes. It checks the encoded receipt plus the CLI newline against the 128 KiB reopen limit before exposing a reusable receipt. The headless CLI applies that same input cap to pin output, withholding a receipt that would not reopen. Editing metadata or axes and changing either file clears the prior report. The report displays raw source, binding and selection digests and keeps source verification, rights, scientific validation and admission explicitly withheld.
 
 ## Supported table shape and limits
 
