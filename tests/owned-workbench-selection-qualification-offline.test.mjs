@@ -1,24 +1,53 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, realpathSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { createSelectionFixtureReceipt, createSelectionFixtureSlice, fixtureSelection } from '../apps/web/owned-workbench/selection-qualification-data.mjs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const buildDir = process.env.OWNED_WORKBENCH_EMITTED_BUILD;
+const activeManifestSHA256 = 'bf8456fc30e5230231eeb3049656c8be62a498ea95bacf6d34a1eeec8230cac6';
+const emittedClosure = new Map([
+  ['packages/sdk/src/materials-project-bands.mjs', ['0241c7c2379bac29c73f6de1314d7b67deb9787b99f979e7b7ba99ba782ee3d1', 14490]],
+  ['packages/contracts/src/json.js', ['5d599dd4a2b1e0007736cb9950fc5c8fb85b045ff3e1509d546f83791334bc7e', 6092]],
+  ['packages/imports/src/json.js', ['04d87d5521f74db68000336a8b3e1da45c683af6290fcd29114ee7c1ec8a7c24', 6336]],
+  ['packages/chains/src/sha256.js', ['ccd2ba827e130a32bb2eaa2c441b1a8de8590668224b7866b520dec43f636783', 566]]
+]);
+
+function checkedEmittedBuild() {
+  const root = realpathSync(resolve(buildDir));
+  const manifestPath = resolve(root, 'workbench-build.json');
+  assert.equal(realpathSync(manifestPath), manifestPath, 'emitted manifest must not be a symlink');
+  const manifestBytes = readFileSync(manifestPath);
+  assert.equal(sha256(manifestBytes), activeManifestSHA256, 'only the reviewed current no-OCL build is executable');
+  const manifest = JSON.parse(manifestBytes.toString('utf8'));
+  assert.ok(Array.isArray(manifest.files));
+  const entries = new Map(manifest.files.map(item => [item.path, item]));
+  assert.equal(entries.size, manifest.files.length, 'manifest paths must be unique');
+  for (const [path, [expectedSHA, expectedBytes]] of emittedClosure) {
+    const entry = entries.get(path);
+    assert.ok(entry, `missing emitted module ${path}`);
+    assert.equal(entry.sha256, expectedSHA, `reviewed manifest digest ${path}`);
+    assert.equal(entry.bytes, expectedBytes, `reviewed manifest size ${path}`);
+    const filePath = resolve(root, path);
+    const realFilePath = realpathSync(filePath);
+    const rel = relative(root, realFilePath);
+    assert.ok(rel && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel), `module escapes build root: ${path}`);
+    assert.equal(statSync(realFilePath).isFile(), true, `module must be a regular file: ${path}`);
+    const bytes = readFileSync(realFilePath);
+    assert.equal(bytes.byteLength, expectedBytes, `emitted size ${path}`);
+    assert.equal(sha256(bytes), expectedSHA, `emitted digest ${path}`);
+  }
+  return root;
+}
 
 test('committed emitted workbench bytes contain the exact selection controls and pinned inspector', t => {
   if (!buildDir) return t.skip('Set OWNED_WORKBENCH_EMITTED_BUILD to a retained emitted build directory.');
-  const root = realpathSync(resolve(buildDir));
+  const root = checkedEmittedBuild();
   const manifestBytes = readFileSync(resolve(root, 'workbench-build.json'));
-  const manifestHash = sha256(manifestBytes);
-  assert.ok([
-    '95c820f0644b167dd810face4392b891c13e43b19b1129d3d6ecfacacaa8133b',
-    '2ab337c355460baba25346ca07b591f31b86eeaeab03516a46b74827febbc525',
-    'bf8456fc30e5230231eeb3049656c8be62a498ea95bacf6d34a1eeec8230cac6'
-  ].includes(manifestHash));
+  assert.equal(sha256(manifestBytes), activeManifestSHA256);
   const manifest = JSON.parse(manifestBytes.toString('utf8'));
   const entries = new Map(manifest.files.map(item => [item.path, item]));
   for (const path of [
@@ -44,7 +73,8 @@ test('committed emitted workbench bytes contain the exact selection controls and
 
 test('the emitted read-only SDK inspects this fixture, reopens it, and rejects a stale repeated occurrence', async t => {
   if (!buildDir) return t.skip('Set OWNED_WORKBENCH_EMITTED_BUILD to a retained emitted build directory.');
-  const root = realpathSync(resolve(buildDir));
+  // This complete manifest and dependency closure gate runs before any emitted module import.
+  const root = checkedEmittedBuild();
   const modulePath = resolve(root, 'packages/sdk/src/materials-project-bands.mjs');
   const { inspectMaterialsProjectBands } = await import(pathToFileURL(modulePath).href);
   const slice = createSelectionFixtureSlice();
