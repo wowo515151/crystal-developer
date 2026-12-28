@@ -1,5 +1,6 @@
 import test from 'node:test';
 import { createAbsorberComparison } from '../packages/sdk/src/absorber-comparison.mjs';
+import { createAbsorberComparisonAgent } from '../packages/sdk/src/absorber-comparison-agent.mjs';
 import { photovoltaicComparisonBoundary as boundary } from '../packages/applications/src/photovoltaic-comparison-boundary.mjs';
 import assert from 'node:assert/strict';
 import { createAbsorberStudy } from '../packages/sdk/src/absorber-study.mjs';
@@ -74,9 +75,12 @@ test('ordered incumbent comparison copies only retained method-bound outcomes',a
   const seal=async value=>({...value,sha256:await sha256Text(canonical(value))});
   const receipt=await seal({comparison,recordIds:['m','inc']});
   const api=await createAbsorberComparison(inventory,[receipt]);
+  const agent=await createAbsorberComparisonAgent(inventory,[receipt]);
   const incumbent=selection('fixed-model',b.binding);
   const args={incumbent,selections:[{...selection('fixed-model'),thicknessesM:[thicknessM,3e-6,thicknessM]},null,incumbent]};
   const send=input=>JSON.parse(api.dispatch(wire(input).replace('catalogue.absorber-study','catalogue.absorber-comparison')));
+  assert.equal(agent.dispatch(wire(args).replace('catalogue.absorber-study','catalogue.absorber-comparison')),
+    api.dispatch(wire(args).replace('catalogue.absorber-study','catalogue.absorber-comparison')));
   const view=api.compare(args);
   assert.deepEqual(send(args).value,view);
   assert.deepEqual(view.rows[0].points.map(p=>p.receipt?.nominalScreeningDifference??null),[0,null,0]);

@@ -7,7 +7,7 @@ import { nativeRbfFormat } from './native-rbf.ts';
 import { rbfLimits } from './rbf.ts';
 import { compositionDescriptorNames, compositionDescriptorValues, prepareCompositionDescriptors, type CompositionDescriptorProfile } from './composition-descriptors.ts';
 export interface Abstention { readonly status: 'abstained'; readonly reasons: readonly string[] }
-export interface NativeFeatures { readonly status: 'prepared'; readonly modelSHA256: string; readonly inputSHA256: string; readonly vectorSHA256: string; readonly contextSHA256: string; readonly warnings: readonly string[]; readonly geometry: 'not_used' | 'hypothetical_unrelaxed'; readonly subject: { readonly kind: 'composition' | 'structure'; readonly id: string }; readonly conditions: Readonly<Partial<Record<Condition, number>>>; readonly context: Readonly<Partial<Record<ContextKey, string>>> }
+export interface NativeFeatures { readonly status: 'prepared'; readonly modelSHA256: string; readonly inputSHA256: string; readonly vectorSHA256: string; readonly contextSHA256: string; readonly warnings: readonly string[]; readonly geometry: 'not_used' | 'hypothetical_unrelaxed'; readonly subject: { readonly kind: 'composition' | 'structure'; readonly id: string; readonly compositionId: string; readonly phaseId: string | null; readonly structureId: string | null }; readonly conditions: Readonly<Partial<Record<Condition, number>>>; readonly context: Readonly<Partial<Record<ContextKey, string>>> }
 interface FeatureData { readonly model: AdmittedModel; readonly values: readonly number[] }
 const issued = new WeakMap<object, FeatureData>();
 export function featuresData(model: AdmittedModel, token: NativeFeatures): FeatureData { const data = token && issued.get(token); if (!data || data.model !== model) reject('native.features', 'MODEL_NOT_ADMITTED'); return data; }
@@ -46,13 +46,14 @@ export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unk
   if (manifest.domain.prototypeIds.length && (typeof data.prototypeId !== 'string' || !manifest.domain.prototypeIds.includes(data.prototypeId))) return abstain('PROTOTYPE_OUT_OF_DOMAIN');
   for (const [key, bound] of Object.entries(manifest.domain.conditionBounds)) { const value = numeric[key]; if (typeof value !== 'number') return abstain('CONDITION_MISSING'); if (value < bound!.min || value > bound!.max) return abstain('CONDITION_OUT_OF_DOMAIN'); }
   for (const [key, expected] of Object.entries(manifest.domain.context)) if (context[key] !== expected) return abstain('CONTEXT_INCOMPATIBLE_OR_MISSING');
-  let volume: number | undefined, subjectId = composition.id;
+  let volume: number | undefined, subjectId = composition.id, phaseId: string | null = null, structureId: string | null = null;
   const geometry = manifest.domain.subject === 'composition' ? 'not_used' : 'hypothetical_unrelaxed';
   if (!manifest.domain.geometry.includes(geometry)) return abstain('GEOMETRY_STATUS_UNSUPPORTED');
   if (data.structure !== undefined || data.phase !== undefined || manifest.domain.subject === 'structure') {
     if (data.structure === undefined || data.phase === undefined) return abstain('STRUCTURE_PHASE_MISSING');
     const phase = validatePhase(data.phase, services.contracts), structure = validateStructure(data.structure, services.contracts);
     if (phase.compositionId !== composition.id || structure.structure.phaseId !== phase.id) return abstain('STRUCTURE_COMPOSITION_BINDING_MISMATCH');
+    phaseId = phase.id; structureId = structure.structure.id;
     if (structure.structure.periodic.some(periodic => !periodic)) return abstain('NONPERIODIC_GEOMETRY_UNSUPPORTED');
     // Integer site counts require exactly one species at exactly unit occupancy. No rounding.
     if (!structure.ordered || structure.structure.sites.some(site => site.species.length !== 1 || site.species[0].occupancy !== 1)) return abstain('UNSUPPORTED_DISORDER');
@@ -102,6 +103,8 @@ export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unk
   const warnings = manifest.domain.subject === 'composition' ? ['COMPOSITION_ONLY_NO_POLYMORPH_OR_MICROSTRUCTURE_RESOLUTION'] : ['HYPOTHETICAL_UNRELAXED_GEOMETRY_NOT_EQUILIBRIUM'];
   if (isStatic) warnings.push('STATIC_COMPUTED_TARGET_NO_TEMPERATURE_TRANSFER');
   const inputSHA256 = await native.hash(canonical(captured)), vectorSHA256 = await native.hash(canonical(values)), contextSHA256 = await native.hash(canonical({ conditions: numeric, context })); for (const h of [inputSHA256, vectorSHA256, contextSHA256]) digest(h);
-  const token: NativeFeatures = freeze({ status: 'prepared', modelSHA256: model.sha256, inputSHA256, vectorSHA256, contextSHA256, warnings, geometry, subject: { kind: manifest.domain.subject, id: subjectId }, conditions: numeric as Partial<Record<Condition, number>>, context: context as Partial<Record<ContextKey, string>> });
+  const token: NativeFeatures = freeze({ status: 'prepared', modelSHA256: model.sha256, inputSHA256, vectorSHA256, contextSHA256, warnings, geometry,
+    subject: { kind: manifest.domain.subject, id: subjectId, compositionId: composition.id, phaseId, structureId },
+    conditions: numeric as Partial<Record<Condition, number>>, context: context as Partial<Record<ContextKey, string>> });
   issued.set(token, { model, values: freeze(values) }); return token;
 }

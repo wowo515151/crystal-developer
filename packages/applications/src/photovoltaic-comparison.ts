@@ -5,7 +5,9 @@ import { assessPhotovoltaicCandidate, type PVAssessment, type PVAssessmentOutput
 import type { DecimalConstructor } from '../../economics/src/decimal.ts';
 import type { CostEvaluation, EconomicsEngine } from '../../economics/src/evaluate.ts';
 import type { ProcessContracts } from '../../core/src/process.ts';
-import { deriveProductCostBasis, type ProductCostBasis, type SupportedProductMeasure } from './product-cost.ts';
+import { deriveApplicationProductCostContext } from './product-form-cost-context.ts';
+import { absorberFilmLotBlocker, type InspectedAbsorberFilmLot } from './absorber-film-lot.ts';
+import type { ProductCostBasis, SupportedProductMeasure } from './product-cost.ts';
 import { photovoltaicComparisonBoundary } from './photovoltaic-comparison-boundary.mjs';
 
 export interface PVScreeningConditions {
@@ -19,6 +21,7 @@ export interface PVComparisonCostInput {
   readonly targetId: string;
   readonly density: SupportedProductMeasure | null;
   readonly thickness: SupportedProductMeasure | null;
+  readonly filmLot?: InspectedAbsorberFilmLot | null;
 }
 export interface PVComparisonCandidateInput {
   readonly id: string;
@@ -34,10 +37,14 @@ export interface PVComparisonServices {
 }
 export interface PVComparisonRow {
   readonly id: string;
+  readonly subjectBinding: { readonly kind: 'composition' | 'structure'; readonly id: string; readonly compositionId: string;
+    readonly phaseId: string | null; readonly structureId: string | null; readonly inputSHA256: string };
   readonly assessment: PVAssessment;
   readonly qualification: { readonly status: 'not-established'; readonly gaps: readonly string[] };
   readonly activeLayerCostPerAcceptedM2: ProductCostBasis | null;
   readonly activeLayerCostReason: string | null;
+  readonly inspectedFilmLot: Pick<InspectedAbsorberFilmLot, 'lotId' | 'targetId' | 'compositionId' | 'phaseId' | 'structureId' |
+    'routeOperationIds' | 'evaluationId' | 'priceDate' | 'inspectionRef' | 'acceptedAreaM2'> | null;
   readonly activeLayerCostPerSLMEScreeningWatt: {
     readonly status: 'unavailable';
     readonly value: null;
@@ -77,6 +84,12 @@ function object(value: unknown, fields: readonly string[]): Record<string, unkno
   if (Object.keys(data).length !== fields.length || fields.some(field => !Object.hasOwn(data, field))) reject('fields');
   return data;
 }
+function objectWithOptional(value: unknown, required: readonly string[], optional: readonly string[]): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) reject('object');
+  const data = value as Record<string, unknown>, keys = Object.keys(data), allowed = [...required, ...optional];
+  if (required.some(field => !Object.hasOwn(data, field)) || keys.some(field => !allowed.includes(field))) reject('fields');
+  return data;
+}
 function text(value: unknown, field: string): asserts value is string { if (typeof value !== 'string' || !value.trim() || value.length > 160) reject(field); }
 function finite(value: unknown, field: string, minimum: number, maximum: number): asserts value is number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < minimum || value > maximum) reject(field);
@@ -103,20 +116,35 @@ function unavailablePower(reason: PVComparisonRow['activeLayerCostPerSLMEScreeni
     costBoundary: areaCost?.scope ?? 'unavailable' as const, efficiencyAssumption: 'not-applied' as const, reason,
     limitation: 'Requires the exact powerEstimateWPerM2 denominator from the same admitted/reference-bound SLME integration and its matching spectrum; this model-result adapter does not expose that binding.' });
 }
-function deriveAreaCost(candidate: PVComparisonCandidateInput, services: PVComparisonServices): ProductCostBasis | null {
-  if (!candidate.cost) return null;
-  const evaluation = candidate.cost.evaluation, target = evaluation.projectedFlow.targets.find(item => item.id === candidate.cost!.targetId);
-  if (candidate.features.subject.kind !== 'composition' || !target || target.spec.target.compositionId !== candidate.features.subject.id
-      || target.spec.form.status !== 'known' || target.spec.form.value !== 'film'
-      || !candidate.cost.thickness || Number(candidate.cost.thickness.value) !== candidate.request.thicknessM) return null;
-  const basis = { kind: 'm2-accepted' as const,
-    ...(candidate.cost.density ? { density: candidate.cost.density } : {}), ...(candidate.cost.thickness ? { thickness: candidate.cost.thickness } : {}) };
-  return deriveProductCostBasis(services.economics, evaluation, {
-    targetId: candidate.cost.targetId,
-    productForm: target.spec.form.value,
-    context: target.spec.propertyConditions,
-    basis
-  }, services.Decimal, services.processContracts);
+function deriveAreaCost(candidate: PVComparisonCandidateInput, services: PVComparisonServices): {
+  readonly basis: ProductCostBasis | null; readonly reason: string | null; readonly filmLot: PVComparisonRow['inspectedFilmLot'];
+} {
+  if (!candidate.cost) return { basis: null, reason: 'PROCESS_COST_EVALUATION_NOT_PROVIDED', filmLot: null };
+  if (candidate.features.subject.kind !== 'structure' || candidate.features.subject.id !== candidate.features.subject.structureId ||
+      !candidate.features.subject.phaseId || candidate.features.inputSHA256 !== candidate.request.inputSHA256)
+    return { basis: null, reason: 'ELIGIBLE_STRUCTURE_PHASE_BINDING_REQUIRED', filmLot: null };
+  if (!candidate.cost.filmLot) return { basis: null, reason: 'INSPECTED_FILM_LOT_REQUIRED', filmLot: null };
+  if (!candidate.cost.thickness || Number(candidate.cost.thickness.value) !== candidate.request.thicknessM)
+    return { basis: null, reason: 'FILM_THICKNESS_CONDITION_MISMATCH', filmLot: null };
+  const target = candidate.cost.evaluation.projectedFlow.targets.find(item => item.id === candidate.cost!.targetId);
+  const targetTemperature = target?.spec.propertyConditions.temperature;
+  if (!targetTemperature || targetTemperature.unit !== 'K' || targetTemperature.value !== candidate.request.temperatureK)
+    return { basis: null, reason: 'FILM_TEMPERATURE_CONDITION_MISMATCH', filmLot: null };
+  const cost = deriveApplicationProductCostContext({ profile: 'absorber-film', evaluation: candidate.cost.evaluation,
+    targetId: candidate.cost.targetId, density: candidate.cost.density ?? undefined,
+    thickness: candidate.cost.thickness ?? undefined }, services);
+  if (cost.status !== 'known' || !cost.basis) return { basis: null, reason: cost.reasons.join('|') || 'FILM_PRODUCT_COST_UNAVAILABLE', filmLot: null };
+  const subject = { id: candidate.features.subject.id, compositionId: candidate.features.subject.compositionId,
+    phaseId: candidate.features.subject.phaseId, structureId: candidate.features.subject.structureId,
+    inputSHA256: candidate.features.inputSHA256 };
+  const blocker = absorberFilmLotBlocker(candidate.cost.filmLot, candidate.cost.evaluation, candidate.cost.targetId,
+    cost.routeOperationIds, subject, candidate.cost.density ?? undefined, candidate.cost.thickness ?? undefined);
+  if (blocker) return { basis: null, reason: blocker, filmLot: null };
+  const lot = candidate.cost.filmLot;
+  return { basis: cost.basis, reason: null, filmLot: { lotId: lot.lotId, targetId: lot.targetId,
+    compositionId: lot.compositionId, phaseId: lot.phaseId, structureId: lot.structureId,
+    routeOperationIds: [...lot.routeOperationIds], evaluationId: lot.evaluationId, priceDate: lot.priceDate,
+    inspectionRef: lot.inspectionRef, acceptedAreaM2: lot.acceptedAreaM2 } };
 }
 
 /**
@@ -141,12 +169,14 @@ export async function comparePhotovoltaicCandidates(raw: unknown, services: PVCo
     const requestSnapshot = JSON.parse(JSON.stringify(row.request)) as PVCandidateRequest;
     const request = object(requestSnapshot, ['candidateId', 'inputSHA256', 'temperatureK', 'thicknessM', 'spectrumSHA256', 'orientation']);
     if (request.candidateId !== row.id) reject('candidate.requestIdentity');
-    const costData = row.cost === null ? null : object(row.cost, ['evaluation', 'targetId', 'density', 'thickness']);
+    const costData = row.cost === null ? null : objectWithOptional(row.cost,
+      ['evaluation', 'targetId', 'density', 'thickness'], ['filmLot']);
     if (costData) text(costData.targetId, 'cost.targetId');
     const costSnapshot: PVComparisonCostInput | null = costData ? Object.freeze({
-      evaluation: costData.evaluation as CostEvaluation, targetId: costData.targetId as string,
+      evaluation: frozenCopy(costData.evaluation) as CostEvaluation, targetId: costData.targetId as string,
       density: costData.density === null ? null : frozenCopy(costData.density) as SupportedProductMeasure,
-      thickness: costData.thickness === null ? null : frozenCopy(costData.thickness) as SupportedProductMeasure
+      thickness: costData.thickness === null ? null : frozenCopy(costData.thickness) as SupportedProductMeasure,
+      filmLot: costData.filmLot === undefined || costData.filmLot === null ? null : frozenCopy(costData.filmLot) as InspectedAbsorberFilmLot
     }) : null;
     const candidate: PVComparisonCandidateInput = { id: row.id, model: row.model as AdmittedModel, features: row.features as NativeFeatures,
       request: requestSnapshot, cost: costSnapshot };
@@ -161,10 +191,8 @@ export async function comparePhotovoltaicCandidates(raw: unknown, services: PVCo
     const assessment = await assessPhotovoltaicCandidate(candidate.model, candidate.features, candidate.request);
     const performance = assessment.outputs.performance; outputs.push(performance);
     if (performance.status !== 'supported') reasons.add(performance.reason ?? 'SLME_SCREENING_OUTPUT_UNAVAILABLE');
-    const areaCost = deriveAreaCost(candidate, services);
-    const activeLayerCostReason = !candidate.cost ? 'PROCESS_COST_EVALUATION_NOT_PROVIDED'
-      : !areaCost ? 'COST_TARGET_MISSING_OR_COMPOSITION_MISMATCH'
-      : areaCost.status === 'unknown' ? areaCost.reasons.join('|') : null;
+    const area = deriveAreaCost(candidate, services), areaCost = area.basis;
+    const activeLayerCostReason = area.reason;
     // A matched screening comparison alone cannot qualify a material or device.
     const gaps = ['bandgap', 'stability', 'performance'].flatMap(key => {
       const output = assessment.outputs[key as keyof PVAssessment['outputs']];
@@ -172,7 +200,12 @@ export async function comparePhotovoltaicCandidates(raw: unknown, services: PVCo
     });
     gaps.push('INDEPENDENT_PHYSICAL_QUALIFICATION_NOT_ESTABLISHED');
     if (activeLayerCostReason) gaps.push(activeLayerCostReason);
-    rowResults.push(Object.freeze({ id: candidate.id, assessment, qualification: Object.freeze({ status: 'not-established' as const, gaps: Object.freeze(gaps) }), activeLayerCostPerAcceptedM2: areaCost, activeLayerCostReason,
+    rowResults.push(Object.freeze({ id: candidate.id, subjectBinding: Object.freeze({ kind: candidate.features.subject.kind,
+      id: candidate.features.subject.id, compositionId: candidate.features.subject.compositionId,
+      phaseId: candidate.features.subject.phaseId, structureId: candidate.features.subject.structureId,
+      inputSHA256: candidate.features.inputSHA256 }), assessment,
+      qualification: Object.freeze({ status: 'not-established' as const, gaps: Object.freeze(gaps) }), activeLayerCostPerAcceptedM2: areaCost,
+      activeLayerCostReason, inspectedFilmLot: area.filmLot,
       activeLayerCostPerSLMEScreeningWatt: unavailablePower(performance.status === 'supported' ? 'EXACT_SLME_POWER_DENOMINATOR_NOT_BOUND' : 'SLME_SCREENING_OUTPUT_UNAVAILABLE', areaCost) }));
   }
   const fingerprints = outputs.map(comparisonFingerprint), allComparable = fingerprints.every(Boolean)

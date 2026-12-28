@@ -32,7 +32,10 @@ export async function runFeatureChecks(hash: HashText, services: NativeFeatureSe
     const repeated = await shape(cell); assert(repeated.status === 'abstained' && repeated.reasons[0] === 'PROTOTYPE_CLASSIFICATION_REQUIRED');
   });
   await test('composition only predictions reject inconsistent optional geometry and preserve their limited scope for consistent sites', async () => {
-    const consistent = await prepare(structureCandidate()); assert(consistent.status === 'prepared' && consistent.geometry === 'not_used' && consistent.subject.kind === 'composition');
+    const consistentInput = structureCandidate(), consistent = await prepare(consistentInput);
+    assert(consistent.status === 'prepared' && consistent.geometry === 'not_used' && consistent.subject.kind === 'composition' &&
+      consistent.subject.compositionId === consistentInput.composition.id && consistent.subject.phaseId === consistentInput.phase.id &&
+      consistent.subject.structureId === consistentInput.structure.id);
     const inconsistent = structureCandidate(); inconsistent.structure.sites[0].species[0].element = 'Fe'; const result = await prepare(inconsistent); assert(result.status === 'abstained' && result.reasons[0] === 'STRUCTURE_STOICHIOMETRY_MISMATCH');
   });
   const staticF = await fixture(hash, (m, _r, c) => makeStaticFixture(m, c)), staticModel = await staticF.admit(), staticTable = await staticF.authority.admitTable(staticF.tableText), prepareStatic = (input: unknown) => prepareHypotheticalFeatures(staticModel, input, { contracts: services.contracts, arithmetic: services.createArithmetic() }, staticTable);

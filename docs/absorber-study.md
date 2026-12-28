@@ -33,12 +33,27 @@ receipt, mixed route or different incident source gives a reason alongside the r
 The digest binds supplied content. It cannot establish who produced it. The role of incumbent
 is a caller choice and confers no benchmark status.
 
-The accepted-film area basis requires a composition subject in the existing application. Fixed-model
-points here require structures. That join stays unavailable. The [shared interpretation](../packages/applications/src/photovoltaic-comparison-boundary.mjs)
-also withholds cost per modeled watt because the same integration and spectrum have no bound power
-denominator on this path. Never substitute a separately integrated spectrum or a nominal irradiance.
-These comparisons support conditional screening only. The reported intervals do not bound a paired
-difference. Device and measured module gains, rankings and manufacturing approval remain unavailable.
+The application may carry a **conditional accepted-film area basis** only when the native feature token
+binds the exact candidate structure, phase, composition and input digest; the product target has the same
+composition and exact phase; the declared film thickness and temperature match the screening request; and
+the process evaluation and inspected lot identify the same target, lot, route, price date and inspection.
+The lot must reconcile inspected area into accepted and rejected area, have no unresolved rework, and its
+accepted area must equal accepted mass divided by the inspection-referenced density and thickness. This is
+a host-supplied process estimate for accepted absorber film. It does not price a cell, contacts, substrate,
+encapsulation, module or energy output. The structures and costs in software controls are synthetic and
+do not establish a real material, quote, process capability or manufacturing acceptance.
+
+Cost per modeled watt remains unavailable. It needs a bound incident-power denominator from the exact
+same retained integration and spectrum, with matching candidate, temperature, thickness and area. Never
+substitute a separately integrated reference, nominal irradiance, standard test condition or a fraction of
+peak power. The [shared interpretation](../packages/applications/src/photovoltaic-comparison-boundary.mjs)
+keeps modeled screening, measured module efficiency and accepted-film area cost separate. The reported
+intervals do not bound a paired difference. Device and measured module gains, rankings and manufacturing
+approval remain unavailable.
+
+The host-side [agent adapter](../packages/sdk/src/absorber-comparison-agent.mjs) exposes the same reader
+dispatch contract while keeping retained application receipts outside agent requests. It applies the same
+subject and lot checks as direct SDK use; it does not confer trust on host-supplied evidence.
 
 The [reader](../packages/sdk/src/absorber-study.mjs) answers which exact thicknesses have retained conditional evidence for each selected phase. The existing [candidate comparison](../packages/applications/src/photovoltaic-comparison.ts) remains the common-condition device and economics route. Here every selection keeps its requested route and point order, including repeated points. Complete means every requested row had exactly one reported point. Each fraction uses unit 1. No point is ranked, interpolated, extrapolated or treated as achieved efficiency.
 

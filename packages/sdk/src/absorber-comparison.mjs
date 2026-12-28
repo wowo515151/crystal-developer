@@ -62,18 +62,44 @@ export async function createAbsorberComparison(inventory,receipts=[]) {
       const proof=study.inspect({selections:[{binding:r.binding,route:r.route,thicknessesM:[r.thicknessM]}]});
       check(proof.rows[0].status==='complete' && row.id===r.binding.candidateId && equal(row.assessment,r.result));
       check(pointKeys.every(k=>comparison.conditions[k]===(k==='thicknessM'?r.thicknessM:r.binding[k])));
-      // Structure-only retained points cannot satisfy the cost adapter's composition-subject guard.
-      check(row.qualification.status==='not-established' && row.activeLayerCostPerAcceptedM2===null &&
-        ['PROCESS_COST_EVALUATION_NOT_PROVIDED','COST_TARGET_MISSING_OR_COMPOSITION_MISMATCH'].includes(row.activeLayerCostReason) &&
-        w.status==='unavailable' && w.value===null && w.unit===null && w.reason===boundary.modeledWatt.reason &&
-        w.costBoundary==='unavailable' && w.efficiencyAssumption==='not-applied');
+      let subject=null;
+      if (row.subjectBinding !== undefined) {
+        subject=object(row.subjectBinding,['kind','id','compositionId','phaseId','structureId','inputSHA256']);
+        check(subject.kind==='structure' && subject.id===r.binding.candidateId && subject.structureId===subject.id &&
+          subject.phaseId===r.binding.phaseId && subject.inputSHA256===r.binding.inputSHA256);
+      } else check(row.activeLayerCostPerAcceptedM2===null && row.inspectedFilmLot===undefined,
+        'LEGACY_COST_RECEIPT_UNBOUND');
+      check(row.qualification.status==='not-established' && w.status==='unavailable' && w.value===null && w.unit===null &&
+        w.reason===boundary.modeledWatt.reason && w.costBoundary===(row.activeLayerCostPerAcceptedM2?.scope??'unavailable') &&
+        w.efficiencyAssumption==='not-applied');
+      if(row.activeLayerCostPerAcceptedM2===null) {
+        check((row.inspectedFilmLot===null || row.inspectedFilmLot===undefined) &&
+          typeof row.activeLayerCostReason==='string' && row.activeLayerCostReason.length>0);
+      } else {
+        check(subject!==null && row.inspectedFilmLot!==null);
+        const area=object(row.activeLayerCostPerAcceptedM2,['status','kind','value','unit','batchCost','consumedMaterialValue',
+          'purchaseCashOutlay','acceptedMassKg','currency','priceDate','scope','targetId','productForm','basisEvidence',
+          'scenarioId','scenarioHash','costEvaluationId','outputHash','reasons','limitations']);
+        const lot=object(row.inspectedFilmLot,['lotId','targetId','compositionId','phaseId','structureId',
+          'routeOperationIds','evaluationId','priceDate','inspectionRef','acceptedAreaM2']);
+        check(area.status==='known' && area.kind==='m2-accepted' && typeof area.value==='string' &&
+          area.unit===area.currency+'/m2' && area.productForm==='film' && area.targetId===lot.targetId &&
+          area.costEvaluationId===lot.evaluationId && area.priceDate===lot.priceDate &&
+          lot.compositionId===subject.compositionId && lot.phaseId===subject.phaseId && lot.structureId===subject.structureId &&
+          Array.isArray(lot.routeOperationIds) && lot.routeOperationIds.length>0 && typeof lot.inspectionRef==='string' &&
+          lot.inspectionRef.length>0 && typeof lot.acceptedAreaM2==='string' && lot.acceptedAreaM2!=='0' &&
+          Array.isArray(area.reasons) && area.reasons.length===0 && Array.isArray(area.limitations) && area.limitations.length>0 &&
+          row.activeLayerCostReason===null);
+      }
     }
     const pair=comparison.pairwise[0];
     check(pair.leftId===a.binding.candidateId && pair.rightId===b.binding.candidateId &&
       pair.unit==='1' && Number.isFinite(pair.nominalScreeningDifference) && Math.abs(pair.nominalScreeningDifference)<=1);
     const key=canonical(recordIds);
     check(!pairs.has(key));
-    pairs.set(key,{comparisonId:comparison.comparisonId,sha256,nominalScreeningDifference:pair.nominalScreeningDifference,unit:'1'});
+    pairs.set(key,{comparisonId:comparison.comparisonId,sha256,nominalScreeningDifference:pair.nominalScreeningDifference,unit:'1',
+      costs:comparison.rows.map(row=>({candidateId:row.id,cost:row.activeLayerCostPerAcceptedM2,
+        ...(row.inspectedFilmLot?{lot:row.inspectedFilmLot}:{})}))});
   }
   function compare(request,signal) {
     const {incumbent,selections}=object(copy(request),['incumbent','selections']);
@@ -92,9 +118,17 @@ export async function createAbsorberComparison(inventory,receipts=[]) {
       return {ordinal,candidate,status:receipt?'conditional-screen-only':'blocked',
         reason:gap??(receipt?null:'NO_ORDERED_APPLICATION_RECEIPT'),receipt};
     })}));
-    const value={incumbent:reference,rows,interpretation:boundary,acceptedFilmAreaCost:null,
-      deviceComparison:'unavailable',moduleComparison:'not-comparable',costComparison:'blocked',
-      areaReason:'NO_COMPOSITION_BOUND_ACCEPTED_FILM_JOIN',modeledWattCost:null,executed:false,ranked:false,
+    const acceptedAreas=rows.flatMap(row=>row.points.flatMap(point=>{
+      if(!point.receipt) return [];
+      const proof=point.receipt, candidateId=point.candidate.binding.candidateId;
+      const retained=proof.costs.find(item=>item.candidateId===candidateId);
+      return retained?.cost ? [{candidateId,screeningComparisonId:proof.comparisonId,
+        status:'conditional-accepted-film-area-basis',cost:retained.cost,lot:retained.lot}] : [];
+    }));
+    const value={incumbent:reference,rows,interpretation:boundary,acceptedFilmAreaCost:acceptedAreas.length?acceptedAreas:null,
+      deviceComparison:'unavailable',moduleComparison:'not-comparable',costComparison:acceptedAreas.length?'conditional-area-bases-only':'blocked',
+      areaReason:acceptedAreas.length?null:'NO_MATCHED_INSPECTED_FILM_LOT',modeledWattCost:null,
+      modeledWattReason:boundary.modeledWatt.reason,executed:false,ranked:false,
       trust:'host-supplied-unverified',scientificAdmission:false};
     check(new TextEncoder().encode(JSON.stringify(value)).length<=2097152,'RESOURCE_LIMIT');
     return freeze(value);

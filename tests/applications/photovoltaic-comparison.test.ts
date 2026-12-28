@@ -59,7 +59,7 @@ export async function runPhotovoltaicComparisonChecks(input: {
   const thickness = { value: '0.001', unit: 'm' as const, basis: 'accepted-target:target:water', context: {}, evidence: clone(processEvidence) };
   const row = (id: string, features: NativeFeatures, cost: unknown = null) => ({ id, model, features, request: request(id, features), cost });
 
-  await check('matched-screening-comparison-withholds-synthetic-values-and-keeps-cost-scope-separate', async () => {
+  await check('composition-only-screening-withholds-cost-and-keeps-device-scope-separate', async () => {
     const result = await comparePhotovoltaicCandidates({ schemaVersion: 1, comparisonId: 'comparison:synthetic', conditions: screening,
       candidates: [row('composition:water', waterFeatures, { evaluation, targetId: 'target:water', density, thickness }), row('composition:peroxide', peroxideFeatures)] },
     { economics: costEngine, Decimal, processContracts: contracts });
@@ -69,12 +69,12 @@ export async function runPhotovoltaicComparisonChecks(input: {
       value.qualification.gaps.includes('INDEPENDENT_PHYSICAL_QUALIFICATION_NOT_ESTABLISHED')));
     assert(result.rows[0].qualification.gaps.includes('stability:ENERGY_ABOVE_HULL_MODEL_HEAD_UNAVAILABLE') &&
       result.rows[0].qualification.gaps.includes('performance:SYNTHETIC_OR_UNQUALIFIED_MODEL'));
-    assert(result.rows[0].activeLayerCostPerAcceptedM2?.status === 'known' && result.rows[0].activeLayerCostPerAcceptedM2?.unit === 'CAD/m2');
-    assert(result.rows[0].activeLayerCostPerAcceptedM2?.scope === 'process-scenario-cost-basis');
+    assert(result.rows[0].activeLayerCostPerAcceptedM2 === null &&
+      result.rows[0].activeLayerCostReason === 'ELIGIBLE_STRUCTURE_PHASE_BINDING_REQUIRED');
     assert(result.rows[1].activeLayerCostReason === 'PROCESS_COST_EVALUATION_NOT_PROVIDED');
     assert(result.rows.every(value => value.activeLayerCostPerSLMEScreeningWatt.status === 'unavailable'
       && value.activeLayerCostPerSLMEScreeningWatt.value === null));
-    assert(result.rows[0].activeLayerCostPerSLMEScreeningWatt.costBoundary === 'process-scenario-cost-basis'
+    assert(result.rows[0].activeLayerCostPerSLMEScreeningWatt.costBoundary === 'unavailable'
       && result.rows[1].activeLayerCostPerSLMEScreeningWatt.costBoundary === 'unavailable');
     assert(result.limitations.some(value => value.includes('not measured module efficiency')) && result.limitations.some(value => value.includes('not a complete cell or module cost')));
   });
@@ -87,12 +87,12 @@ export async function runPhotovoltaicComparisonChecks(input: {
     { economics: costEngine, Decimal, processContracts: contracts });
     assert(result.screeningConditions === 'mismatched' && result.status === 'not-comparable' && result.pairwise.length === 0 && result.reasons.includes('SCREENING_CONDITIONS_MISMATCH'));
     assert(result.rows[1].assessment.outputs.performance.value === null);
-    assert(result.rows[1].activeLayerCostPerAcceptedM2 === null && result.rows[1].activeLayerCostReason === 'COST_TARGET_MISSING_OR_COMPOSITION_MISMATCH');
+    assert(result.rows[1].activeLayerCostPerAcceptedM2 === null && result.rows[1].activeLayerCostReason === 'ELIGIBLE_STRUCTURE_PHASE_BINDING_REQUIRED');
     const wrongThickness = { value: '0.002', unit: 'm' as const, basis: 'accepted-target:target:water', context: {}, evidence: clone(processEvidence) };
     const wrongBasis = await comparePhotovoltaicCandidates({ schemaVersion: 1, comparisonId: 'comparison:wrong-area-thickness', conditions: screening,
       candidates: [row('composition:water', waterFeatures, { evaluation, targetId: 'target:water', density, thickness: wrongThickness }), row('composition:peroxide', peroxideFeatures)] },
     { economics: costEngine, Decimal, processContracts: contracts });
-    assert(wrongBasis.rows[0].activeLayerCostPerAcceptedM2 === null && wrongBasis.rows[0].activeLayerCostReason === 'COST_TARGET_MISSING_OR_COMPOSITION_MISMATCH');
+    assert(wrongBasis.rows[0].activeLayerCostPerAcceptedM2 === null && wrongBasis.rows[0].activeLayerCostReason === 'ELIGIBLE_STRUCTURE_PHASE_BINDING_REQUIRED');
   });
 
   await check('measured-module-efficiency-and-caller-watt-denominator-are-not-comparison-inputs', async () => {
@@ -119,9 +119,7 @@ export async function runPhotovoltaicComparisonChecks(input: {
     { economics: costEngine, Decimal, processContracts: contracts });
     assert(conditions.temperatureK === 301 && mutableDensity.value === '900' && mutableThickness.value === '0.002');
     assert(result.conditions.temperatureK === 300 && result.rows[0].assessment.inputSHA256 === waterFeatures.inputSHA256);
-    assert(result.rows[0].activeLayerCostPerAcceptedM2?.status === 'known');
-    assert(result.rows[0].activeLayerCostPerAcceptedM2?.basisEvidence.kind === 'm2-accepted'
-      && result.rows[0].activeLayerCostPerAcceptedM2.basisEvidence.density?.value === '500'
-      && result.rows[0].activeLayerCostPerAcceptedM2.basisEvidence.thickness?.value === '0.001');
+    assert(result.rows[0].activeLayerCostPerAcceptedM2 === null &&
+      result.rows[0].activeLayerCostReason === 'ELIGIBLE_STRUCTURE_PHASE_BINDING_REQUIRED');
   });
 }
