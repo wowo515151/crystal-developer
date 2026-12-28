@@ -1843,7 +1843,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-worker.mjs",
-      "sha256": "2450ed62fc1aef5fd0aa4362137f052978744918dff327533af1322316534453"
+      "sha256": "31422daa36cb79000402cb32aa7d6d34e55c6bf7672d6d405438e3a779435c97"
     }
   ],
   "notices": [

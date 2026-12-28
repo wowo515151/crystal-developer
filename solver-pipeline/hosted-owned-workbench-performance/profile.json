@@ -835,8 +835,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-worker.mjs",
-      "sha256": "2450ed62fc1aef5fd0aa4362137f052978744918dff327533af1322316534453",
-      "bytes": 6065
+      "sha256": "31422daa36cb79000402cb32aa7d6d34e55c6bf7672d6d405438e3a779435c97",
+      "bytes": 8079
     },
     {
       "path": "dataviewer/solvers/adapters/rdkit-descriptors-contract.mjs",
@@ -2215,9 +2215,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "432a22386dba28f98967b7a0d4e279256c08065aa464a8d9ebf42494a6e42735",
-      "bytes": 75251,
-      "gitBlob": "40d4d7f869764ffeeed8e6ef88039e294be56181"
+      "sha256": "4517d37532b8fca800910ed9e5adfa32a7244f2f97f9e6dcf76bf22fccd4dae7",
+      "bytes": 75252,
+      "gitBlob": "e2e94be1fc5c22b5370fbc02557c90bdcaf97f35"
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",
