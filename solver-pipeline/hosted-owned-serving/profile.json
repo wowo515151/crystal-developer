@@ -3,7 +3,7 @@
   "sourceBase": "3dfc54ae90694853efc69e6af39dadc1829e2769",
   "scope": "owned-workbench-static-serving",
   "buildManifestSHA256": {
-    "withoutOpenChemLib": "ebf705185deb3a20e47abdf0af5dba9c36062e21cbf5df076d4e322dcd1cc8e3"
+    "withoutOpenChemLib": "31e3e035d9bf0d5de7e26df0485f688196d5701c1df5d2a68ac0dead3ee4d5f0"
   },
   "activeBuildVariants": [
     "withoutOpenChemLib"
@@ -443,7 +443,7 @@
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
-      "sha256": "7185e2dfe6c354333c6cc637fb3eef32dd686d131803133a0bbdc635125626a2",
+      "sha256": "18991a3467c8305488c2139a2b8d523705989fa8d1abbf298fc7a1043b575925",
       "bytes": 6278
     },
     {
@@ -2322,8 +2322,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "df6096916b7a5fb00a1a64015c90ddf62dcbbba0",
-      "sha256": "8d701310ecbcf25ee2cfc111442634e6590100ce7d1fb1c97f112f850cf985f3",
+      "gitBlob": "77a481c028f6b783774f7d7efd242ff26ca88ff5",
+      "sha256": "02ec27729f5036232e366b2ea46f3c9e153af828d704c5c575a302c94ed327db",
       "bytes": 77346
     },
     {

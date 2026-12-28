@@ -427,7 +427,7 @@
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
-      "sha256": "7185e2dfe6c354333c6cc637fb3eef32dd686d131803133a0bbdc635125626a2",
+      "sha256": "18991a3467c8305488c2139a2b8d523705989fa8d1abbf298fc7a1043b575925",
       "bytes": 6278
     },
     {
@@ -2293,9 +2293,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "8d701310ecbcf25ee2cfc111442634e6590100ce7d1fb1c97f112f850cf985f3",
+      "sha256": "02ec27729f5036232e366b2ea46f3c9e153af828d704c5c575a302c94ed327db",
       "bytes": 77346,
-      "gitBlob": "df6096916b7a5fb00a1a64015c90ddf62dcbbba0"
+      "gitBlob": "77a481c028f6b783774f7d7efd242ff26ca88ff5"
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",

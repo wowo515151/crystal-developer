@@ -323,7 +323,7 @@
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
-      "sha256": "7185e2dfe6c354333c6cc637fb3eef32dd686d131803133a0bbdc635125626a2"
+      "sha256": "18991a3467c8305488c2139a2b8d523705989fa8d1abbf298fc7a1043b575925"
     },
     {
       "path": "apps/web/owned-workbench/gpujs-workbench-view.mjs",

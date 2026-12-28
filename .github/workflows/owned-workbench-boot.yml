@@ -72,7 +72,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          EXPECTED_PROFILE_SHA256: 5ff42243097592096af0534d4c759f917e7d03ec16393b501f92c35f68db3714
+          EXPECTED_PROFILE_SHA256: 10fd914b51c9048c82eddf0475f95c5fef603178bb9dd2d6fd7a4272387c47d1
         shell: bash
         run: |
           set -euo pipefail
