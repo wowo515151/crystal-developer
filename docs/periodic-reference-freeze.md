@@ -86,7 +86,15 @@ withholds the study. The payload digest is the lock's
 content. A split record whose `fileSHA256` equals that digest is reported as
 `held-out-payload-leak`, even when its declared filename, ID or composition is
 different. A target file digest match remains `held-out-identity-leak`.
-Both checks apply to all three declared split roles. These checks guard
+During preflight, a matching locked observation also exposes its standalone
+energy table. A split file matching the canonical array or its single-field
+`{pointEnergies}` wrapper withholds all 39 requests with
+`held-out-energy-table-leak`. The reader checks the original source frame
+and the signed retained frame in supplied row order. This check needs the
+observation bytes. The earlier freeze alone cannot expose a stripped table.
+Reordered tables, new encodings and undisclosed files require separate review.
+
+These checks apply to all three declared split roles. These checks guard
 supplied declarations; they do not authenticate an unseen fit corpus.
 
 ## Populate each material lock

@@ -353,11 +353,34 @@ export function preflightBandReference(input,signal) {
         (record.scalarGapEV!==null && !Number.isFinite(record.scalarGapEV))) fail();
     found.set(materialId,record);
   }
+  // A lock pins the combined payload. Check standalone energy tables only
+  // after that payload is available and matches the original commitment.
+  const splitReasons=[...snapshot.splitReasons];
+  const trainingFiles=new Set(input.protocol.split?.records.map(record=>record.fileSHA256));
+  for (const [id,lock] of locks) {
+    const observation=found.get(id);
+    if (!trainingFiles.size || !observation?.pointEnergies.length) continue;
+    const {pointEnergies,edgeEvidence}=observation;
+    if (pin({pointEnergies,edgeEvidence})!==lock.payloadSHA256) continue;
+    const leaked=rows=>trainingFiles.has(pin(rows)) || trainingFiles.has(pin({pointEnergies:rows}));
+    if (leaked(pointEnergies)) {
+      splitReasons.push('held-out-energy-table-leak');
+      break;
+    }
+    if (!pointEnergies.every(row=>exact(row,'bandEnergiesEV,fractionalReciprocal') &&
+        coordinate(row.fractionalReciprocal))) continue;
+    const retained=pointEnergies.map(row=>({...row,
+      fractionalReciprocal:mapPoint(lock.axes,row.fractionalReciprocal)}));
+    if (leaked(retained)) {
+      splitReasons.push('held-out-energy-table-leak');
+      break;
+    }
+  }
   const wrongCommitment=input.expectedFreezeSHA256!==freezeSHA256;
   const points=manifest.sampling.fractionalPoints;
   const materials=snapshot.materials.map(item=>{
     stop(signal);
-    return inspectMaterial(item,found.get(item.materialId),locks.get(item.materialId),snapshot.splitReasons,points,wrongCommitment);
+    return inspectMaterial(item,found.get(item.materialId),locks.get(item.materialId),splitReasons,points,wrongCommitment);
   });
   const companion=found.get(comparator);
   return { schema:'band-reference-preflight@1',freezeSHA256,expectedFreezeSHA256:input.expectedFreezeSHA256,

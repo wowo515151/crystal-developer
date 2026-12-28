@@ -196,6 +196,45 @@ replay('compares by frozen coordinate without fitting and keeps unpaired positio
   assert.equal(compareBandDeclarations(request).pooledByState,null);
 });
 
+test('standalone held-out energy tables are excluded in both frames across all split roles',async()=>{
+  for(const role of ['fit','model-selection','tolerance-selection']) {
+    for(const wrapped of [false,true]) {
+      const input=control(physicalManifestText), lock=input.protocol.locks[0];
+      const source=input.observations[0];
+      const retained=structuredClone(source.pointEnergies);
+      lock.axes=[2,-1,3];
+      for (const row of [...source.pointEnergies,...source.edgeEvidence.searchEvidence,
+          source.edgeEvidence.valenceMaximum,source.edgeEvidence.conductionMinimum]) {
+        const [x,y,z]=row.fractionalReciprocal;
+        row.fractionalReciprocal=[y===-0.5 ? -0.5 : -y,x,z];
+      }
+      const digest=rows=>bandEvidenceSHA256(wrapped ? {pointEnergies:rows} : rows);
+      assert.notEqual(digest(retained),digest(source.pointEnergies));
+      const record={id:'other',role,atomCounts:{Na:1,Cl:1},fileSHA256:mockHash('different table')};
+      input.protocol.split.records.push(record);
+      reseal(input);
+      assert.equal(preflightBandReference(input).reviewable,13);
+      for (const rows of [source.pointEnergies,retained]) {
+        record.fileSHA256=digest(rows);
+        reseal(input);
+        const report=preflightBandReference(input);
+        assert.equal(report.requested,39);
+        assert.equal(report.reviewable,0);
+        assert.ok(report.materials.every(m=>m.rows.every(row=>row.exclusions.includes('held-out-energy-table-leak'))));
+        assert.equal(report.scoreComputed,false);
+        if(role==='fit' && !wrapped) {
+          const reply=await wire({operation:'preflight',request:input});
+          assert.deepEqual(reply.value,report);
+        }
+      }
+      source.pointEnergies[0].bandEnergiesEV[0]-=0.125;
+      const changed=preflightBandReference(input);
+      assert.ok(changed.materials[0].reasons.includes('reference-payload-mismatch'));
+      assert.ok(!changed.materials[0].reasons.includes('held-out-energy-table-leak'));
+    }
+  }
+});
+
 test('same-point search separates direct and indirect gaps and rejects smaller competing gaps',async()=>{
   const input=predictionControl(physicalManifestText);
   const source=input.reference.observations[0], candidate=input.predictions[0];
