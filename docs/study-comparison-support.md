@@ -17,3 +17,40 @@ For example, suppose two nodes completed in both attempts and a third finished o
 Only paired successes contribute to the two digest counts. A missing result on either side counts as unpaired. The two cancellation flags describe the attempts as a whole. This summary omits names, paths and digests. The original input package can still contain private values from earlier revisions. Keep it local and review the counts for sensitivity before sharing.
 
 Use `node --test tests/study-comparison-counts.test.mjs` for isolated synthetic custody controls. The fixture is local and synthetic; it does not access a user project or remote service.
+
+## Compare a recovered study with a fresh run after reopen
+
+Save three attempts of the same study in order. Retain each settlement digest
+in independent custody at the time of the run.
+
+1. Save the interrupted attempt. A cancellation may leave completed siblings.
+2. Recover with the host's own checkpoint and current rights. Save the new
+   settlement. Only the input digest may change between these first two runs.
+3. Start another attempt with the recovered settings and no checkpoint.
+   Save that settlement with a distinct attempt ID, then seal the project once
+   for this review. Keep the package digest independently.
+
+Add `cleanSHA256` to the usual selection line. Set `beforeSHA256` to the interrupted
+receipt, `afterSHA256` to the recovery receipt and `cleanSHA256` to the fresh one.
+Use the final revision and its package digest. The input remains one JSON line
+followed by the sealed package text.
+
+```sh
+node apps/headless/commands/compare-study-attempts.mjs --check-recovery
+```
+
+SDK consumers can call `inspectStudyRecoveryParity(text, selection, signal)`
+from the same [reader](../apps/headless/src/compare-study-attempts.mjs).
+Read `positions` in the original node order. A position is `matching` or
+`different` only if both the recovery and the baseline succeeded. Otherwise
+it is `incomplete`. The separate `priorDigestMatches` field compares against
+the interrupted attempt and is null for an unpaired outcome. An edited mesh
+may legitimately change that earlier digest. The command can succeed with
+a disagreement. Check `allArtifactsMatch` before reporting agreement.
+
+A changed calculation, source, environment, permission record or graph
+rejects the selection. The report omits IDs and digests. The package can still
+contain private inputs. Keep it local. Agreement describes the recorded
+artifacts only. A matching history cannot prove independent execution,
+scientific validity, source authenticity or present-day permission. Reopening
+never loads a checkpoint or starts an operator.

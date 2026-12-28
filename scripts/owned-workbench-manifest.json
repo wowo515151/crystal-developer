@@ -783,7 +783,7 @@
     },
     {
       "path": "apps/headless/src/project-session.ts",
-      "sha256": "721b02814d6528cbae31e12cb02124be1a232cd150e1584a79de8747f428f776"
+      "sha256": "d5ceeeb2438cf906068f2740b261c748979d0cf0b73f85615e46421198a09e15"
     },
     {
       "path": "apps/headless/src/shared-material-study-session.ts",

@@ -8,11 +8,16 @@ function requireMatch(condition,code='STALE_STUDY') {
 
 // Settlement fingerprints come from separately retained host receipts.
 // Imported documents cannot supply a scheduler, a body or an authority.
-export async function compareStudyHistory(text, raw, signal) {
+async function readHistory(text, raw, signal, includeBaseline) {
   signal?.throwIfAborted();
   inspectJson(raw,{maxBytes:1024,maxDepth:3,maxNodes:12,maxArrayLength:2,maxProperties:6});
-  const {projectId,revision,packageSHA256,beforeSHA256,afterSHA256}=object(raw,
-    ['projectId','revision','packageSHA256','beforeSHA256','afterSHA256']);
+  const fields=['projectId','revision','packageSHA256','beforeSHA256','afterSHA256'];
+  if (includeBaseline) fields.push('cleanSHA256');
+  const {projectId,revision,packageSHA256,beforeSHA256,afterSHA256,cleanSHA256}=object(raw,fields);
+  if (includeBaseline) {
+    hash(cleanSHA256);
+    requireMatch(cleanSHA256!==beforeSHA256 && cleanSHA256!==afterSHA256,'VALIDATION_FAILED');
+  }
   for (const pin of [packageSHA256,beforeSHA256,afterSHA256]) hash(pin);
   requireMatch(beforeSHA256!==afterSHA256 && Number.isSafeInteger(revision) && revision>1 &&
     typeof projectId==='string','VALIDATION_FAILED');
@@ -28,6 +33,11 @@ export async function compareStudyHistory(text, raw, signal) {
     return row;
   }
   const before=resolve(beforeSHA256), after=resolve(afterSHA256);
+  return {projectId,revision,packageSHA256,beforeSHA256,afterSHA256,before,after,
+    clean:includeBaseline ? resolve(cleanSHA256) : null};
+}
+
+function comparePair({projectId,revision,packageSHA256,beforeSHA256,afterSHA256,before,after}) {
   requireMatch(before.baseRevision<after.baseRevision && before.binding.studyId===after.binding.studyId &&
     before.binding.attemptId!==after.binding.attemptId);
   const bindingChanges=Object.keys(before.binding).filter(name=>
@@ -48,4 +58,42 @@ export async function compareStudyHistory(text, raw, signal) {
     paired:rows.filter(row=>row.sameArtifactDigest!==null).length,
     trust:'integrity-checked-untrusted',authority:'none',executed:false,resumeAllowed:false,
     physicalValidation:false,permissionStatus:'not-assessed'});
+}
+
+export async function compareStudyHistory(text, raw, signal) {
+  return comparePair(await readHistory(text, raw, signal, false));
+}
+
+/** Review a candidate recovery against a separately pinned later run at the same settings.
+ * Three receipts establish declared histories only. They cannot prove how an operator ran. */
+export async function inspectStudyRecoveryParity(text, raw, signal) {
+  const history=await readHistory(text,raw,signal,true);
+  signal?.throwIfAborted();
+  const {before,after,clean}=history;
+  const edit=comparePair(history);
+  requireMatch(before.cancelled && !clean.cancelled &&
+    edit.bindingChanges.every(field=>field==='inputsSHA256'));
+  requireMatch(after.baseRevision<clean.baseRevision && clean.binding.attemptId!==before.binding.attemptId &&
+    clean.binding.attemptId!==after.binding.attemptId);
+  for (const key of Object.keys(after.binding)) {
+    if (key!=='attemptId') requireMatch(after.binding[key]===clean.binding[key]);
+  }
+  requireMatch(after.rows.length===clean.rows.length);
+  let matching=0, different=0, incomplete=0;
+  const positions=after.rows.map((row,index)=>{
+    const baseline=clean.rows[index];
+    requireMatch(baseline.id===row.id);
+    const paired=row.status==='succeeded' && baseline.status==='succeeded';
+    const outcome=!paired ? 'incomplete' : row.artifactSHA256===baseline.artifactSHA256 ? 'matching' : 'different';
+    if (outcome==='matching') matching++;
+    else if (outcome==='different') different++;
+    else incomplete++;
+    return {position:index,interruptedStatus:before.rows[index].status,recoveredStatus:row.status,
+      baselineStatus:baseline.status,priorDigestMatches:edit.rows[index].sameArtifactDigest,outcome};
+  });
+  return freeze({schema:'typed-study-recovery-parity@1',inputChanged:edit.bindingChanges.length!==0,
+    recoveredCancelled:after.cancelled,requested:positions.length,matching,different,incomplete,positions,
+    allArtifactsMatch:!after.cancelled && incomplete===0 && different===0,
+    trust:'integrity-checked-untrusted',independentRunVerified:false,authority:'none',
+    executed:false,replayPerformed:false,resumeAllowed:false,permissionStatus:'not-assessed',physicalValidation:false});
 }

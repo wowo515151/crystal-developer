@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "sourceBase": "f54e1c69756e38c9b8399f66680e1d3bc55af457",
+  "sourceBase": "03d659daeeb7d06215fc890bf4e00b07dac54579",
   "scope": "Authored synthetic R1 browser worker and verified fixed catalogue",
   "files": {
     "apps/headless/src/native-synthetic-pack-capture.ts": "7956ef0eef0207c596c54e61e18b0b440abcfc7f90f842bff61a6b64adef8f5d",
     "apps/headless/src/project-import-compat.ts": "1a027bf180af50b6e150ad515fa6c2f6495c975769256b8910ed907b0c4a8e69",
     "apps/headless/src/project-research-package.ts": "3634ac3cdcdf82a5a1c0660a6bd527828d6a92839ba03a13a370c45421b991e9",
-    "apps/headless/src/project-session.ts": "721b02814d6528cbae31e12cb02124be1a232cd150e1584a79de8747f428f776",
+    "apps/headless/src/project-session.ts": "d5ceeeb2438cf906068f2740b261c748979d0cf0b73f85615e46421198a09e15",
     "apps/headless/src/r0-native.ts": "e90dd0b892b1181c3a53dbb858f8b8268925c38d10442d212a15f45e37932053",
     "apps/headless/src/r0-runtime.worker.ts": "7b78afadfe927716f1f7f154fa2a6d71bd76301e64ddae6dd7f824d63c962b66",
     "apps/headless/src/r1-bootstrap.ts": "f28d4f15730b3873ffb74d7067e8cb7e65fd9bf25b8051f7dbacdbdd449a4ec3",

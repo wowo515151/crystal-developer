@@ -1,5 +1,5 @@
 import { parseJSON } from '../../../packages/imports/src/json.ts';
-import { compareStudyHistory } from '../src/compare-study-attempts.mjs';
+import { compareStudyHistory, inspectStudyRecoveryParity } from '../src/compare-study-attempts.mjs';
 
 // One independently held selection line, then the complete bounded package.
 // No file paths, platform callbacks, capabilities or URL resolution.
@@ -22,7 +22,8 @@ function supportCounts({rows,paired,before,after}) {
 const timer=setTimeout(()=>{ controller.abort(); process.stdin.destroy(); },15000);
 try {
   const countsOnly=process.argv.length===3 && process.argv[2]==='--counts-only';
-  if (process.argv.length!==2 && !countsOnly) throw Error();
+  const recovery=process.argv.length===3 && process.argv[2]==='--check-recovery';
+  if (process.argv.length!==2 && !countsOnly && !recovery) throw Error();
   const chunks=[];
   let bytes=0;
   for await (const chunk of process.stdin) {
@@ -36,7 +37,8 @@ try {
   if (index<=0 || index>1025) throw Error();
   const decode=bytes=>new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
   const selection=parseJSON(decode(data.subarray(0,index)));
-  const report=await compareStudyHistory(decode(data.subarray(index+1)),selection,controller.signal);
+  const inspect=recovery ? inspectStudyRecoveryParity : compareStudyHistory;
+  const report=await inspect(decode(data.subarray(index+1)),selection,controller.signal);
   controller.signal.throwIfAborted();
   process.stdout.write(JSON.stringify(countsOnly ? supportCounts(report) : report)+'\n');
 } catch (error) {

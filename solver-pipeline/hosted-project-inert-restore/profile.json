@@ -100,7 +100,7 @@
     },
     {
       "path": "apps/headless/src/project-session.ts",
-      "sha256": "721b02814d6528cbae31e12cb02124be1a232cd150e1584a79de8747f428f776"
+      "sha256": "d5ceeeb2438cf906068f2740b261c748979d0cf0b73f85615e46421198a09e15"
     },
     {
       "path": "apps/headless/src/r1-process.ts",
@@ -1720,7 +1720,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "bbc27df942e28a3bc5cd567bd97e6e6456d6f17eaa28a2355e300baad116dffb"
+      "sha256": "f22cf79e1483a5353abb558e816bc8953f108ee0c1ac6b88c0b5e07ca8b27603"
     },
     {
       "path": "scripts/owned-workbench-member-closure.mjs",
