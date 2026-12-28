@@ -28,6 +28,18 @@ const records = shard.filter(row => row.kind === 'structure' &&
     sources: row.provenance.sources.map(source => ({ id: source.id, sha256: source.snapshotHash, license: source.license }))
   }));
 const context = { purpose: 'local-review', level: 'scc', charge: 0, spin: 'unpolarized', outputs: ['band-energies'] };
+function syntheticParameterDeclaration() {
+  const claim = { familyId: 'synthetic-control-family', release: 'test-only', manifestSHA256: 'b'.repeat(64) };
+  const symbols = [...new Set(records.flatMap(record => record.sites.map(site => site.element)))].sort();
+  return { ...claim, provenance: { recordId: 'synthetic-control', recordSHA256: 'c'.repeat(64) },
+    rights: { licenseId: 'synthetic-only', evidenceSHA256: 'd'.repeat(64), permittedUses: ['local-review'] },
+    profiles: [{ boundary: 'periodic-3d', charge: 0, level: 'scc', spin: 'unpolarized',
+      outputs: ['band-energies'], validationSHA256: 'e'.repeat(64) }],
+    elements: symbols.map((element, index) => ({ ...claim, element, fileSHA256: (index + 10).toString(16).padStart(64, '0'),
+      terms: ['orbital-basis', 'onsite', 'hubbard'] })),
+    pairs: symbols.flatMap((from, i) => symbols.map((to, j) => ({ ...claim, from, to,
+      fileSHA256: (100 + i * symbols.length + j).toString(16).padStart(64, '0'), terms: ['hamiltonian', 'overlap'] }))) };
+}
 
 test('authenticates and reviews the exact 28 retained structures without promoting DFTB evidence', async () => {
   const pin = 'apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json';
@@ -51,23 +63,51 @@ test('authenticates and reviews the exact 28 retained structures without promoti
     requestId: 'retained-test', method: 'catalogue.dftb-retained-compatibility', arguments: [value] })).then(JSON.parse);
   assert.deepEqual((await wire({ records, context, releases: [], lookup: 'structure' })).value, recordFirst);
   assert.deepEqual((await wire({ records, context, releases: [], lookup: 'release' })).value, recordFirst);
-  const reduced = reduceDFTBCompatibilitySurfaces([recordFirst, methodFirst, recordFirst, methodFirst]);
+  const reduced = await reduceDFTBCompatibilitySurfaces({ records, context, releases: [], surfaces:
+    [recordFirst, methodFirst, recordFirst, methodFirst].map((report, index) => ({
+      name: ['standalone','workbench','sdk','agent'][index], report })) });
   assert.equal(reduced.surfaceCount, 4);
   assert.equal(reduced.recordMethodPairs, 0);
   assert.equal(reduced.eligibleToRun, false);
-  const syntheticPair = { key: 'synthetic-record|synthetic-family|draft|'+ 'a'.repeat(64),
-    outputs: [{ output: 'band-energies', decision: 'excluded', reasons: ['synthetic-control'] }], eligibleToRun: false };
-  const deduped = reduceDFTBCompatibilitySurfaces(['standalone','workbench','sdk','agent'].map(surface => ({ surface,
-    rows: [structuredClone(syntheticPair)] })));
-  assert.equal(deduped.recordMethodPairs, 1);
-  assert.deepEqual(deduped.rows[0], syntheticPair);
+  const syntheticRelease = syntheticParameterDeclaration();
+  const declared = await inspectRetainedDFTBCompatibility({ records, context, releases: [syntheticRelease], lookup: 'structure' });
+  const methodDeclared = await inspectRetainedDFTBCompatibility({ records, context, releases: [syntheticRelease], lookup: 'release' });
+  assert.deepEqual(methodDeclared, declared);
+  assert.equal(declared.distinctRecordMethodPairs, 28);
+  assert.ok(declared.rows.every(row => row.outputs[0].decision === 'declared-only' && row.eligibleToRun === false));
+  const syntheticWire = await wire({ records, context, releases: [syntheticRelease], lookup: 'release' });
+  assert.deepEqual(syntheticWire.value, declared);
+  const fullReduction = await reduceDFTBCompatibilitySurfaces({ records, context, releases: [syntheticRelease], surfaces:
+    [declared, methodDeclared, syntheticWire.value, declared].map((report, index) => ({
+      name: ['standalone','workbench','sdk','agent'][index], report })) });
+  assert.equal(fullReduction.recordMethodPairs, 28);
+  assert.equal(fullReduction.outputCounts[0].declaredOnlyPairs, 28);
+  assert.equal(fullReduction.outputCounts[0].eligiblePairs, 0);
+  const reducedWire = await dispatchRetainedDFTBCompatibilityAgent(JSON.stringify({ protocolVersion: 1,
+    requestId: 'reducer-test', method: 'catalogue.dftb-retained-compatibility.reduce', arguments: [{ records, context,
+      releases: [syntheticRelease], surfaces: [declared, methodDeclared, syntheticWire.value, declared].map((report, index) => ({
+        name: ['standalone','workbench','sdk','agent'][index], report })) }] })).then(JSON.parse);
+  assert.deepEqual(reducedWire.value, fullReduction);
+  const halfA = await inspectRetainedDFTBCompatibility({ records: records.slice(0, 14), context,
+    releases: [syntheticRelease], lookup: 'structure' });
+  const halfB = await inspectRetainedDFTBCompatibility({ records: records.slice(14), context,
+    releases: [syntheticRelease], lookup: 'release' });
+  const complementary = await reduceDFTBCompatibilitySurfaces({ records, context, releases: [syntheticRelease], surfaces:
+    [{ name: 'standalone', report: halfA }, { name: 'workbench', report: halfB }] });
+  assert.equal(complementary.recordMethodPairs, 28);
+  const missingRow = structuredClone(declared); missingRow.rows.pop();
+  await assert.rejects(reduceDFTBCompatibilitySurfaces({ records, context, releases: [syntheticRelease], surfaces:
+    [{ name: 'sdk', report: missingRow }] }), error => error.code === 'SURFACE_DISAGREEMENT');
+  await assert.rejects(reduceDFTBCompatibilitySurfaces({ records, context, releases: [syntheticRelease], surfaces:
+    [{ name: 'sdk', report: { rows: [{ key: 'x', eligibleToRun: true }] } }] }),
+    error => error.code === 'SURFACE_DISAGREEMENT');
 });
 
 test('rejects a bad pinned pack, duplicate records, invalid context and conflicting surface summaries', async () => {
   await assert.rejects(inspectRetainedDFTBCompatibility({ records: [{ ...records[0], pack: { ...pack, manifestSHA256: '0'.repeat(64) } }], context, releases: [] }), /unavailable/);
   await assert.rejects(inspectRetainedDFTBCompatibility({ records: [records[0], records[0]], context, releases: [] }), /unavailable/);
   await assert.rejects(inspectRetainedDFTBCompatibility({ records, context: { ...context, charge: 0.5 }, releases: [] }));
-  const left = { rows: [{ key: 'a', eligibleToRun: false }] };
-  const right = { rows: [{ key: 'a', eligibleToRun: true }] };
-  assert.throws(() => reduceDFTBCompatibilitySurfaces([left, right]), error => error.code === 'SURFACE_DISAGREEMENT');
+  const fake = { rows: [{ key: 'a', eligibleToRun: true }] };
+  await assert.rejects(reduceDFTBCompatibilitySurfaces({ records: records.slice(0, 1), context, releases: [],
+    surfaces: [{ name: 'sdk', report: fake }] }), error => error.code === 'SURFACE_DISAGREEMENT');
 });

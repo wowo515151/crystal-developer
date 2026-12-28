@@ -2222,8 +2222,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "20bb7afd3a65867263cb3faa3a9ca7cbcfd1f744",
-      "sha256": "bad0ab71402e1c9c9f91817dcd40132ae1924f0a069fd0d659803cf0f22d7b7d",
+      "gitBlob": "d417ba37d7a95b7aff41573bd757a402b49253cb",
+      "sha256": "2db4aff4162372ce5cfda0e61b470e3e6d2a122b428f2efc1c26fdef8e161dd9",
       "bytes": 76045
     },
     {
@@ -2252,6 +2252,11 @@
       "gitBlob": "9aee33c68d5c76b8450fdb03bd90cd2504d5ed41"
     },
     {
+      "path": "packages/sdk/src/dftb-retained-compatibility.mjs",
+      "sha256": "ef6690cebbfdaa1c2ee3d8577e773d2e63db7e288b8062d13547529dda2335af",
+      "gitBlob": "72ecf6a86b06eb424c47857627a289dff65aa13b"
+    },
+    {
       "path": "apps/web/owned-workbench/wannier90-hr-view.mjs",
       "sha256": "b71ffec8bc216b83ff45d55ad02d9fc8719d2cbd278f6f5225ab289820143eb4",
       "gitBlob": "273125f2756d76872123251b0518587c969cc81a"
@@ -2260,11 +2265,6 @@
       "path": "packages/data/src/wannier90-hr-review.mjs",
       "sha256": "ab7df252161e3b2765a749c7c2fa6e844e1e2b3d7e310eeb72fa40056c572720",
       "gitBlob": "3b41c24edf2e090a930dab4951e242c1ea3f4032"
-    },
-    {
-      "path": "packages/sdk/src/dftb-retained-compatibility.mjs",
-      "sha256": "a9636af9528fc159b73cb4f92247e74818d335406f0c78d061d254f5e98d8971",
-      "gitBlob": "e557e741a27ef5ce91913e0f99b09a9442b0230d"
     },
     {
       "path": "packages/sdk/src/wannier90-hr-review-native.mjs",
