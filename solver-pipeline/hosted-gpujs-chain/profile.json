@@ -2745,9 +2745,9 @@
     },
     {
       "path": "scripts/build-owned-workbench.mjs",
-      "gitBlob": "bc453d08d282285f985fe8f4ede4c2f9f5cb6fc6",
-      "sha256": "fb5bfca9a6a989cc33d6c8a6dcb770c7eb146604eeef43d57206f4e15461a4f3",
-      "bytes": 15384
+      "gitBlob": "94ba1b85346a47be309df86f51484a89ddc78c4c",
+      "sha256": "5b58dd4b67c535df205650b4c5d216b58ba764fa580fcb30f3f790d7904b5d00",
+      "bytes": 15714
     },
     {
       "path": "scripts/chain-b-captured-browser-worker.mjs",
