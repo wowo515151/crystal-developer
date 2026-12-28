@@ -1,3 +1,4 @@
+import { classFailureReport } from '../scripts/retained-electronic-class-failures.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -89,5 +90,62 @@ test('support CLI emits aggregate counts and mistyped options never fall back to
   const mistyped = spawnSync(process.execPath,[cli,'--support-count'],{encoding:'utf8'});
   assert.equal(mistyped.status,2);
   assert.equal(mistyped.stdout,'');
-  assert.equal(mistyped.stderr,'Usage: generate-retained-electronic-discovery-cohort.mjs [--support-counts]\n');
+  assert.equal(mistyped.stderr,'Usage: generate-retained-electronic-discovery-cohort.mjs [--support-counts|--class-failures]\n');
+});
+
+test('first failures partition the two bounded crystal cohorts by interface and evidence class',()=>{
+  const cli=fileURLToPath(new URL('../scripts/generate-retained-electronic-discovery-cohort.mjs',import.meta.url));
+  const result=spawnSync(process.execPath,[cli,'--class-failures'],{encoding:'utf8',timeout:25000});
+  assert.equal(result.status,0,result.stderr);
+  const report=JSON.parse(result.stdout);
+  assert.equal(report.distinctStructures,28);
+  assert.deepEqual(report.cohorts.map(group=>group.structures),[14,14]);
+  assert.doesNotMatch(result.stdout,/JVASP|structureId|firstMissing|https?:/);
+  for(const [index,group] of report.cohorts.entries()){
+    const members=saved.records.filter(row=>row.cohort===group.id);
+    const indexed=members.filter(row=>row.filenameMatch).length;
+    assert.equal(indexed,[1,2][index]);
+    const axes={
+      formula:row=>row.formula,sites:row=>row.sites,filename:row=>row.filenameMatch?'indexed':'absent',
+      symmetryEvidence:()=> 'source-expanded'
+    };
+    for(const [axis,label] of Object.entries(axes)){
+      const classes=group.classes.filter(item=>item.axis===axis);
+      assert.equal(classes.length,new Set(members.map(label)).size);
+      assert.equal(classes.reduce((n,row)=>n+row.structures,0),14);
+      for(const bucket of classes){
+        const subset=members.filter(row=>label(row)===bucket.label);
+        assert.equal(subset.length,bucket.structures);
+        assert.ok(subset.length);
+        assert.deepEqual(Object.keys(bucket.interfaces),Object.keys(saved.interfaceCounts.perModeAndInterface));
+        for(const [key,answer] of Object.entries(bucket.interfaces)){
+          const absent=key.startsWith('method-first') ? subset.filter(row=>!row.filenameMatch).length : 0;
+          assert.equal(answer.requested,subset.length);
+          assert.equal(answer.completed,0);
+          assert.deepEqual(answer.firstFailures,{NO_EXACT_METHOD_LISTING:absent,
+            MISSING_BOUND_ELECTRONIC_INPUT:subset.length-absent});
+        }
+      }
+    }
+  }
+});
+
+test('class reports reject repeated positions and changed per-interface evidence',()=>{
+  const rows=new Map(saved.records.map(record=>{
+    function pair(answer){
+      const result={...answer,candidateFileId:record.filenameMatch?1:null,inputReady:false,
+        archiveOpened:false,orbitalEvidenceVerified:false,modelAdmissionCount:0};
+      return {native:result,'serialized-agent':structuredClone(result)};
+    }
+    return [record.structureId,{record,results:{'record-first':pair(record.recordFirst),
+      'method-first':pair(record.methodFirst)}}];
+  }));
+  const build=groups=>classFailureReport(saved.source.pack,groups,rows);
+  const repeated=structuredClone(saved.cohorts.requests);
+  assert.equal(build(repeated).distinctStructures,28);
+  repeated[1].requestedStructureIds[0]=repeated[0].requestedStructureIds[0];
+  assert.throws(()=>build(repeated));
+  const first=rows.values().next().value.results['method-first']['serialized-agent'];
+  first.firstMissing='Unknown failure';
+  assert.throws(()=>build(saved.cohorts.requests));
 });

@@ -1,3 +1,4 @@
+import { classFailureReport } from './retained-electronic-class-failures.mjs';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -70,7 +71,11 @@ function inputSummary(value) {
   };
 }
 
-export async function buildRetainedElectronicDiscoveryReport() {
+export function buildRetainedElectronicDiscoveryReport() {
+  return inspectCohorts(false);
+}
+
+async function inspectCohorts(byClass) {
   const listing = await inspectRetainedStructure({ operation:'list' });
   const structures = listing.structures.map(row => ({
     structureId:row.structureId,
@@ -125,6 +130,8 @@ export async function buildRetainedElectronicDiscoveryReport() {
   const perInterface = {};
   for (const mode of outputs) for (const interfaceName of requestInterfaces)
     perInterface[mode+' '+interfaceName] = summarize(allRows,mode,interfaceName);
+
+  if(byClass) return classFailureReport(listing.pack,partition.cohorts,results);
 
   const compositionClasses = partition.orderedFormulaGroups.map(group => {
     const members = group.rows.map(record => results.get(record.structureId));
@@ -224,8 +231,17 @@ async function runCli(args) {
     process.stdout.write(JSON.stringify(await buildRetainedElectronicDiscoveryReport(),null,2)+'\n');
     return;
   }
+  if (args.length===1 && args[0]==='--class-failures') {
+    try {
+      process.stdout.write(JSON.stringify(await inspectCohorts(true),null,2)+'\n');
+    } catch {
+      process.stderr.write('Class failure evidence unavailable.\n');
+      process.exitCode=1;
+    }
+    return;
+  }
   if (args.length !== 1 || args[0] !== '--support-counts') {
-    process.stderr.write('Usage: generate-retained-electronic-discovery-cohort.mjs [--support-counts]\n');
+    process.stderr.write('Usage: generate-retained-electronic-discovery-cohort.mjs [--support-counts|--class-failures]\n');
     process.exitCode = 2;
     return;
   }
