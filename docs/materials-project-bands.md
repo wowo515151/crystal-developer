@@ -543,6 +543,35 @@ headless `--pair`, and `--pair-summary` use the same check. Saved selection
 receipts remain selectors and integrity checks; they carry no provider,
 solver, rights, or model-admission authority.
 
+### Follow the band property to the task
+
+For an authorized electronic-structure lookup, retain the band task separately
+from the calculation row. Use the task for the selected sampling mode. A DOS
+task or a material identifier alone cannot establish that link. Save a compact
+project record like this synthetic example and pin its exact UTF-8 SHA-256
+in the study before preparing the slice.
+
+```json
+{
+  "schema": "mp-band-task-route@1",
+  "release": "fabricated-1",
+  "collection": "synthetic panel example only",
+  "sampling": "line",
+  "bandProperty": {"material_id": "mp-149", "task_id": "mp-987654321"}
+}
+```
+
+Run the following from the repository root with the saved lowercase digest.
+
+```sh
+node apps/headless/commands/materials-project-band-custody.mjs --task-route "$digest" property.json receipt.json slice.json row.json method.txt rights.txt
+```
+
+All six files share a 1 MiB limit. The command runs the original row check
+and compares material, task, sampling mode, release and collection. A match
+reports the digest and sampling mode. This checks consistency with the
+supplied record. Provider authenticity and permission still require review.
+
 ### Check the original calculation row
 
 Use `--source-row` before the five paths below when the third file is an

@@ -71,6 +71,38 @@ test('independent original row catches a mutually repinned slice and selection',
   assert.deepEqual(result.sourceRow,{point:'matched',projection:'matched',compared:2});
   assert.equal(result.receipt.sourceVerified,false);
   assert.doesNotMatch(matched.stdout,/private synthetic collection|weights|rawValue|synthetic basis/);
+  const routePath=join(root,'property.json');
+  const route={schema:'mp-band-task-route@1',release:original.release,collection:original.collection,
+    sampling:'line',bandProperty:{material_id:original.materialId,task_id:original.taskId}};
+  const trace=(record=route,pin=sha(JSON.stringify(record)))=>{
+    writeFileSync(routePath,JSON.stringify(record));
+    return run(['--task-route',pin,routePath,...paths]);
+  };
+  const linked=trace();
+  assert.equal(linked.status,0,linked.stderr);
+  const checked=JSON.parse(linked.stdout);
+  assert.deepEqual(checked.taskRoute,{status:'matched',sha256:sha(JSON.stringify(route)),sampling:'line'});
+  assert.equal(checked.receipt.sourceVerified,false);
+  assert.doesNotMatch(linked.stdout,/private synthetic collection|weights|rawValue/);
+  function rejectRoute(record,pin,code='STALE_SELECTION') {
+    const rejected=trace(record,pin);
+    assert.equal(rejected.status,1);
+    assert.equal(rejected.stdout,'');
+    assert.equal(JSON.parse(rejected.stderr).error.code,code);
+  }
+  rejectRoute(route,'0'.repeat(64));
+  rejectRoute({...route,sampling:'uniform'});
+  rejectRoute({...route,release:'another release'});
+  rejectRoute({...route,collection:'another collection'});
+  rejectRoute({...route,bandProperty:{...route.bandProperty,material_id:'mp-13'}});
+  rejectRoute({...route,bandProperty:{dos:{task_id:original.taskId}}},undefined,'VALIDATION_FAILED');
+  rejectRoute({...route,release:'x'.repeat(1048576)},undefined,'RESOURCE_LIMIT');
+  original.taskId=slice.taskId=receipt.expected.taskId='mp-1234';
+  save();
+  assert.equal(compare().status,0);
+  rejectRoute(route);
+  original.taskId=slice.taskId=receipt.expected.taskId=route.bandProperty.task_id;
+  save();
   function rejectRepinned() {
     save();
     assert.equal(run(paths).status,0);

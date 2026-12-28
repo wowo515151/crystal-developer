@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { lstat, open } from 'node:fs/promises';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 import { compareMaterialsProjectSourceRow, inspectMaterialsProjectBandCustodyPair,
@@ -39,8 +40,7 @@ function errorCode(error) {
     ? error.code : 'VALIDATION_FAILED';
 }
 
-async function readSet(paths) {
-  let used=0;
+async function readSet(paths,used=0) {
   const values=[];
   for(const path of paths) {
     const item=await readExactText(path,aggregateLimit-used);
@@ -53,14 +53,35 @@ async function readSet(paths) {
     methodRecordText:values[3],rightsRecordText:values[4]};
 }
 
+async function checkTaskRoute(digest,path,paths) {
+  const route=await readExactText(path,aggregateLimit);
+  if(!/^[a-f0-9]{64}$/.test(digest)) throw Error();
+  const stale=()=>{throw Object.assign(Error(),{code:'STALE_SELECTION'});};
+  if(createHash('sha256').update(route.text).digest('hex')!==digest) stale();
+  const evidence=object(parseJSON(route.text),['schema','release','collection','sampling','bandProperty']);
+  if(evidence.schema!=='mp-band-task-route@1') throw Error();
+  const property=object(evidence.bandProperty,['material_id','task_id']);
+  const request=await readSet(paths,route.bytes);
+  const result=await compareMaterialsProjectSourceRow(request,controller.signal);
+  const row=parseJSON(request.sourceRecordText);
+  if(property.material_id!==row.materialId || property.task_id!==row.taskId ||
+    evidence.sampling!==row.point.sampling || evidence.collection!==row.collection ||
+    evidence.release!==row.release) stale();
+  return {...result,taskRoute:{status:'matched',sha256:digest,sampling:evidence.sampling}};
+}
+
 async function inspectSet(paths) {
   return await inspectMaterialsProjectBandsWithCustody(await readSet(paths),controller.signal);
 }
 
 try {
   const args=process.argv.slice(2);
-  if(args.some((arg,index)=>index>0&&(arg==='--pair-summary'||arg==='--pair'||arg==='--source-row'))) {
+  if(args.some((arg,index)=>index>0&&(arg==='--pair-summary'||arg==='--pair'||arg==='--source-row'||arg==='--task-route'))) {
     throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
+  } else if(args[0]==='--task-route') {
+    if(args.length!==8) throw Error();
+    const result=await checkTaskRoute(args[1],args[2],args.slice(3));
+    process.stdout.write(JSON.stringify(result)+'\n');
   } else if(args[0]==='--source-row') {
     if(args.length!==6) throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
     const request=await readSet(args.slice(1));
