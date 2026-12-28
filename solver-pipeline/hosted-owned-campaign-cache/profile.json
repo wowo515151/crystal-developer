@@ -762,8 +762,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-worker.mjs",
-      "gitBlob": "f48b5cb116124308406e5822b7a26561b0b1b7c6",
-      "sha256": "2450ed62fc1aef5fd0aa4362137f052978744918dff327533af1322316534453"
+      "gitBlob": "f0923438f486dd8c91704fcc016bd9b60a2ad254",
+      "sha256": "31422daa36cb79000402cb32aa7d6d34e55c6bf7672d6d405438e3a779435c97"
     },
     {
       "path": "dataviewer/solvers/adapters/rdkit-descriptors-contract.mjs",
@@ -1912,9 +1912,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "810b08aaad0e7cf5d1fdf32d5ab887e38c9a5fee",
-      "sha256": "cf3ad33dd6e0d09661ddb12c82946b32c1904b6401289e307d584f4c3bc980eb",
-      "bytes": 65152
+      "gitBlob": "e2e94be1fc5c22b5370fbc02557c90bdcaf97f35",
+      "sha256": "4517d37532b8fca800910ed9e5adfa32a7244f2f97f9e6dcf76bf22fccd4dae7",
+      "bytes": 75252
     },
     {
       "path": "scripts/verify-campaign-cache-browser.mjs",

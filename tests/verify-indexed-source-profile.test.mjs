@@ -41,6 +41,47 @@ test('checks literal workflow profile counts against the verified inventory', ()
   assert.doesNotThrow(() => check("jq -e '(.files | length) == 227' \"$profile\"" + invocation));
 });
 
+test('binds the exact indexed-profile verifier pipeline and rejects altered arguments', () => {
+  const selected = 'solver-pipeline/hosted-generated-discovery-workbench/profile.json';
+  const runner = 'scripts/verify-generated-discovery-workbench.mjs';
+  const fixture = 'apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs';
+  const runnerSHA256 = 'a'.repeat(64), profileSHA256 = 'b'.repeat(64);
+  const command = `"$node" scripts/verify-indexed-source-profile.mjs --profile ${selected} --sha-pinned --workbench --runner ${runner} --runner-sha256 ${runnerSHA256} --fixture ${fixture} | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'`;
+  const workflow = `profile='${selected}'\n[[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '${profileSHA256}' ]]\n${command}\n`;
+  const options = { shaPinned: true, workbench: true, runner, runnerSHA256, fixture };
+  assert.deepEqual(verifyHostedWorkflowBinding(Buffer.from(workflow), selected, profileSHA256, options,
+    { files: 446, assets: 23 }), options);
+  for (const changed of [
+    command.replace(runnerSHA256, 'c'.repeat(64)),
+    command.replace('--workbench ', ''),
+    command.replace('--profile ' + selected, '--profile ' + profile),
+    command.replace(' | jq -c', ' | tee -a "$GITHUB_OUTPUT"'),
+    command.replace('--runner ' + runner, '--runner $(cat /tmp/runner)'),
+  ]) assert.throws(() => verifyHostedWorkflowBinding(Buffer.from(workflow.replace(command, changed)),
+    selected, profileSHA256, options, { files: 446, assets: 23 }));
+  assert.throws(() => verifyHostedWorkflowBinding(Buffer.from(workflow + command + '\n'), selected,
+    profileSHA256, options, { files: 446, assets: 23 }), /Ambiguous indexed profile verifier invocation/);
+  const unsupported = `profile='${selected}'\n"$node" scripts/verify-indexed-source-profile.mjs --profile ${selected}\n`;
+  assert.throws(() => verifyHostedWorkflowBinding(Buffer.from(unsupported), selected, profileSHA256,
+    { runner, runnerSHA256, fixture, workbench: true, shaPinned: true }), /Unsupported indexed profile verifier invocation/);
+});
+
+test('binds serving and boot profile guards to one direct first-party runner command', () => {
+  const selected = 'solver-pipeline/hosted-owned-serving/profile.json';
+  const runner = 'scripts/verify-owned-workbench-serving.mjs';
+  const profileSHA256 = 'd'.repeat(64), runnerSHA256 = 'e'.repeat(64);
+  const workflow = `profile='${selected}'\n[[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '${profileSHA256}' ]]\nEXPECTED_PROFILE_SHA256: ${profileSHA256}\n"$node" --experimental-strip-types ${runner}\n`;
+  const options = { runner, runnerSHA256, workbench: true };
+  assert.doesNotThrow(() => verifyHostedWorkflowBinding(Buffer.from(workflow), selected, profileSHA256, options,
+    { files: 452, assets: 25 }));
+  assert.throws(() => verifyHostedWorkflowBinding(Buffer.from(workflow.replace(runner, 'scripts/other.mjs')),
+    selected, profileSHA256, options, { files: 452, assets: 25 }), /Missing literal hosted workflow runner/);
+  assert.throws(() => verifyHostedWorkflowBinding(Buffer.from(workflow + `"$node" ${runner}\n`), selected,
+    profileSHA256, options, { files: 452, assets: 25 }), /Ambiguous literal hosted workflow runner/);
+  assert.throws(() => verifyHostedWorkflowBinding(Buffer.from(workflow.replace(profileSHA256, 'f'.repeat(64))),
+    selected, profileSHA256, options, { files: 452, assets: 25 }), /profile SHA-256 mismatch/);
+});
+
 test('binds the selected fixture POST route to the selected runner', () => {
   const runner = 'scripts/fixture-runner.mjs', fixture = 'apps/web/fixture.mjs';
   const check = (post, accept) => {

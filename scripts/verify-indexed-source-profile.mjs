@@ -159,9 +159,25 @@ export function verifyHostedWorkflowBinding(bytes, profile, profileSHA256, optio
     requireValue(!options.runnerSHA256 || options.runnerSHA256 === pins[0], 'Hosted workflow runner pin mismatch');
     return { ...options, runner: runners[0][1], runnerSHA256: pins[0] };
   }
-  requireValue(safePath(options.runner) && /^scripts\/[A-Za-z0-9_./-]+\.mjs$/.test(options.runner) &&
-    text.split(/\r?\n/).some(line => /^\s*"\$node"(?:\s+--[a-z-]+)*\s+/.test(line) &&
-      line.trim().replace(/\s+>\/dev\/null 2>&1$/, '').split(/\s+/).at(-1) === options.runner), 'Missing literal hosted workflow runner');
+  const indexedInvocations = text.split(/\r?\n/).filter(line => line.includes('scripts/verify-indexed-source-profile.mjs'));
+  if (indexedInvocations.length) {
+    requireValue(indexedInvocations.length === 1, 'Ambiguous indexed profile verifier invocation');
+    const invocation = /^\s*"\$node"\s+scripts\/verify-indexed-source-profile\.mjs\s+--profile\s+([A-Za-z0-9_./-]+)\s+--sha-pinned\s+--workbench\s+--runner\s+([A-Za-z0-9_./-]+)\s+--runner-sha256\s+([a-f0-9]{64})\s+--fixture\s+([A-Za-z0-9_./-]+)\s*\|\s*jq\s+-c\s+'[^'\r\n]+'\s*$/.exec(indexedInvocations[0]);
+    requireValue(invocation, 'Unsupported indexed profile verifier invocation');
+    const [, declaredProfile, declaredRunner, declaredRunnerSHA256, declaredFixture] = invocation;
+    requireValue(declaredProfile === profile, 'Hosted workflow profile mismatch');
+    requireValue(options.shaPinned === true && options.workbench === true &&
+      options.runner === declaredRunner && options.runnerSHA256 === declaredRunnerSHA256 &&
+      options.fixture === declaredFixture, 'Hosted indexed verifier binding mismatch');
+    return options;
+  }
+  requireValue(safePath(options.runner) && /^scripts\/[A-Za-z0-9_./-]+\.mjs$/.test(options.runner),
+    'Invalid hosted workflow runner');
+  const escapedRunner = options.runner.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const directRunnerCalls = text.split(/\r?\n/).filter(line =>
+    new RegExp('^\\s*"\\$node"(?:\\s+--[a-z-]+)*\\s+' + escapedRunner + '(?:\\s|$)').test(line));
+  requireValue(directRunnerCalls.length === 1, directRunnerCalls.length ?
+    'Ambiguous literal hosted workflow runner' : 'Missing literal hosted workflow runner');
   return options;
 }
 
