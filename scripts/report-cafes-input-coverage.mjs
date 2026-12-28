@@ -90,6 +90,67 @@ export function inspectCafesPhysicalIntegrity(record,payload) {
     scope:'Stored-data integrity and cross-input coherence only; no energy, orbital-field, density-field, basis accuracy, chemical-state or solver qualification.'};
 }
 
+export const CAFES_C2H6O_PARITY_SAMPLE_IDS = Object.freeze([
+  'qm9_000014:frame-000270', 'qm9_000015:frame-000254'
+]);
+
+/** Reduce the stored-input report to the two exact same-formula frames and a
+ * 100-frame count projection. This deliberately excludes all sampled field
+ * values, geometry, paths, provider records and non-pair frame identifiers. */
+export function projectCafesInputCoverage(report) {
+  const stored=report?.schema==='reviewed-molecular-inputs@4' ? report.stored : report;
+  requireEvidence(stored?.schema==='cafes-input-coverage@1' && Array.isArray(stored.rows) &&
+    stored.frames===100 && stored.rows.length===100,'PROJECTION_INVENTORY');
+  const roles=['occupied','empty','density'];
+  const byRole=new Map(roles.map(role=>[role,{role,requested:100,matched:0,withheld:0}]));
+  for (const row of stored.rows) {
+    requireEvidence(Array.isArray(row.fields) && row.fields.length===roles.length,'PROJECTION_FIELD_SET');
+    for (const role of roles) {
+      const matches=row.fields.filter(field=>field?.role===role);
+      requireEvidence(matches.length===1 && ['stored-input-matched','withheld'].includes(matches[0].status),
+        'PROJECTION_FIELD_STATUS');
+      byRole.get(role)[matches[0].status==='stored-input-matched'?'matched':'withheld']++;
+    }
+  }
+  const pairRows=CAFES_C2H6O_PARITY_SAMPLE_IDS.map(sampleId=>
+    stored.rows.find(row=>row.sampleId===sampleId));
+  requireEvidence(pairRows.every((row,index)=>row && row.sampleId===CAFES_C2H6O_PARITY_SAMPLE_IDS[index] &&
+    row.formula==='C2H6O' && stored.rows.filter(candidate=>candidate.sampleId===CAFES_C2H6O_PARITY_SAMPLE_IDS[index]).length===1),
+    'PAIR_FRAME_IDENTITY');
+  const hash=value=>typeof value==='string' && /^[a-f0-9]{64}$/.test(value) ? value : null;
+  const frames=pairRows.map(row=>{
+    const inputIdentity={sourceRecordSHA256:hash(row.sourceRecordSHA256),
+      geometryFrameSHA256:hash(row.geometryFrameSHA256),atomOrderSHA256:hash(row.atomOrderSHA256),
+      viewerSHA256:hash(row.viewerSHA256),basisSHA256:hash(row.basisSHA256),
+      aoOrderAndPhaseSHA256:hash(row.aoOrderAndPhaseSHA256)};
+    const fields=roles.map(role=>{
+      const item=row.fields.find(candidate=>candidate.role===role), source=item.field ?? {};
+      const indices=Array.isArray(item.groupIndices) && item.groupIndices.every(index=>Number.isSafeInteger(index)&&index>0)
+        ? [...item.groupIndices] : [];
+      const sourceIndex=role==='density' ? null : Number.isSafeInteger(source.index)&&source.index>0 ? source.index : null;
+      const matrixSHA256=item.status==='stored-input-matched'?hash(item.matrixSHA256):null;
+      const selectedSHA256=item.status==='stored-input-matched'?hash(item.selectedSHA256):null;
+      if (item.status==='stored-input-matched') requireEvidence(
+        Object.values(inputIdentity).every(Boolean) && matrixSHA256 && selectedSHA256 &&
+        (role==='density' || row.phaseConvention==='as-stored-source-column') &&
+        (role==='density' ? source.index===null && source.quantity==='electron-density' :
+          sourceIndex!==null && indices.includes(sourceIndex) && source.occupation===(role==='occupied'?2:0)),
+        'PAIR_INPUT_BINDING');
+      return {role,fieldInputStatus:item.status,sourceOrbitalIndex1Based:sourceIndex,
+        originalGroupIndices1Based:indices,matrixSHA256,selectedSHA256,
+        phaseConvention:role==='density'?'not-applicable-spin-summed-source':
+          row.phaseConvention==='as-stored-source-column' ? row.phaseConvention : 'unavailable'};
+    });
+    return {frame:row.sampleId,inputAgreement:{status:Object.values(inputIdentity).every(Boolean)?'bound':'incomplete',...inputIdentity},fields};
+  });
+  return {schema:'cafes-input-coverage-projection@1',pairFrames:frames,
+    aggregate:{frameCount:stored.rows.length,fields:roles.map(role=>byRole.get(role))},
+    evaluatedFieldOutput:{status:'not-included',browserNativeParity:'not-run',scientificQualification:false},
+    privacy:{otherFrameIdentifiersIncluded:false,rawGeometryIncluded:false,rawOrbitalsIncluded:false,
+      rawDensityIncluded:false,sampledValuesIncluded:false,sourcePathsIncluded:false,
+      providerRecordsIncluded:false,rightsAssertionsIncluded:false}};
+}
+
 async function inspectFrame(sample,asset,raw) {
   const {sampleId,moleculeId,formula}=sample;
   const levels=await listNativeCafesOrbitalLevels(sampleId);

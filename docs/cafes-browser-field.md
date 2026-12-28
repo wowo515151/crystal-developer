@@ -118,6 +118,29 @@ native observations, including derived CUBE hashes. It also checks cancellation
 and an unprovisioned selection. This does not qualify all 100 records, scientific
 accuracy, a public deployment, or integration into the owned workbench.
 
+## Offline frame input projection
+
+`projectCafesInputCoverage` in
+[`report-cafes-input-coverage.mjs`](../scripts/report-cafes-input-coverage.mjs)
+keeps an exact two-frame C2H6O comparison for
+`qm9_000014:frame-000270` and `qm9_000015:frame-000254`. It reports only
+input identity hashes, exact one-based source occupied/empty RHF indices and
+field input-match statuses, plus the stored spin-summed CCSD density identity.
+For the full 100-frame cohort it returns counts by occupied, empty and density
+input status without emitting other frame IDs. It omits raw coordinates,
+orbital or density values, sampled field output, paths, provider records and
+rights claims. The `as-stored-source-column` convention does not fix the
+arbitrary phase of an RHF orbital.
+
+The projection carries the report's retained source/viewer input-check statuses
+and identity hashes. It excludes evaluated field values and does not claim
+browser/native field-output parity. The retained hosted parity
+workflow still supplies only its original first two fields
+(`qm9_000001` RHF MO 1 and `qm9_000002` CCSD density) and has not qualified the
+two C2H6O frames or all 100 records. A future hosted comparison needs its own
+reviewed exact profile and approval; this offline slice made no browser run or
+dispatch.
+
 ## Optional owned-workbench catalogue
 
 The owned-workbench builder accepts `{ cafes: 'catalogue' }` to provision the
