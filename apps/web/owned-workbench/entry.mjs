@@ -97,6 +97,7 @@ import { prepareWorkbenchChainACapture } from '../chain-a/workbench-capture.mjs'
 import { projectPubChemCapture } from '../../../packages/chains/src/chain-a-study.ts';
 import { mountMolecularLevels } from './molecular-levels-view.mjs';
 import { searchCodCrystals, selectCodPeriodicGeometry } from './cod-crystal-lookup.mjs';
+import { inspectCodNativeCifEvidence } from '../../../packages/data/src/cod-native-cif-evidence.mjs';
 import {
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
   mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
@@ -1519,11 +1520,19 @@ on('molecule-depict', async () => {
     image.src = moleculeImageUrl;
   });
 });
-let codResults = [], codRequest;
+let codResults = [], codRequest, codNativeGeneration = 0;
 function syncCodInspect() {
   byId('cod-inspect').disabled = busy || !codResults.some(row => row.id === byId('cod-result').value);
 }
-function clearCodRecord() { byId('cod-data').replaceChildren(); display('cod-raw', ''); }
+function clearCodNative() {
+  codNativeGeneration++;
+  byId('cod-native-data').replaceChildren();
+  display('cod-native-raw', '');
+  byId('cod-native-source-details').hidden = true;
+  byId('cod-native-source-text').textContent = '';
+  byId('cod-native-file').value = '';
+}
+function clearCodRecord() { byId('cod-data').replaceChildren(); display('cod-raw', ''); clearCodNative(); }
 async function requestCod(action) {
   const controller = new AbortController(); codRequest = controller;
   byId('cancel-cod').disabled = false;
@@ -1577,6 +1586,48 @@ on('cod-inspect', async () => {
     const link = document.createElement('a'); link.href = record.sourceUrl; link.textContent = 'COD record and original attribution ' + id; target.append(link);
     display('cod-raw', { record, decision, sourceFieldsSHA256 });
   });
+});
+byId('cod-native-file').addEventListener('change', async event => {
+  const token = ++codNativeGeneration, id = byId('cod-result').value;
+  const selected = codResults.find(row => row.id === id);
+  const file = event.currentTarget.files?.[0];
+  const target = byId('cod-native-data');
+  target.replaceChildren();
+  display('cod-native-raw', '');
+  byId('cod-native-source-details').hidden = true;
+  byId('cod-native-source-text').textContent = '';
+  if (!file) return;
+  try {
+    requireValue(selected, 'Search and select a COD record before attaching native CIF evidence.');
+    requireValue(/\.(?:cif|mmcif)$/iu.test(file.name) && Number.isSafeInteger(file.size)
+      && file.size > 0 && file.size <= 2 * 1024 * 1024, 'Choose a nonempty CIF or mmCIF no larger than 2 MiB.');
+    const bytes = await file.arrayBuffer();
+    requireValue(bytes.byteLength === file.size, 'CIF file size changed while reading.');
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    const evidence = await inspectCodNativeCifEvidence({ id,
+      formula: selected.metadata.reducedFormula ?? selected.metadata.chemicalFormula,
+      fileName: file.name, text });
+    requireValue(token === codNativeGeneration && byId('cod-result').value === id
+      && codResults.some(row => row.id === id), 'COD selection changed while reading the local CIF.');
+    const source = evidence.nativeSource;
+    paragraph(target, 'Local CIF retained beside selected COD ' + id + ' · ' + source.sourceBytes
+      + ' UTF-8 bytes · SHA-256 ' + source.sourceSHA256 + '.');
+    paragraph(target, 'Identity: ' + source.identityStatus + ' · declared COD ID: '
+      + (source.declaredCodId ?? 'not supplied') + ' · declared formula: '
+      + (source.declaredFormula ?? 'not supplied') + '. Rights: ' + source.rights + '.');
+    paragraph(target, 'Source cell tokens are retained verbatim, including uncertainty notation. Parsed sites remain in parser order before any XYZ conversion ('
+      + source.orderedSites.length + ' sites).');
+    const cell = document.createElement('pre'); cell.textContent = source.cellTokenLines.join('\n'); target.append(cell);
+    const sites = document.createElement('pre'); sites.textContent = JSON.stringify(source.orderedSites.slice(0, 200), null, 2); target.append(sites);
+    byId('cod-native-source-text').textContent = source.sourceText;
+    byId('cod-native-source-details').hidden = false;
+    display('cod-native-raw', { selectedRecord: evidence.selectedRecord, nativeSource: {
+      ...source, sourceText: '[retained in local source text details]', orderedSites: undefined,
+    }, limitations: evidence.limitations });
+  } catch (error) {
+    if (token === codNativeGeneration) paragraph(target,
+      'Unable to inspect local CIF: ' + (error instanceof Error ? error.message : 'Unknown error'));
+  }
 });
 makeCostControls();
 

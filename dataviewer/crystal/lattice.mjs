@@ -292,7 +292,9 @@ export function parseCIF(source) {
   }
   for (const operation of operations) validateSymmetryMetric(operation, cell);
   const sites = uniqueSites(asymmetric.flatMap(site => operations.map(operation => ({ ...site, fractional: applySymmetry(operation, site.fractional) }))));
-  return { cell, sites, sourceSiteCount: sites.length, asymmetricSiteCount: asymmetric.length, warnings: symmetryValues.length ? [] : ['No explicit CIF symmetry operations were supplied; only listed atom_site coordinates were used.'] };
+  return { cell, sites, sourceSites: asymmetric.map(site => ({ ...site, fractional: [...site.fractional] })),
+    sourceSiteCount: sites.length, asymmetricSiteCount: asymmetric.length,
+    warnings: symmetryValues.length ? [] : ['No explicit CIF symmetry operations were supplied; only listed atom_site coordinates were used.'] };
 }
 
 export function parseXYZ(source, { latticeVectors, dimensionTypes } = {}) {

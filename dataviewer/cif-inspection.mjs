@@ -3,6 +3,43 @@ import { fractionalToCartesian, parseCIF } from './crystal/lattice.mjs';
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const PAGE_SIZE = 200;
 
+async function sourceDigest(bytes) {
+  if (!globalThis.crypto?.subtle) throw new Error('SHA-256 evidence hashing is unavailable.');
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+}
+
+function inspectDecodedCif({ fileName, text, bytes }) {
+  if (bytes.byteLength < 1 || bytes.byteLength > MAX_FILE_BYTES) {
+    throw new Error('CIF input must be nonempty and no larger than 2 MiB.');
+  }
+  const structure = parseCIF(text.replace(/^\uFEFF/u, ''));
+  const cellTags = new Set(['_cell_length_a', '_cell_length_b', '_cell_length_c',
+    '_cell_angle_alpha', '_cell_angle_beta', '_cell_angle_gamma']);
+  const cellTokenLines = text.split(/\r\n|\n|\r/u).filter(line => {
+    const match = line.match(/^\s*(_cell_(?:length_[abc]|angle_(?:alpha|beta|gamma)))\b/iu);
+    return match && cellTags.has(match[1].toLowerCase());
+  });
+  return Promise.resolve(sourceDigest(bytes)).then(sourceSHA256 => ({
+    provenance: { kind: 'user-provided', fileName, rights: 'unassessed' },
+    sourceText: text,
+    sourceSHA256,
+    sourceBytes: bytes.byteLength,
+    cellTokenLines,
+    orderedSites: structure.sourceSites.map((site, sourceIndex) => ({
+      sourceIndex, element: site.element, fractional: [...site.fractional], occupancy: site.occupancy,
+    })),
+    structure,
+  }));
+}
+
+/** Inspect bounded CIF text while retaining its exact UTF-8 source and site order. */
+export async function inspectCifText(text, { fileName = 'provided.cif' } = {}) {
+  if (typeof text !== 'string') throw new Error('CIF input must be text.');
+  const bytes = new TextEncoder().encode(text);
+  return inspectDecodedCif({ fileName, text, bytes });
+}
+
 export async function inspectCifFile(file) {
   if (!file || typeof file.name !== 'string' || !/\.(?:cif|mmcif)$/iu.test(file.name)) {
     throw new Error('Choose a .cif or .mmcif file.');
@@ -13,13 +50,9 @@ export async function inspectCifFile(file) {
   const bytes = await file.arrayBuffer();
   if (bytes.byteLength !== file.size) throw new Error('CIF file size changed while reading.');
   let text;
-  try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
   catch { throw new Error('CIF file must contain valid UTF-8 text.'); }
-  const structure = parseCIF(text);
-  return {
-    provenance: { kind: 'user-provided', fileName: file.name, rights: 'unassessed' },
-    structure,
-  };
+  return inspectDecodedCif({ fileName: file.name, text, bytes });
 }
 
 function mountInspection() {

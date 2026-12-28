@@ -32,7 +32,9 @@ export async function load(id, { signal, fetchImpl } = {}) {
   if (!/^\d{5,9}$/u.test(codId)) throw new TypeError('COD ID must contain 5–9 digits');
   const url = `${origin}/cod/${codId}.cif`;
   const { data } = await boundedFetch(url, { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: 8 * 1024 * 1024 });
-  if (!data.includes('_atom_site_') || !data.includes('_cell_length_')) throw new Error(`COD: entry ${codId} did not contain CIF atomic coordinates and cell parameters`);
+  if (!/(?:_atom_site_|_atom_site\.)/iu.test(data) || !/_cell_length_/iu.test(data)) {
+    throw new Error(`COD: entry ${codId} did not contain CIF atomic coordinates and cell parameters`);
+  }
   return { id: codId, source, title: `Crystallography Open Database ${codId}`, format: 'cif', data,
     metadata: { codId, coordinateUnits: 'CIF-defined; cell lengths in angstroms', geometryType: 'Deposited crystal structure; fractional sites interpreted using the CIF unit cell', retrievedAt: new Date().toISOString() }, sourceUrl: url, license };
 }

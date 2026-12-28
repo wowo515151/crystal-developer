@@ -31,3 +31,24 @@ rights. The commands accept a cancellation signal, use provider pacing and
 backoff, and do not accept arbitrary URLs or files. An optional `fetchImpl` is
 reserved for trusted caller transports and authored-response checks. No method
 executes a solver or automatically selects a search result.
+
+## Optional local native CIF
+
+The workbench can attach a user-selected local CIF or mmCIF to the currently
+selected COD ID. This route does not fetch a CIF or send the file to OPTIMADE.
+The agent exposes the corresponding bounded method:
+
+```json
+{"protocolVersion":1,"requestId":"native-cif-1","method":"cod.data.inspect-native-cif","arguments":[{"id":"1000001","formula":"MgO","fileName":"local.cif","text":"<user-provided CIF text>"}]}
+```
+
+`text` is limited to 2 MiB of UTF-8 data. The response keeps the exact source
+text, source byte count and SHA-256, original cell-token lines (including
+uncertainty notation), and parsed asymmetric atom-site rows in source order.
+The parsed rows are retained before any XYZ conversion. A declared COD ID or
+formula that contradicts the selected record is rejected. Missing declarations
+leave the supplied file unauthenticated; the file remains separate from the
+OPTIMADE selection, and its reuse rights stay unassessed. The method does not
+persist the file or establish phase, specimen, property, or source-record
+identity. The caller controls disclosure because the response contains the
+full source text.

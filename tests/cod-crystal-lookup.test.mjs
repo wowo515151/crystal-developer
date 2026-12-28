@@ -20,7 +20,8 @@ test('owned workbench pins and rewrites the COD service import closure', () => {
   const allowed = new Set(manifest.modules.map(item => item.path));
   const paths = ['apps/web/owned-workbench/cod-crystal-lookup.mjs',
     'packages/data/src/cod-crystal-lookup.mjs', 'dataviewer/crystal/lattice.mjs',
-    'dataviewer/clients/optimade.mjs', 'dataviewer/clients/http.mjs', 'dataviewer/clients/query.mjs'];
+    'dataviewer/clients/optimade.mjs', 'dataviewer/clients/http.mjs', 'dataviewer/clients/query.mjs',
+    'dataviewer/cif-inspection.mjs', 'packages/data/src/cod-native-cif-evidence.mjs'];
   for (const path of paths) {
     const source = readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
     const pin = manifest.modules.find(item => item.path === path);

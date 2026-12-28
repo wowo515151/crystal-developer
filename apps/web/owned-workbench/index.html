@@ -107,6 +107,12 @@
       <button id="cancel-cod" disabled>Cancel COD request</button>
       <div id="cod-data"></div>
       <details><summary>Selected source record and geometry decision</summary><pre id="cod-raw"></pre></details>
+      <h3>Optional local native CIF evidence</h3>
+      <p>Choose a local CIF or mmCIF to retain beside the selected COD record. This does not fetch a CIF, authenticate the file as that record, transfer it to OPTIMADE, assess reuse rights, or convert sites to XYZ.</p>
+      <label>Local CIF file <input id="cod-native-file" type="file" accept=".cif,.mmcif"></label>
+      <div id="cod-native-data" aria-live="polite"></div>
+      <details><summary>Native CIF evidence metadata</summary><pre id="cod-native-raw"></pre></details>
+      <details id="cod-native-source-details" hidden><summary>Exact retained native CIF source text</summary><pre id="cod-native-source-text"></pre></details>
     </section>
     <section id="project"><h2>Project</h2>
       <label>New project title <input id="title" maxlength="120"></label>

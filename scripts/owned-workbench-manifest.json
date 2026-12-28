@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "12992f9a7453fec98589257081257a0bfdca57aa86adbd77fb100a4317eabda0"
+    "sha256": "b7024bc018d573886d2b5633d973ae7be7a13bb0794c0d6052debbbb46444e7a"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "c8387de03d66564d9c75d28a68ea13977e27a14b9211762b99077980699df872"
+    "sha256": "a2a9b86cf97343be89a9e1af395357d03ac9c0d5afdb1cfc3af44f425a393f3a"
   },
   "modules": [
     {
@@ -983,7 +983,7 @@
     },
     {
       "path": "dataviewer/crystal/lattice.mjs",
-      "sha256": "bf6813dceb2d5f444847aca91e09b4a9a092cef122dc8d8ac9603ce252c662c4"
+      "sha256": "b0c758233b63407c287e6fbafbd5559c152d51ed03f225591219d211f3b6c4d0"
     },
     {
       "path": "dataviewer/crystal/saved-study-scene.mjs",
@@ -1688,6 +1688,14 @@
     {
       "path": "packages/data/src/cafes-grid-evidence.mjs",
       "sha256": "60c59c29e3e85a1bf8dd384b12f2d6e833737d9b338204bacbf8e47589369b3a"
+    },
+    {
+      "path": "dataviewer/cif-inspection.mjs",
+      "sha256": "4c0e400d3ef8c36250d80064db7c7e561556c75b156736f467130d225dd278f3"
+    },
+    {
+      "path": "packages/data/src/cod-native-cif-evidence.mjs",
+      "sha256": "109576792511624f94ff61c05d7bbc4f3da5aca28b7146881cccd63064d05026"
     }
   ],
   "assets": [
