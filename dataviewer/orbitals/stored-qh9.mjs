@@ -226,7 +226,8 @@ function fillAOs(ao, preparedShells, centers, x, y, z) {
 
 function abortError() { return new DOMException('Stored QH9 field evaluation was cancelled.', 'AbortError'); }
 
-async function evaluate(payload, { signal, gridPolicy, valueUnits, sampleValue, maxOpsPerVoxel = Infinity }) {
+async function evaluate(payload, { signal, gridPolicy, valueUnits, sampleValue, projectBatch, maxOpsPerVoxel = Infinity }) {
+  const started = performance.now();
   const aoCount = payload.basisFunctions;
   const operationLimitVoxels = Number.isFinite(maxOpsPerVoxel) ? Math.max(8, Math.floor(MAX_DENSITY_OPS / maxOpsPerVoxel)) : MAX_GRID_VOXELS;
   const boundedPolicy = Number.isFinite(maxOpsPerVoxel)
@@ -237,6 +238,25 @@ async function evaluate(payload, { signal, gridPolicy, valueUnits, sampleValue, 
   const ao = new Float64Array(aoCount);
   const [nx, ny, nz] = spec.dimensions;
   let min = Infinity, max = -Infinity;
+  const projectionReceipts = [];
+  let pendingRows = [], pendingIndices = [];
+  const saveValue = (index, value) => {
+    if (!Number.isFinite(value) || Math.abs(value) > 3.4e38) throw new Error('Stored QH9 evaluation produced a non-finite or out-of-range value.');
+    values[index] = value; min = Math.min(min, value); max = Math.max(max, value);
+  };
+  const flushProjection = async () => {
+    if (!pendingRows.length) return;
+    if (signal?.aborted) throw abortError();
+    const reply = await projectBatch({ rows: pendingRows, indices: pendingIndices, payload, signal });
+    if (signal?.aborted) throw abortError();
+    if (!reply || !Array.isArray(reply.values) || reply.values.length !== pendingRows.length ||
+        reply.values.some(value => !Number.isFinite(value) || Math.abs(value) > 3.4e38) || !reply.receipt) {
+      throw new Error('Projected stored-QH9 batch result is malformed.');
+    }
+    reply.values.forEach((value, offset) => saveValue(pendingIndices[offset], value));
+    projectionReceipts.push(reply.receipt);
+    pendingRows = []; pendingIndices = [];
+  };
   for (let ix = 0; ix < nx; ix++) {
     if (signal?.aborted) throw abortError();
     const x = spec.originBohr[0] + ix * spec.spacingBohr;
@@ -245,16 +265,36 @@ async function evaluate(payload, { signal, gridPolicy, valueUnits, sampleValue, 
       for (let iz = 0; iz < nz; iz++) {
         const z = spec.originBohr[2] + iz * spec.spacingBohr;
         fillAOs(ao, preparedShells, spec.centers, x, y, z);
-        const value = sampleValue(ao, payload);
-        if (!Number.isFinite(value) || Math.abs(value) > 3.4e38) throw new Error('Stored QH9 evaluation produced a non-finite or out-of-range value.');
         const index = ix * ny * nz + iy * nz + iz;
-        values[index] = value; min = Math.min(min, value); max = Math.max(max, value);
+        if (projectBatch) {
+          pendingRows.push(Array.from(ao)); pendingIndices.push(index);
+          if (pendingRows.length >= 2048) await flushProjection();
+        } else saveValue(index, sampleValue(ao, payload));
       }
     }
+    await flushProjection();
     if ((ix + 1) % 1 === 0) await new Promise(resolve => setTimeout(resolve, 0));
   }
   if (signal?.aborted) throw abortError();
+  let projection = null;
+  if (projectBatch) {
+    const first = projectionReceipts[0];
+    if (!first || projectionReceipts.some(item => item.backend !== first.backend ||
+        item.deviceIdentitySHA256 !== first.deviceIdentitySHA256)) {
+      throw new Error('Projected stored-QH9 batches changed compute backend or device identity.');
+    }
+    projection = Object.freeze({ ...first,
+      batches: projectionReceipts.length,
+      dispatches: projectionReceipts.reduce((sum, item) => sum + item.dispatches, 0),
+      submissions: projectionReceipts.reduce((sum, item) => sum + item.submissions, 0),
+      readbacks: projectionReceipts.reduce((sum, item) => sum + item.readbacks, 0),
+      maxReferenceError: Math.max(...projectionReceipts.map(item => item.maxReferenceError)),
+      projectionBatchElapsedMs: projectionReceipts.reduce((sum, item) => sum + item.elapsedMs, 0),
+      gridElapsedMs: performance.now() - started,
+      hardwareGainEligible: false });
+  }
   return Object.freeze({ ...spec, values, valueUnits, minimum: min, maximum: max,
+    ...(projection ? { projection } : {}),
     sourceGeometry: payload.source.geometryBinding,
     atoms: payload.atoms.map((atom, atomIndex) => Object.freeze({ atomicNumber: atom.atomicNumber,
       positionBohr: Object.freeze(spec.centers[atomIndex]) })) });
@@ -267,6 +307,23 @@ export async function evaluateStoredQh9Mo(rawPayload, sourceIndex, { signal, ...
   const grid = await evaluate(payload, { signal, gridPolicy, valueUnits: 'bohr^-3/2', sampleValue: ao => {
     let value = 0; for (let i = 0; i < ao.length; i++) value += orbital.coefficients[i] * ao[i]; return value;
   } });
+  return Object.freeze({ ...grid, quantity: 'orbital', sourceIndex, sourceOccupation: orbital.sourceOccupation,
+    energyHartree: orbital.energyHartree, basisConvention: payload.aoConvention });
+}
+
+/** Run the existing retained RHF orbital grid with an explicitly supplied batch projector. */
+export async function evaluateStoredQh9MoProjected(rawPayload, sourceIndex, projector, { signal, ...gridPolicy } = {}) {
+  const payload = validatePayload(rawPayload);
+  const orbital = payload.molecularOrbitals.find(item => item.sourceIndex === sourceIndex);
+  if (!orbital) throw new Error('The requested source QH9 MO index is not present in this record.');
+  if (!projector || projector.id !== 'cafes-qh9-gpujs-projector@1' || typeof projector.project !== 'function')
+    throw new TypeError('A fixed first-party QH9 projector is required.');
+  const grid = await evaluate(payload, { signal, gridPolicy, valueUnits: 'bohr^-3/2',
+    projectBatch: batch => projector.project({ rows: batch.rows, coefficients: orbital.coefficients,
+      source: { sampleId: payload.source.sampleId, moleculeId: payload.source.moleculeId,
+        shardSHA256: payload.source.shardSHA256, geometryFrameSHA256: payload.source.geometryFrameSHA256,
+        aoConvention: payload.aoConvention, sourceIndex }, signal }),
+    sampleValue: () => { throw new Error('Projected QH9 evaluation attempted CPU scalar sampling.'); } });
   return Object.freeze({ ...grid, quantity: 'orbital', sourceIndex, sourceOccupation: orbital.sourceOccupation,
     energyHartree: orbital.energyHartree, basisConvention: payload.aoConvention });
 }

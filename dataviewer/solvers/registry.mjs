@@ -841,6 +841,21 @@ const optionalGpuJsMatmul = Object.freeze({
     'Explicit WebGPU only. No hardware or performance qualification is implied.'],
   run: async (...args) => (await import('./adapters/gpujs-matmul-host.mjs')).runGpuJsMatmul(...args),
 });
+const optionalCafesQh9GpuJsOrbital = Object.freeze({
+  id:'cafes-qh9-rhf-mo-gpujs', name:'CAFES-QM9 · retained RHF molecular-orbital WebGPU projection',
+  description:'Evaluate the full bounded retained source RHF spatial MO grid through the fixed GPU.js WebGPU AO/coefficient projection.',
+  status:'Explicit opt-in retained-field projection; CPU fallback is reported',
+  browserExecution:'Uses the same-origin pinned CAFES catalogue and GPU.js runtime. The existing CPU field route remains the default.',
+  outputEvidence:'Returns exact sample/frame/shard/MO binding, full-grid range, f32 parity, device identity/limits, submissions/readbacks and wall timing.',
+  inputExample:{sampleId:'qm9_000001:frame-000217',sourceIndex:1,indices:[0,1]},
+  evidence:[{title:'CAFES-QM9 source dataset, version 1.0.0',url:'https://doi.org/10.5281/zenodo.23068308',checkedAt:'2026-12-23'},
+    {title:'GPU.js 2.24.1 WebGPU source',url:'https://github.com/gpujs/gpu.js/tree/95c1d6922e8f14f1a9693193c9efe69cfd58dd48',checkedAt:'2026-12-22'}],
+  licenseNotice:'CAFES-QM9 is CC BY 4.0; preserve its authors, DOI, license and local NOTICE. GPU.js is MIT with pinned bundle notices. No scientific accuracy or hardware speed qualification is implied.',
+  licenseUrl:'../orbitals/CAFES-QM9-NOTICE.txt',
+  limits:['One retained source RHF spatial MO; full field grid capped at 35,000 voxels and 256 basis functions.','GPU projection uses f32 and is compared with a bounded CPU dot-product reference; parity is implementation evidence only.','SwiftShader and known software devices are labeled software; ambiguous adapters are unclassified. Neither can count as hardware gain.','CPU fallback is explicit in the result. CPU remains the ordinary default path.'],
+  availability:async (...args)=>(await import('./adapters/cafes-qh9-orbital-gpujs-adapter.mjs')).cafesQh9OrbitalGpuJsAvailability(...args),
+  run:async (...args)=>(await import('./adapters/cafes-qh9-orbital-gpujs-adapter.mjs')).runCafesQh9OrbitalGpuJs(...args)
+});
 const optionalGansuRHF = Object.freeze({
   id: 'gansu-lite-h2-rhf', name: 'GANSU Lite · H2 RHF/STO-3G',
   description: 'Run a bounded neutral singlet H2 restricted Hartree–Fock calculation with a fixed STO-3G basis.',
@@ -905,21 +920,23 @@ const optionalOrtMatrix = Object.freeze({
   run: async (...args) => (await import('./adapters/ort-matrix-host.mjs')).runOrtMatrix(...args),
 });
 
-export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false, enableGpuJsMatmul=false, enableHighsWasmMT=false}={}) {
+export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false, enableGpuJsMatmul=false, enableHighsWasmMT=false, enableCafesGpuOrbital=false}={}) {
   if (WITHHELD_PUBLIC_SOLVERS.includes(id)) return null;
   return solverRegistry.find(entry => entry.id === id) ??
     [...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []), ...(enableHighsLP === true ? [optionalHighsLP] : []),
       ...(enableOrtMatrix === true ? [optionalOrtMatrix] : []), ...(enableHighsWasmMT === true ? [optionalHighsWasmMT] : []),
       ...(enableGansuRHF === true ? [optionalGansuRHF] : []),
-      ...(enableGpuJsMatmul === true ? [optionalGpuJsMatmul] : [])].find(entry => entry.id === id) ?? null;
+      ...(enableGpuJsMatmul === true ? [optionalGpuJsMatmul] : []),
+      ...(enableCafesGpuOrbital === true ? [optionalCafesQh9GpuJsOrbital] : [])].find(entry => entry.id === id) ?? null;
 }
 
-export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false, enableGpuJsMatmul=false, enableHighsWasmMT=false}={}) {
+export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false, enableGpuJsMatmul=false, enableHighsWasmMT=false, enableCafesGpuOrbital=false}={}) {
   const entries = [...solverRegistry, ...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []),
     ...(enableHighsLP === true ? [optionalHighsLP] : []), ...(enableOrtMatrix === true ? [optionalOrtMatrix] : []),
     ...(enableHighsWasmMT === true ? [optionalHighsWasmMT] : []),
     ...(enableGansuRHF === true ? [optionalGansuRHF] : []),
-    ...(enableGpuJsMatmul === true ? [optionalGpuJsMatmul] : [])];
+    ...(enableGpuJsMatmul === true ? [optionalGpuJsMatmul] : []),
+    ...(enableCafesGpuOrbital === true ? [optionalCafesQh9GpuJsOrbital] : [])];
   return entries.filter(entry => !WITHHELD_PUBLIC_SOLVERS.includes(entry.id)).map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
     id, name, description, status, browserExecution, outputEvidence, limits, licenseNotice, licenseUrl,
     evidence: evidence.map(({ title, url, checkedAt }) => ({ title, url, checkedAt })),

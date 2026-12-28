@@ -1,6 +1,6 @@
 import { parseCube, sampleCubeText } from './volume.mjs';
 import { evaluateStoredGaussianMo, storedGaussianCube } from './stored-gaussian.mjs';
-import { evaluateStoredQh9CcsdDensity, evaluateStoredQh9Mo, storedQh9Cube } from './stored-qh9.mjs';
+import { evaluateStoredQh9CcsdDensity, evaluateStoredQh9Mo, evaluateStoredQh9MoProjected, storedQh9Cube } from './stored-qh9.mjs';
 import { iochemSpatialFields } from '../clients/iochem-spatial.mjs';
 
 const MAX_MANIFEST_BYTES = 1_000_000;
@@ -221,10 +221,13 @@ function remember(key, value) {
   return cached;
 }
 
-export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.fetch, baseUrl = './orbitals/', signal } = {}) {
+export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.fetch, baseUrl = './orbitals/', signal,
+  projectStoredQh9Mo } = {}) {
   if (!dataset || !field || !Array.isArray(dataset.fields) || !dataset.fields.includes(field)) throw new Error('Choose a field belonging to the selected calculation.');
-  const key = `${dataset.id}/${field.id}`;
-  if (cache.has(key)) { const value = cache.get(key); cache.delete(key); cache.set(key, value); return value; }
+  if (projectStoredQh9Mo !== undefined && (projectStoredQh9Mo?.id !== 'cafes-qh9-gpujs-projector@1'
+    || typeof projectStoredQh9Mo.project !== 'function')) throw new TypeError('Unsupported stored-QH9 projector.');
+  const key = `${dataset.id}/${field.id}${projectStoredQh9Mo ? '/projector:' + projectStoredQh9Mo.id : ''}`;
+  if (!projectStoredQh9Mo && cache.has(key)) { const value = cache.get(key); cache.delete(key); cache.set(key, value); return value; }
   if (field.evaluator?.type === 'stored-gaussian-sp-mo' && field.runtimePayload) {
     const payload = field.runtimePayload;
     if (payload?.source?.itemId !== field.evaluator.sourceItemId
@@ -302,14 +305,18 @@ export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.
       while (storedCalculationCache.size > MAX_STORED_CALCULATION_CACHE) storedCalculationCache.delete(storedCalculationCache.keys().next().value);
     }
     const evaluated = storedGaussian ? await evaluateStoredGaussianMo(payload, field.evaluator.sourceIndex, { ...field.evaluator.gridPolicy, signal })
-      : storedQh9Mo ? await evaluateStoredQh9Mo(payload, field.evaluator.sourceIndex, { ...field.evaluator.gridPolicy, signal })
+      : storedQh9Mo ? projectStoredQh9Mo
+        ? await evaluateStoredQh9MoProjected(payload, field.evaluator.sourceIndex, projectStoredQh9Mo, { ...field.evaluator.gridPolicy, signal })
+        : await evaluateStoredQh9Mo(payload, field.evaluator.sourceIndex, { ...field.evaluator.gridPolicy, signal })
         : await evaluateStoredQh9CcsdDensity(payload, { ...field.evaluator.gridPolicy, signal });
     const text = storedGaussian ? storedGaussianCube(payload, evaluated, { label: `${dataset.name || dataset.id} · source MO ${field.evaluator.sourceIndex}` })
       : storedQh9Cube(payload, evaluated, { label: `${dataset.name || dataset.id} · ${storedQh9Mo ? `source RHF MO ${field.evaluator.sourceIndex}` : 'source CCSD electron density'}` });
     const grid = parseCube(text);
     if (grid.voxelCount !== evaluated.voxelCount || grid.atoms.length !== dataset.geometry.data.trim().split(/\r?\n/).length - 2) throw new Error('Evaluated stored Gaussian grid does not match its source geometry frame.');
     const generatedBytes = new TextEncoder().encode(text);
-    return remember(key, Object.freeze({ text, bytes: generatedBytes, format: 'cube', grid }));
+    const result = Object.freeze({ text, bytes: generatedBytes, format: 'cube', grid,
+      ...(evaluated.projection ? { projection:evaluated.projection } : {}) });
+    return projectStoredQh9Mo ? result : remember(key,result);
   }
   const { response, bytes: compressedBytes } = await fetchBounded(fetchImpl, url.href, MAX_FIELD_BYTES, signal);
   if (!response.ok) throw new Error(`Orbital field is unavailable (HTTP ${response.status}).`);

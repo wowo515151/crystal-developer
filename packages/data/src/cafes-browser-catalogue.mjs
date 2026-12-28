@@ -111,6 +111,13 @@ const sourceReader = { hashBytes: sha,
   }
 };
 const inspect = createCafesDerivedField(sourceReader);
+const cafesQh9GpuJsProjector = Object.freeze({ id:'cafes-qh9-gpujs-projector@1',
+  project: async input => {
+    const { projectGpuJsQh9OrbitalBatch } = await import('../../../dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs');
+    const { signal, ...batch } = input;
+    return projectGpuJsQh9OrbitalBatch(batch,{signal});
+  } });
+const inspectGpu = createCafesDerivedField({ ...sourceReader, projectStoredQh9Mo: cafesQh9GpuJsProjector });
 
 // Read the existing pinned spatial payload without deriving a grid or
 // retaining decoded coefficients across selections.
@@ -152,6 +159,7 @@ export async function listBrowserCafesFields(signal) {
 }
 export const inspectBrowserCafesField = inspect;
 export const inspectBrowserCafesFieldParity = inspect.parity;
+export const inspectBrowserCafesFieldGpu = inspectGpu;
 
 // Metadata-only, aggregate-ready roster; it does not call the field evaluator.
 export async function buildBrowserCafesCatalogueParityPlan(signal) {

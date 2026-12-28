@@ -23,7 +23,7 @@ const selections = Object.freeze([
 export const listCafesDerivedFields = () => selections.map(({ sampleId, kind, index }) => ({ sampleId, kind, index: index ?? null }));
 
 // readPinned returns verified compressed and decoded bytes for the fixed filename only.
-export function createCafesDerivedField({ readPinned, hashBytes, resolveSelection }) {
+export function createCafesDerivedField({ readPinned, hashBytes, resolveSelection, projectStoredQh9Mo }) {
   async function inspect(selection, signal, parity = false) {
     check(signal);
     const keys = selection?.field === 'rhf-mo' && resolveSelection ? 'field,index,indices,sampleId' : 'field,indices,sampleId';
@@ -36,6 +36,7 @@ export function createCafesDerivedField({ readPinned, hashBytes, resolveSelectio
     const row = resolveSelection ? await resolveSelection(selection, signal)
       : selections.find(s => s.sampleId === selection.sampleId && s.kind === selection.field);
     if (!row) fail('COVERAGE_UNAVAILABLE');
+    if (projectStoredQh9Mo && row.kind !== 'rhf-mo') fail('COVERAGE_UNAVAILABLE');
     const sourceIndex = resolveSelection ? selection.index : row.index;
     if (row.kind === 'rhf-mo' && (!Number.isSafeInteger(sourceIndex) || sourceIndex < 1 || sourceIndex > (row.basisFunctions ?? 256))) fail('COVERAGE_UNAVAILABLE');
     const { compressed, raw } = await readPinned(row, signal);
@@ -76,6 +77,7 @@ export function createCafesDerivedField({ readPinned, hashBytes, resolveSelectio
       ? new URL('../../../cafes-evaluator-internal/', import.meta.url).href : 'https://native-cafes.invalid/';
     try {
       const loaded = await loadOrbitalField(dataset, field, { baseUrl, signal,
+        ...(projectStoredQh9Mo ? { projectStoredQh9Mo } : {}),
         fetchImpl: async url => { check(signal); if (url !== baseUrl + row.file) fail('COVERAGE_UNAVAILABLE'); return new Response(compressed); } });
       check(signal);
       if (loaded.format !== 'cube' || loaded.grid.voxelCount > policy.maxVoxels) fail('DATA_CORRUPT');
@@ -92,6 +94,9 @@ export function createCafesDerivedField({ readPinned, hashBytes, resolveSelectio
         representation: 'derived CUBE UTF-8 from stored QH9 evaluator', derivedCubeSHA256: await hashBytes(loaded.bytes),
         dimensions: loaded.grid.dimensions, voxelCount: loaded.grid.voxelCount,
         origin: loaded.grid.origin, axes: loaded.grid.axes, coordinateUnits: loaded.grid.units,
+        ...(loaded.projection ? { projection: loaded.projection,
+          minimum: loaded.grid.values.reduce((value, next) => Math.min(value, next), Infinity),
+          maximum: loaded.grid.values.reduce((value, next) => Math.max(value, next), -Infinity) } : {}),
         samples: selection.indices.map(index => { if (index >= loaded.grid.voxelCount) fail('VALIDATION_FAILED');
           return { index, value: loaded.grid.values[index] }; }), scientificAccuracy: 'not-qualified', solverRun: false };
       if (parity) result.parityEvidence = await summarizeCafesGridEvidence({ values: loaded.grid.values,

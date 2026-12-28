@@ -57,7 +57,7 @@ export function emitDataViewerSolverScheduler(siteRoot, root = process.cwd()) {
   const directory = path.join(siteRoot, 'dataviewer/solvers/adapters');
   const source = readFileSync(path.join(root, 'packages/runner/src/scheduler.ts'), 'utf8');
   writeFileSync(path.join(directory, 'native-scheduler.mjs'), stripTypeScriptTypes(source, { mode: 'strip' }), { flag: 'wx' });
-  for (const name of ['gansu-rhf-host.mjs', 'gpujs-matmul-host.mjs', 'highs-lp-host.mjs',
+  for (const name of ['gansu-rhf-host.mjs', 'gpujs-matmul-host.mjs', 'gpujs-qh9-orbital-host.mjs', 'highs-lp-host.mjs',
     'gmsh-mesh-host.mjs', 'jax-webgpu-host.mjs', 'ort-matrix-host.mjs']) {
     const filename = path.join(directory, name), original = readFileSync(filename, 'utf8');
     const from = "../../../packages/runner/src/scheduler.ts";

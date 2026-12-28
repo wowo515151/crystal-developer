@@ -6,7 +6,7 @@ import path from 'node:path';
 import { versionDataViewerText } from './version-dataviewer-assets.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const schedulerConsumers = new Set(['gansu-rhf-host.mjs', 'gpujs-matmul-host.mjs', 'highs-lp-host.mjs',
+const schedulerConsumers = new Set(['gansu-rhf-host.mjs', 'gpujs-matmul-host.mjs', 'gpujs-qh9-orbital-host.mjs', 'highs-lp-host.mjs',
   'gmsh-mesh-host.mjs', 'jax-webgpu-host.mjs', 'ort-matrix-host.mjs']);
 
 // Classify copied DataViewer source only. Generated, projected and external

@@ -21,9 +21,15 @@ function selectedGpuJs(id) {
     && params.get('solver') === id && params.getAll('optIn').length === 1
     && params.get('optIn') === 'gpujs-webgpu';
 }
+function selectedCafesGpuOrbital(id) {
+  const params = new URL(location.href).searchParams;
+  return id === 'cafes-qh9-rhf-mo-gpujs' && params.getAll('solver').length === 1
+    && params.get('solver') === id && params.getAll('optIn').length === 1
+    && params.get('optIn') === 'cafes-qh9-gpujs';
+}
 function getSolver(id) {
   return lookupSolver(id, { enableHighsLP: selectedLP(id), enableWebgpuMdLJ: selectedWebgpuMd(id),
-    enableGpuJsMatmul: selectedGpuJs(id) });
+    enableGpuJsMatmul: selectedGpuJs(id), enableCafesGpuOrbital: selectedCafesGpuOrbital(id) });
 }
 import { parseJsonInput, selectOpenChemLibConformerView, validateAdapter, validateSolverResult } from './adapter-contract.mjs';
 import { cloneSolverResult } from './solver-result-copy.mjs';
@@ -734,7 +740,8 @@ function openSolver(entry) {
   el.nmaModeControl.hidden = entry.id !== 'nmajs-gnm';
   if (entry.id === 'first-party-gnm') updateGnmCorrelationControl(entry.inputExample ?? {});
   if (entry.id === 'nmajs-gnm') updateNmaModeControl(entry.inputExample ?? {});
-  const examples = publicSolverList({ enableHighsLP: selectedLP(entry.id), enableWebgpuMdLJ: selectedWebgpuMd(entry.id), enableGpuJsMatmul: selectedGpuJs(entry.id) }).find(item => item.id === entry.id)?.examples ?? [];
+  const examples = publicSolverList({ enableHighsLP: selectedLP(entry.id), enableWebgpuMdLJ: selectedWebgpuMd(entry.id),
+    enableGpuJsMatmul: selectedGpuJs(entry.id), enableCafesGpuOrbital: selectedCafesGpuOrbital(entry.id) }).find(item => item.id === entry.id)?.examples ?? [];
   const options = [];
   if (entry.inputExample && examples.length) {
     const option = document.createElement('option');
