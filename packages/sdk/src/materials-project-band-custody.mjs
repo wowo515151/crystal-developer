@@ -1,5 +1,5 @@
 import { inspectMaterialsProjectBands } from './materials-project-bands.mjs';
-import { reviewProjectionOrder } from './materials-project-projection-order.mjs';
+import { reviewProjectionOrder, compareMappedProjections, selectedTable } from './materials-project-projection-order.mjs';
 import { inspectJson } from '../../contracts/src/json.ts';
 import { object, parseJSON } from '../../imports/src/json.ts';
 import { sha256Text } from '../../chains/src/sha256.ts';
@@ -171,34 +171,15 @@ async function inspectWithPoint(request,signal) {
     definition:inspected.identity.projectorDefinition};
 }
 
-function selectedTable(slice,{spin,bandIndex,kIndex}) {
-  return slice.projections[spin==='down'?'-1':'1'][bandIndex][kIndex];
-}
-
 function compareProjectionClaims([a,b]) {
   if(!a.checks || !b.checks) return null;
   if(a.receipt.custody.methodSHA256!==b.receipt.custody.methodSHA256)
     return {status:'different-method',compared:0,conflicts:0};
   if(a.definition!==b.definition) return {status:'different-projector',compared:0,conflicts:0};
-  // The two controls establish the axis order. Align the entire overlapping
-  // table by original positions, even for independently cropped exports.
-  const left=parseJSON(a.sourceText),right=parseJSON(b.sourceText);
-  const x=selectedTable(left,a.receipt.selection),y=selectedTable(right,b.receipt.selection);
-  const sites=new Map(right.sourceIndices.sites.map((id,index)=>[id,index]));
-  const orbitals=new Map(right.sourceIndices.orbitals.map((id,index)=>[id,index]));
-  let compared=0, conflicts=0;
-  for(const [o,id] of left.sourceIndices.orbitals.entries()) {
-    const otherOrbital=orbitals.get(id);
-    if(otherOrbital===undefined) continue;
-    for(const [s,site] of left.sourceIndices.sites.entries()) {
-      const otherSite=sites.get(site);
-      if(otherSite===undefined) continue;
-      compared++;
-      if(left.siteIds[s]!==right.siteIds[otherSite] || left.orbitals[o]!==right.orbitals[otherOrbital] ||
-        x[o][s]!==y[otherOrbital][otherSite]) conflicts++;
-    }
-  }
-  return {status:conflicts?'conflict':compared?'consistent':'no-overlap',compared,conflicts};
+  return compareMappedProjections(
+    {sourceText:a.sourceText,selection:a.receipt.selection},
+    {sourceText:b.sourceText,selection:b.receipt.selection}
+  );
 }
 
 function comparePointClaims([a,b]) {

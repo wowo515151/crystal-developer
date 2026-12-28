@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { resolveObjectURL } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { inspectBandPointPair } from '../packages/sdk/src/materials-project-band-pair.mjs';
 import { mountBandSlice } from '../apps/web/owned-workbench/band-slice-view.mjs';
 
 const sha = text => createHash('sha256').update(text).digest('hex');
@@ -580,6 +581,55 @@ function endpoint(local,original,edit=()=>{}) {
     kFractional:slice.kpoints[local],energyEV:slice.bands[1][0][local],energyZero};
   return sample;
 }
+
+test('compare all shared weights only after matching the occurrence, order and projector',async t=>{
+  const ui=panel(t);
+  function phase(index,weight,definition='synthetic axis',diagonal=false) {
+    const input=endpoint(index,index===0?70:95,data=>{
+      data.projectorDefinition=definition;
+      data.projections[1][0][index][1][1]=weight;
+    });
+    const a={siteId:'first',siteIndex:0,sourceSiteIndex:2,orbital:'s',orbitalIndex:0,
+      sourceOrbitalIndex:0,energyEV:1,rawValue:0.1};
+    const b={...a,siteId:'second',siteIndex:1,sourceSiteIndex:7,rawValue:0.2};
+    if(diagonal) Object.assign(b,{orbital:'px',orbitalIndex:1,sourceOrbitalIndex:3,rawValue:weight});
+    Object.assign(input.receipt.expected,{sourceChecks:[a,b],projectorDefinition:definition});
+    return input;
+  }
+  const request=sample=>({...sample.receipt,sourceText:sample.sourceText});
+  const left=request(phase(0,0.05)),right=request(phase(0,0.81));
+  const comparison=await inspectBandPointPair([left,right]);
+  assert.equal(comparison.comparison.energyAgreement,true);
+  assert.deepEqual(comparison.projectionAgreement,{status:'conflict',compared:4,conflicts:1});
+  assert.doesNotMatch(JSON.stringify(comparison),/0\.81|synthetic axis|sourceText|rawValue|[a-f0-9]{64}/);
+  const missing=await inspectBandPointPair([left,request(endpoint(0,70))]);
+  assert.deepEqual(missing.projectionAgreement,{status:'missing-controls'});
+  const bare=phase(0,0.05);
+  const slice=JSON.parse(bare.sourceText);
+  delete slice.projectorDefinition;
+  delete bare.receipt.expected.projectorDefinition;
+  bare.sourceText=JSON.stringify(slice);
+  bare.receipt.expected.exportSHA256=sha(bare.sourceText);
+  const undefinedBasis=await inspectBandPointPair([left,request(bare)]);
+  assert.deepEqual(undefinedBasis.projectionAgreement,{status:'missing-projector'});
+  await supply(ui,phase(0,0.05));
+  await ui.keep.events.click();
+  for(const [next,message] of [
+    [phase(0,0.05),/All 4 shared projection entries match/],
+    [phase(0,0.81),/1 of 4 shared projection entries disagree/],
+    [phase(0,0.05,'other basis'),/Projector definitions differ/],
+    [phase(0,0.05,'synthetic axis',true),/axis order is ambiguous/],
+    [phase(2,0.05),/Different original occurrences/]
+  ]) {
+    await supply(ui,next);
+    assert.equal(ui.pair.textContent,'');
+    await ui.compare.events.click();
+    assert.match(ui.pair.textContent,message);
+    assert.doesNotMatch(ui.pair.textContent,/0\.81|synthetic axis|rawValue|[a-f0-9]{64}/);
+    if(next.receipt.selection.kIndex===2)
+      assert.doesNotMatch(ui.pair.textContent,/shared projection entries/);
+  }
+});
 
 test('compares supplied energies only for a matched occurrence, clears prior decisions and preserves both readings',async t=>{
   const ui=panel(t);

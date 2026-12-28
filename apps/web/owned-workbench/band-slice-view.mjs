@@ -67,6 +67,21 @@ function render(read, value) {
   read('result').hidden = false;
 }
 
+function explainSharedWeights(result) {
+  if (!result) return '';
+  switch (result.status) {
+    case 'consistent': return ' All ' + result.compared + ' shared projection entries match.';
+    case 'conflict': return ' ' + result.conflicts + ' of ' + result.compared +
+      ' shared projection entries disagree. Check the labels and raw weights against the original row.';
+    case 'no-overlap': return ' No original site and orbital positions overlap.';
+    case 'missing-controls': return ' Supply two independent entries for each projection table.';
+    case 'ambiguous-order': return ' Projection axis order is ambiguous. Check a distinguishable off-diagonal entry.';
+    case 'missing-projector': return ' Supply both projector definitions to compare weights.';
+    case 'different-projector': return ' Projector definitions differ. Projection comparison withheld.';
+    default: return '';
+  }
+}
+
 function explainAgreement({reason,energyAgreement}) {
   switch (reason) {
     case 'SAME_SUPPLIED_POINT':
@@ -327,7 +342,7 @@ export function mountBandSlice(root) {
       read('pair').textContent = describe('Kept first phase',result.phases[0],firstPhase) + ' · ' +
         describe('Current phase',result.phases[1],lastInput) +
         ' ' + (result.comparison.energyAgreement===null ? 'Energy comparison withheld. ' : '') +
-        explainAgreement(result.comparison) +
+        explainAgreement(result.comparison) + explainSharedWeights(result.projectionAgreement) +
         ' These checks do not establish independent calculations, source authenticity, reuse rights, phase identity, or physical value agreement.';
     } catch {
       if (!request.signal.aborted) read('pair').textContent = 'Pair inspection could not be completed.';

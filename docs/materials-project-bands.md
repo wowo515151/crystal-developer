@@ -101,7 +101,14 @@ The panel compares energies only when both point receipts match and the
 calculation, original occurrence, sampling, coordinates and energy reference
 agree. A repeated endpoint can have identical coordinates and a different
 original position. The panel explains the difference and withholds agreement.
-An exact numerical match checks the two supplied entries only.
+For a matched occurrence with projections in both slices, the panel also
+reports how many shared entries agree. It requires distinguishable axis order
+and identical explicit projector definitions. It counts discrepancies in site
+labels, orbital labels and raw weights separately from the energy decision.
+For example, the energies can match while one of four shared cells differs.
+A missing control, ambiguous order or different projector leaves the energy
+decision visible. The panel excludes the underlying projection tables from
+this report.
 **Remove kept first phase** leaves the current
 reading available. **Clear files and result** discards both phases.
 The retained crystal chooser keeps its own selection throughout.

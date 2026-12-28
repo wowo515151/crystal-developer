@@ -1,5 +1,5 @@
 import { inspectMaterialsProjectBands } from './materials-project-bands.mjs';
-import { inspectProjectionOrder, reviewProjectionOrder } from './materials-project-projection-order.mjs';
+import { inspectProjectionOrder, reviewProjectionOrder, compareMappedProjections } from './materials-project-projection-order.mjs';
 import { inspectJson } from '../../contracts/src/json.ts';
 
 const limits = {maxBytes:1048576,maxDepth:14,maxNodes:50000,maxArrayLength:1024,maxProperties:64};
@@ -77,13 +77,26 @@ export function compareInspectedBandPoints(left, right) {
   return Object.freeze({ reason: 'SAME_SUPPLIED_POINT', energyAgreement: left.energyEV === right.energyEV });
 }
 
+function compareWeights(rows,comparison) {
+  if(comparison.energyAgreement===null) return null;
+  const [a,b]=rows.map(row=>row.value);
+  if(!a.reading.projection || !b.reading.projection) return null;
+  if([a,b].some(row=>row.orderCheck==='missing-source-checks')) return {status:'missing-controls'};
+  if([a,b].some(row=>row.orderCheck==='ambiguous-square')) return {status:'ambiguous-order'};
+  const left=a.reading.identity.projectorDefinition,right=b.reading.identity.projectorDefinition;
+  if(!left || !right) return {status:'missing-projector'};
+  if(left!==right) return {status:'different-projector'};
+  return compareMappedProjections(a,b);
+}
+
 /** Local two-reading trace. Do not return either raw slice, receipt, table or digest. */
 export async function inspectBandPointPair(phases,signal) {
   const rows = await inspectPhases(phases,signal,async (request,active)=>{
     const reading = await inspectMaterialsProjectBands(request,active);
-    return {reading,orderCheck:reviewProjectionOrder(reading,request.sourceText)};
+    return {reading,selection:reading.selection,sourceText:request.sourceText,orderCheck:reviewProjectionOrder(reading,request.sourceText)};
   });
   const [left,right] = rows.map(row=>row.value?.reading);
+  const comparison=compareInspectedBandPoints(left,right);
   return {
     phases:rows.map(row=>{
       if(row.status!=='inspected') return row;
@@ -94,7 +107,7 @@ export async function inspectBandPointPair(phases,signal) {
         originalPoint:point ? {spin:point.spin,bandIndex:point.bandIndex,kIndex:point.kIndex} : null
       }};
     }),
-    comparison:compareInspectedBandPoints(left,right)
+    comparison,projectionAgreement:compareWeights(rows,comparison)
   };
 }
 
