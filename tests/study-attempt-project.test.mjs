@@ -156,6 +156,49 @@ test('export requires live whole-project permission both before sealing and at e
   assert.equal((await inspectStudyAttemptPackage(sealed.text)).permissionStatus,'not-assessed');
 });
 
+test('a superseded write stays private when its project is reselected during readback', async () => {
+  const session = await project(), projectId = session.state.project.id;
+  const save = session.store.save.bind(session.store);
+  const open = session.store.open.bind(session.store);
+  let selected = true;
+  session.store.save = async (...args) => {
+    const acknowledged = await save(...args);
+    selected = false;
+    return acknowledged;
+  };
+  session.store.open = async (...args) => {
+    selected = true;
+    return open(...args);
+  };
+  const saved = await saveStudyAttempt(session, receipt(), projectId, 1, () => selected);
+  assert.equal(selected, true);
+  assert.equal(saved.publicationAllowed, false);
+  assert.equal(saved.readback, 'verified-untrusted');
+  assert.equal(saved.revision, 2);
+  assert.equal(session.document.authoredRecords.length, 1);
+  await assert.rejects(saveStudyAttempt(session, receipt(), projectId, 2, () => true), { code: 'DUPLICATE' });
+});
+
+test('a disappearing selector after readback preserves the write acknowledgement and withholds publication', async () => {
+  const session = await project(), projectId = session.state.project.id;
+  const open = session.store.open.bind(session.store);
+  let closed = false;
+  session.store.open = async (...args) => {
+    const snapshot = await open(...args);
+    closed = true;
+    return snapshot;
+  };
+  const saved = await saveStudyAttempt(session, receipt(), projectId, 1, () => {
+    if (closed) throw Error('closed view');
+    return true;
+  });
+  assert.equal(saved.publicationAllowed, false);
+  assert.equal(saved.readback, 'verified-untrusted');
+  assert.equal(saved.accepted, 'unsaved-memory');
+  assert.equal(session.state.project.revision, 2);
+  assert.equal(session.document.authoredRecords.length, 1);
+});
+
 test('lost persisted readback is bounded and leaves the durable record untrusted', async () => {
   const session = await project();
   const originalOpen = session.store.open.bind(session.store);

@@ -117,8 +117,15 @@ export async function saveStudyAttempt(session, priorReceipt, projectId, revisio
       readback = 'verified-untrusted';
     }
   } catch { /* A lost readback never upgrades the saved record to trusted evidence. */ }
+  // A later re-selection cannot revive a superseded acknowledgement. A closed
+  // view also cannot turn an accepted append into an apparent write failure.
+  let publicationAllowed = false;
+  if (appended.selection === 'current') {
+    try { publicationAllowed = current(session, projectId, savedRevision, isSelected); }
+    catch { /* The host can still inspect the acknowledgement independently. */ }
+  }
   return { projectId, revision: savedRevision, recordSHA256: candidate.sha256, accepted: appended.accepted,
-    readback, publicationAllowed: current(session,projectId,savedRevision,isSelected) };
+    readback, publicationAllowed };
 }
 
 function abortIfNeeded(signal) {
