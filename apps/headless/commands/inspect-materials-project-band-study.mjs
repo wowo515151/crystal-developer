@@ -1,5 +1,7 @@
 import { lstat, open } from 'node:fs/promises';
 import { createInspectedBandStudy } from '../../../examples/inspected-band-study.mjs';
+import { inspectMaterialsProjectBands } from '../../../packages/sdk/src/materials-project-bands.mjs';
+import { reviewProjectionOrder } from '../../../packages/sdk/src/materials-project-projection-order.mjs';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 
 const maxReceiptBytes = 65536;
@@ -66,11 +68,31 @@ function safeResult(value, includePrivate) {
 
 function unavailable(code) { return { status: 'unavailable', code }; }
 
+function selectedTrace(reading, request) {
+  const { identity, selection, sourcePosition, projection } = reading;
+  return {
+    materialId: identity.materialId, taskId: identity.taskId,
+    structureSHA256: identity.structureSHA256, methodSHA256: identity.methodSHA256,
+    sourceSHA256: identity.sourceSHA256, rightsSHA256: identity.rightsSHA256,
+    sampling: identity.sampling, coordinateConvention: identity.coordinateConvention,
+    energyZero: identity.energyZero, kFractional: reading.kFractional,
+    selection, sourcePosition: sourcePosition ?? null,
+    localSiteIndex: projection?.siteIndex ?? null, localOrbitalIndex: projection?.orbitalIndex ?? null,
+    projectorDefinition: identity.projectorDefinition ?? null,
+    orderCheck: reviewProjectionOrder(reading, request.sourceText),
+    pointMatched: Boolean(reading.matchedSourcePoint),
+    checkedEntries: reading.matchedSourceChecks?.length ?? 0,
+    projectorMatched: reading.matchedProjectorDefinition === true,
+    pinnedRecords: ['sourceSHA256','methodSHA256','rightsSHA256'].filter(key=>Object.hasOwn(request.expected,key)),
+    normalized: reading.normalized, projectionGap: reading.projectionGap
+  };
+}
+
 try {
   const args = process.argv.slice(2);
   const paths = args.slice(0, 4);
   const options = args.slice(4);
-  const allowedOptions = new Set(['--include-values', '--include-private']);
+  const allowedOptions = new Set(['--include-values', '--include-private', '--include-trace']);
   if (options.some(option => !allowedOptions.has(option)) || new Set(options).size !== options.length) {
     throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
   }
@@ -79,6 +101,10 @@ try {
   }
   const includeValues = options.includes('--include-values');
   const includePrivate = options.includes('--include-private');
+  const includeTrace = options.includes('--include-trace');
+  if (includeTrace && !(includePrivate && includeValues)) {
+    throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
+  }
   const projectionGroup = await readGroup(paths[0], paths[1]);
   const energyGroup = await readGroup(paths[2], paths[3]);
   const results = { projection: null, energy: null };
@@ -98,8 +124,10 @@ try {
         projection: name === 'projection' ? group.group : invalidGroup,
         energy: name === 'energy' ? group.group : invalidGroup
       });
-      const inspected = await study.projectInput(study.requests[name], controller.signal);
+      const request = study.requests[name];
+      const inspected = await inspectMaterialsProjectBands(request, controller.signal);
       results[name] = safeResult(inspected, includePrivate);
+      if (includeTrace) results[name].trace = selectedTrace(inspected, request);
       if (includeValues) results[name] = { ...results[name],
         energyEV: inspected.energyEV,
         rawProjection: inspected.projection?.rawValue ?? null };

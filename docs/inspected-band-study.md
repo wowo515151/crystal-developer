@@ -46,6 +46,22 @@ only inspects inputs; it does not execute the typed plan or grant source, rights
 or solver authority. Each pair is bounded and inspected independently, so a
 structurally overlarge or malformed sibling does not suppress a valid result.
 
+To trace a value back to the supplied calculation, append all three flags
+`--include-values --include-private --include-trace`. The trace exposes material
+and task IDs, record digests, coordinates, the energy reference and the projector
+description. Keep that output with the local study. The command rejects a trace
+request without both disclosure flags.
+
+Read `trace.selection` for the local band, point, site and orbital. Use
+`trace.sourcePosition` for the original zero-based indices, including the
+occurrence of a repeated path endpoint. A missing index map gives `null`.
+In the synthetic example, local site 2 and orbital 1 map to original site 9
+and orbital 3. The raw weight 2.2 is unnormalized. Check `pointMatched`,
+`checkedEntries`, `projectorMatched` and `orderCheck` before interpreting it.
+`pinnedRecords` lists the record digests checked against the receipt. Verifying
+the underlying records requires the separate offline custody check. Each
+phase follows its input files even if the energy-only slice is supplied first.
+
 ```js
 import { readFile } from 'node:fs/promises';
 import { createInspectedBandStudy } from './examples/inspected-band-study.mjs';

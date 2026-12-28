@@ -51,6 +51,50 @@ test('read-only band study command summarizes safe inspection, stale replay and 
     assert.match(opted.phases.projection.exportSHA256, /^[a-f0-9]{64}$/u);
     assert.match(opted.phases.projection.inspectionSHA256, /^[a-f0-9]{64}$/u);
     assert.equal(opted.phases.projection.rawProjection, 2.2);
+    assert.equal(Object.hasOwn(opted.phases.projection, 'trace'), false);
+  }
+  const traceFlags = ['--include-private','--include-trace','--include-values'];
+  const traced = run([...projection,...energy,...traceFlags]);
+  assert.equal(traced.status,0,traced.stderr);
+  const branches = JSON.parse(traced.stdout).phases;
+  const trace = branches.projection.trace;
+  assert.deepEqual(trace.selection,example.requests.projection.selection);
+  assert.equal(trace.taskId,example.requests.projection.expected.taskId);
+  assert.deepEqual(trace.sourcePosition,{spin:'nonpolarized',bandIndex:14,kIndex:58,siteIndex:9,orbitalIndex:3});
+  assert.deepEqual([trace.localSiteIndex,trace.localOrbitalIndex],[2,1]);
+  assert.equal(trace.checkedEntries,2);
+  assert.equal(trace.pointMatched,true);
+  assert.equal(trace.projectorMatched,true);
+  assert.equal(trace.orderCheck,'distinct-axis-lengths');
+  assert.equal(trace.normalized,false);
+  assert.equal(trace.rightsSHA256,example.requests.projection.expected.rightsSHA256);
+  assert.equal(branches.energy.trace.projectionGap,'NO_SITE_PROJECTIONS_IN_SLICE');
+  assert.equal(branches.energy.trace.orderCheck,'energy-only');
+  assert.equal(branches.energy.trace.localSiteIndex,null);
+  assert.equal(branches.energy.trace.checkedEntries,0);
+  assert.doesNotMatch(traced.stdout,/sourceText|sourceChecks|rawValue|"projections"|"bands"/u);
+  // A bare export may still be inspected, but local indices cannot substitute for original ones.
+  const unmapped = JSON.parse(example.requests.projection.sourceText);
+  delete unmapped.sourceIndices;
+  const text = JSON.stringify(unmapped);
+  const {materialId,taskId,structureSHA256} = unmapped;
+  const local = writeGroup('local',{sourceText:text,selection:example.requests.projection.selection,
+    expected:{materialId,taskId,structureSHA256,exportSHA256:createHash('sha256').update(text).digest('hex')}});
+  const swapped = run([...energy,...local,...traceFlags]);
+  assert.equal(swapped.status,0,swapped.stderr);
+  const reversed = JSON.parse(swapped.stdout).phases;
+  assert.deepEqual(reversed.projection.trace,branches.energy.trace);
+  assert.equal(reversed.energy.rawProjection,2.2);
+  assert.equal(reversed.energy.trace.sourcePosition,null);
+  assert.equal(reversed.energy.trace.pointMatched,false);
+  assert.equal(reversed.energy.trace.projectorMatched,false);
+  assert.equal(reversed.energy.trace.orderCheck,'missing-source-checks');
+  assert.deepEqual(reversed.energy.trace.pinnedRecords,[]);
+  for(const flags of [[],['--include-private'],['--include-values']]) {
+    const denied=run([...projection,...energy,...flags,'--include-trace']);
+    assert.equal(denied.status,1);
+    assert.equal(denied.stdout,'');
+    assert.equal(JSON.parse(denied.stderr).error.code,'VALIDATION_FAILED');
   }
   for (const flags of [['--include-unknown'], ['--include-values', '--include-values']]) {
     const invalidOption = run([...projection, ...energy, ...flags]);
@@ -79,11 +123,12 @@ test('read-only band study command summarizes safe inspection, stale replay and 
   const staleReceipt = JSON.parse(readFileSync(savedProjection, 'utf8'));
   staleReceipt.selection = { ...staleReceipt.selection, siteId: 'site-2', orbital: 's' };
   writeFileSync(savedProjection, JSON.stringify(staleReceipt));
-  const stale = run([savedProjection, changedSlice, ...energy]);
+  const stale = run([savedProjection, changedSlice, ...energy, ...traceFlags]);
   assert.equal(stale.status, 1);
   const staleSummary = JSON.parse(stale.stdout);
   assert.deepEqual(staleSummary.phases.projection, { status: 'unavailable', code: 'STALE_SELECTION' });
   assert.equal(staleSummary.phases.energy.status, 'inspected');
+  assert.deepEqual(staleSummary.phases.energy.trace,branches.energy.trace);
 
   const brokenSelection = join(directory, 'broken-selection.json');
   writeFileSync(brokenSelection, '{');
