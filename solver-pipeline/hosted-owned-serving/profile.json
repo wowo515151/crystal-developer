@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "sourceBase": "7bc3ba0f32a621c2e54758e482649a49f76c8bed",
+  "sourceBase": "c6e01d645d79a1594abd7a13f03c9de75fb7db37",
   "scope": "owned-workbench-static-serving",
   "buildManifestSHA256": {
     "withOpenChemLib": "95c820f0644b167dd810face4392b891c13e43b19b1129d3d6ecfacacaa8133b",
-    "withoutOpenChemLib": "2ab337c355460baba25346ca07b591f31b86eeaeab03516a46b74827febbc525"
+    "withoutOpenChemLib": "bf8456fc30e5230231eeb3049656c8be62a498ea95bacf6d34a1eeec8230cac6"
   },
   "files": [
     {
@@ -15,9 +15,9 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES",
-      "gitBlob": "3c28b1b9dee6cddd41692b7c8d632f74122a36c8",
-      "sha256": "4e3ce42604c7cfd0a9bcf94d77a3fb4c892381d06a59aee6f2e0980d983e3595",
-      "bytes": 7250
+      "gitBlob": "4a607f7df8a4806c3598bd254504cc664a0fa3b4",
+      "sha256": "5098ae93d8a4a8bdb4d7b9bb5e7e9b22aa7bb16b9ddf3e8918b2f60ea3a97bfa",
+      "bytes": 7934
     },
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -2601,8 +2601,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "f8637661b324403ecdbd0d67ec9aa36f79344baf",
-      "sha256": "c30795605b65bf4d7c050b499b6cd84ba9604f11ce155ee296646ed3ee1964fe",
+      "gitBlob": "1f38c5c0aa6de1699965b861ba3feb8eaa80b112",
+      "sha256": "85998fc209f0b0f03778dd4c819e8ac43302a01deecf8f90eab60d9f6f812550",
       "bytes": 73339
     },
     {
