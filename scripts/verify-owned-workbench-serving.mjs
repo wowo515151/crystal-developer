@@ -8,10 +8,12 @@ import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { verifyHostedWorkbenchBuild } from './verify-owned-workbench-build.mjs';
 import { createOwnedWorkbenchServer, ownedServingLimits, ownedWorkbenchPort } from './serve-owned-workbench.mjs';
+import { createOwnedWorkbenchRunReceipt } from './owned-workbench-run-receipt.mjs';
 
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const expected = process.env.EXPECTED_SHA ?? '', probe = process.env.PROBE_ID ?? '';
+const expectedProfileSHA256 = process.env.EXPECTED_PROFILE_SHA256 ?? '';
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer' &&
   /^[a-f0-9]{40}$/.test(expected) && process.env.GITHUB_SHA === expected &&
   /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(probe) &&
@@ -19,6 +21,8 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
   process.env.ImageVersion === '20261129.29.1', 'Hosted identity mismatch');
 const profilePath = 'solver-pipeline/hosted-owned-serving/profile.json';
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
+const profileSHA256 = hash(readFileSync(profilePath));
+check(profileSHA256 === expectedProfileSHA256, 'Hosted profile receipt pin mismatch');
 for (const item of [...profile.files, ...profile.assets]) check(hash(readFileSync(item.path)) === item.sha256, 'Source pin mismatch');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'owned-serving-'));
 const cleanup = { serverClosed: false, cliClosed: false, tempRemoved: false };
@@ -110,7 +114,7 @@ try {
   sha = writeManifest([...rows, { ...rows[1], path: 'apps/web/link.mjs' }]);
   rejects(() => createOwnedWorkbenchServer(fixture, sha), 'Artifact symlink accepted');
   report = { sourceCommit: expected, probe, runId: process.env.GITHUB_RUN_ID, node: process.versions.node,
-    imageVersion: process.env.ImageVersion, profileSHA256: hash(readFileSync(profilePath)),
+    imageVersion: process.env.ImageVersion, profileSHA256,
     buildManifestSHA256: built.manifestSHA256, variant, buildFiles: built.files, servedFiles: serving.files,
     servedBytes: serving.bytes, limits: ownedServingLimits, checked: ['all pinned routes', 'MIME and headers',
       'home and HEAD', 'stable loopback CLI', 'unlisted requests', 'manifest root and project GET/HEAD',
@@ -132,4 +136,8 @@ try {
   rmSync(actual, { recursive: true, force: true }); cleanup.tempRemoved = true;
 }
 check(cleanup.serverClosed && cleanup.cliClosed && cleanup.tempRemoved, 'Cleanup unconfirmed');
-console.log('OWNED_SERVING_RESULT=' + JSON.stringify({ ...report, cleanup, scope: 'Static loopback serving only; no browser or provider qualification.' }));
+const receipt = createOwnedWorkbenchRunReceipt({ sourceCommit: report.sourceCommit, expectedSHA: expected,
+  profileSHA256: report.profileSHA256, expectedProfileSHA256, probe: report.probe, runId: report.runId,
+  buildManifestSHA256: report.buildManifestSHA256, phaseScope: ['static-serving'], resultStatus: 'passed' });
+console.log('OWNED_SERVING_RESULT=' + JSON.stringify({ ...report, cleanup,
+  scope: 'Static loopback serving only; no browser or provider qualification.', receipt }));

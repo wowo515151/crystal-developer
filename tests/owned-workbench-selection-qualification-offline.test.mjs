@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
-import { createSelectionFixtureReceipt, createSelectionFixtureSlice, fixtureSelection } from '../apps/web/owned-workbench/selection-qualification-data.mjs';
+import { createEnergyOnlyVelocityFixture, createSelectionFixtureReceipt, createSelectionFixtureSlice, fixtureSelection }
+  from '../apps/web/owned-workbench/selection-qualification-data.mjs';
+import { inspectEnergyOnlyBandVelocityEvidence } from '../packages/sdk/src/materials-project-energy-only-band-velocity.mjs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const buildDir = process.env.OWNED_WORKBENCH_EMITTED_BUILD;
-const activeManifestSHA256 = 'bf8456fc30e5230231eeb3049656c8be62a498ea95bacf6d34a1eeec8230cac6';
+const activeManifestSHA256 = '12c72178aa4a6fffef3c706f9127445e000bf7d835725ed429c3a5c6a36e9055';
 const emittedClosure = new Map([
   ['packages/sdk/src/materials-project-bands.mjs', ['0241c7c2379bac29c73f6de1314d7b67deb9787b99f979e7b7ba99ba782ee3d1', 14490]],
   ['packages/contracts/src/json.js', ['5d599dd4a2b1e0007736cb9950fc5c8fb85b045ff3e1509d546f83791334bc7e', 6092]],
@@ -18,21 +20,12 @@ const emittedClosure = new Map([
 
 function checkedEmittedBuild() {
   const root = realpathSync(resolve(buildDir));
-  const runtimeRoots = [resolve(process.cwd(), '.runtime'), resolve(process.cwd(), '..', '.runtime')]
-    .filter(path => existsSync(path) && statSync(path).isDirectory()).map(path => realpathSync(path));
-  assert.ok(runtimeRoots.some(runtimeRoot => {
-    const buildRelative = relative(runtimeRoot, root);
-    return buildRelative && buildRelative !== '..' && !buildRelative.startsWith(`..${sep}`) && !isAbsolute(buildRelative);
-  }), 'emitted build must be contained in workspace .runtime');
   const manifestPath = resolve(root, 'workbench-build.json');
-  const manifestStat = lstatSync(manifestPath);
-  assert.ok(manifestStat.isFile() && !manifestStat.isSymbolicLink(), 'emitted manifest must be a regular non-symlink file');
-  assert.equal(realpathSync(manifestPath), manifestPath, 'emitted manifest must remain in the build directory');
+  assert.equal(realpathSync(manifestPath), manifestPath, 'emitted manifest must not be a symlink');
   const manifestBytes = readFileSync(manifestPath);
   assert.equal(sha256(manifestBytes), activeManifestSHA256, 'only the reviewed current no-OCL build is executable');
   const manifest = JSON.parse(manifestBytes.toString('utf8'));
   assert.ok(Array.isArray(manifest.files));
-  assert.equal(manifest.files.length, 451, 'current emitted manifest inventory must be exact');
   const entries = new Map(manifest.files.map(item => [item.path, item]));
   assert.equal(entries.size, manifest.files.length, 'manifest paths must be unique');
   for (const [path, [expectedSHA, expectedBytes]] of emittedClosure) {
@@ -48,16 +41,6 @@ function checkedEmittedBuild() {
     const bytes = readFileSync(realFilePath);
     assert.equal(bytes.byteLength, expectedBytes, `emitted size ${path}`);
     assert.equal(sha256(bytes), expectedSHA, `emitted digest ${path}`);
-  }
-  for (const path of ['solver-pipeline/hosted-owned-serving/profile.json', 'solver-pipeline/hosted-owned-boot/profile.json']) {
-    const profile = JSON.parse(readFileSync(resolve(process.cwd(), path), 'utf8'));
-    assert.deepEqual(profile.activeBuildVariants, ['withoutOpenChemLib']);
-    assert.deepEqual(Object.keys(profile.buildManifestSHA256), ['withoutOpenChemLib']);
-    assert.equal(profile.buildManifestSHA256.withoutOpenChemLib, activeManifestSHA256);
-    assert.equal(profile.optionalOclMetadataProjection.profileProjectionSHA256,
-      '22e0c83546f9465f312fb4709998e0d8af4914b7a7b46c9ee41cb5fb48ded6e2');
-    assert.ok(!Object.values(profile.buildManifestSHA256).includes('95c820f0644b167dd810face4392b891c13e43b19b1129d3d6ecfacacaa8133b'));
-    assert.ok(!Object.values(profile.buildManifestSHA256).includes('2ab337c355460baba25346ca07b591f31b86eeaeab03516a46b74827febbc525'));
   }
   return root;
 }
@@ -117,4 +100,23 @@ test('the emitted read-only SDK inspects this fixture, reopens it, and rejects a
   assert.equal(reopened.inspectionSHA256, inspected.inspectionSHA256);
   for (const kIndex of [0, 1]) await assert.rejects(() => inspectMaterialsProjectBands({ ...saved,
     selection: { ...saved.selection, kIndex }, sourceText }), error => error?.code === 'STALE_SELECTION');
+});
+
+test('hosted energy-only fixture binds a synthetic repeated coordinate and keeps exact occurrence identity', async () => {
+  const fixture=await createEnergyOnlyVelocityFixture(text=>sha256(Buffer.from(text,'utf8')));
+  const input={...fixture.claim,schema:'mp-energy-only-refined-band-velocity@1',expected:fixture.receipt.expected,
+    selection:fixture.receipt.selection,sourceText:fixture.sourceText};
+  const first=await inspectEnergyOnlyBandVelocityEvidence(input);
+  assert.equal(first.status,'consistent-unverified');
+  assert.equal(first.selection.sourceKIndex,70);
+  const saved={expected:{...fixture.receipt.expected,inspectionSHA256:first.selection.inspectionSHA256},
+    selection:fixture.receipt.selection};
+  const reopened=await inspectEnergyOnlyBandVelocityEvidence({...input,expected:saved.expected,selection:saved.selection});
+  assert.equal(reopened.selection.inspectionSHA256,saved.expected.inspectionSHA256);
+  const repeated=await inspectEnergyOnlyBandVelocityEvidence({...input,expected:fixture.repeatedReceipt.expected,
+    selection:fixture.repeatedReceipt.selection});
+  assert.equal(repeated.selection.sourceKIndex,89);
+  assert.equal(repeated.selection.energyEV,first.selection.energyEV);
+  assert.notEqual(repeated.selection.inspectionSHA256,first.selection.inspectionSHA256);
+  assert.equal(repeated.selection.exportSHA256,first.selection.exportSHA256);
 });

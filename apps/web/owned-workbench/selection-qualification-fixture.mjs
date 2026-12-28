@@ -1,5 +1,6 @@
 import { mountBandSlice } from '/crystal-developer/apps/web/owned-workbench/band-slice-view.mjs';
-import { createSelectionFixtureReceipt, createSelectionFixtureSlice, fixtureSelection } from './selection-qualification-data.mjs';
+import { createEnergyOnlyVelocityFixture, createSelectionFixtureReceipt, createSelectionFixtureSlice, fixtureSelection }
+  from './selection-qualification-data.mjs';
 
 const output = document.getElementById('qualification-result');
 const finish = value => {
@@ -22,6 +23,63 @@ function putFile(input, text, name) {
   input.files = transfer.files;
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
+function parseSignedVector(line) {
+  const match = /x ([+−])([0-9.eE+-]+), y ([+−])([0-9.eE+-]+), z ([+−])([0-9.eE+-]+)/.exec(line);
+  check(match, 'SIGNED_VELOCITY_SHAPE');
+  return [[match[1],match[2]],[match[3],match[4]],[match[5],match[6]]]
+    .map(([sign,value])=>Number((sign==='−' ? '-' : '') + value));
+}
+async function reviewEnergyOnlyVelocity(ui) {
+  const fixture = await createEnergyOnlyVelocityFixture(sha256);
+  putFile(ui('slice'), fixture.sourceText, 'energy-only-slice.json');
+  putFile(ui('receipt'), JSON.stringify(fixture.receipt), 'energy-only-selection.json');
+  ui('load').click();
+  await waitFor(() => !ui('result').hidden && !ui('save').hidden, 'ENERGY_ONLY_INSPECTION');
+  const trace = JSON.parse(ui('trace').textContent);
+  check(ui('point').value === '0' && ui('projection').textContent.includes('energy only'), 'ENERGY_ONLY_CONTROLS');
+  const claim = { ...fixture.claim, binding:{exportSHA256:fixture.receipt.expected.exportSHA256,
+    inspectionSHA256:trace.inspectionSHA256,selection:trace.selection} };
+  const claimText = JSON.stringify(claim);
+  const panel=ui('velocityresult').closest('details'),summary=panel?.querySelector('summary');
+  const visible=node=>!!node&&node.getClientRects().length>0&&(!node.checkVisibility||node.checkVisibility());
+  check(panel&&!panel.open&&visible(summary), 'VELOCITY_PANEL_CLOSED_AND_VISIBLE');
+  check(!visible(ui('velocityfile'))&&!visible(ui('velocitycheck'))&&ui('velocityresult').hidden,
+    'VELOCITY_CLOSED_ANCESTOR_WITHHOLDS_CONTROLS');
+  summary.click();
+  check(panel.open&&visible(ui('velocityfile'))&&visible(ui('velocitycheck')), 'VELOCITY_PANEL_OPEN');
+  putFile(ui('velocityfile'), claimText, 'energy-only-velocity-claim.json');
+  ui('velocitycheck').click();
+  await waitFor(() => !ui('velocityresult').hidden || ui('velocitystatus').textContent.includes('withheld'), 'VELOCITY_REVIEW');
+  const resultText = ui('velocityresult').textContent;
+  check(!ui('velocityresult').hidden&&visible(ui('velocityresult'))&&resultText.includes('consistent-unverified'), 'VELOCITY_ARITHMETIC');
+  check(resultText.includes('0.378 eV relative to fixture-zero'), 'VELOCITY_ENERGY_ZERO');
+  check(resultText.includes('Uncertainty: none supplied') && resultText.includes('reuse rights are unverified') &&
+    resultText.includes('No physical or scientific qualification, model admission or solver execution.'), 'VELOCITY_LIMITS');
+  const declared = parseSignedVector(resultText.split('\n').find(line=>line.startsWith('Declared signed velocity:')));
+  const derived = parseSignedVector(resultText.split('\n').find(line=>line.startsWith('Velocity from the supplied derivative:')));
+  const expected = [121541.3958396902,-45578.02343988382,30385.34895992255];
+  check(declared.every((value,index)=>Math.abs(value-expected[index])<=1e-6) &&
+    derived.every((value,index)=>Math.abs(value-expected[index])<=1e-6) &&
+    declared[0]>0 && declared[1]<0 && declared[2]>0, 'VELOCITY_FIXTURE_NUMERIC');
+
+  ui('point').value = '19';
+  ui('point').dispatchEvent(new Event('change', { bubbles:true }));
+  await waitFor(() => ui('result').hidden && ui('status').textContent.includes('selection conflicts'), 'STALE_OCCURRENCE');
+  check(ui('velocityresult').hidden&&!visible(ui('velocityresult')), 'STALE_RESULT_CLEARED');
+  putFile(ui('slice'), fixture.sourceText, 'energy-only-slice.json');
+  putFile(ui('receipt'), JSON.stringify(fixture.repeatedReceipt), 'energy-only-repeated-selection.json');
+  ui('load').click();
+  await waitFor(() => !ui('result').hidden && !ui('save').hidden, 'REPEATED_OCCURRENCE_INSPECTION');
+  check(ui('point').value === '19', 'REPEATED_OCCURRENCE_CONTROL');
+  putFile(ui('velocityfile'), claimText, 'stale-energy-only-velocity-claim.json');
+  check(panel.open&&visible(ui('velocityfile'))&&visible(ui('velocitycheck')), 'REOPENED_VELOCITY_CONTROLS_VISIBLE');
+  ui('velocitycheck').click();
+  await waitFor(() => ui('velocitystatus').textContent.includes('withheld'), 'STALE_CLAIM_WITHHELD');
+  check(ui('velocityresult').hidden, 'STALE_CLAIM_RESULT_HIDDEN');
+  ui('clear').click();
+  return { panelOpened:true,hiddenAncestorWithheld:true,visibleControlsPassed:true,bindingPassed:true,arithmeticPassed:true,signedComponentsPassed:true,energyZeroVisible:true,
+    uncertaintyAndScientificLimitsVisible:true, staleRepeatedOccurrenceWithheld:true, recordPayloadOmitted:true };
+}
 try {
   const shellResponse = await fetch('/crystal-developer/');
   check(shellResponse.ok, 'SHELL');
@@ -35,6 +93,9 @@ try {
   document.getElementById('fixture').append(document.importNode(section, true));
   mountBandSlice(document.getElementById('fixture'));
 
+  const ui = name => document.querySelector('[data-band="' + name + '"]');
+  const energyOnlyReview = await reviewEnergyOnlyVelocity(ui);
+
   const slice = createSelectionFixtureSlice();
   const sourceText = JSON.stringify(slice);
   const selection = fixtureSelection;
@@ -44,7 +105,6 @@ try {
         check(response.ok, 'SAVED_RECEIPT'); return response.text();
       })
     : JSON.stringify(receipt);
-  const ui = name => document.querySelector('[data-band="' + name + '"]');
   putFile(ui('slice'), sourceText, 'selection-slice.json');
   putFile(ui('receipt'), receiptText, 'band-selection.json');
   ui('load').click();
@@ -73,18 +133,17 @@ try {
     ui('point').value = '0';
     ui('point').dispatchEvent(new Event('change', { bubbles: true }));
     check(ui('result').hidden && ui('save').hidden && ui('trace').textContent === '', 'STALE_WITHHOLD');
-    finish({ ok: true, phase: 'fresh-inert-reopen', exactSelection: trace.selection, energyEV: trace.energyEV,
-      rawValue: trace.projection.rawValue, sourcePosition: trace.sourcePosition,
-      controls, visibleReadouts: { energyText, projectionText, rightsText },
-      savedSelectionMatches: true,
-      changedSelectionWithheld: true });
+    finish({ ok: true, phase: 'fresh-inert-reopen', exactSelection:trace.selection,energyEV:trace.energyEV,
+      rawValue:trace.projection.rawValue,sourcePosition:trace.sourcePosition,controls,
+      visibleReadouts:{energyText,projectionText,rightsText},savedSelectionMatches:true,
+      changedSelectionWithheld:true,projectedSelectionPassed:true,energyOnlyReview });
   } else {
     check(ui('save').href.startsWith('blob:'), 'SAVED_BLOB');
     ui('save').click();
-    finish({ ok: true, phase: 'saved-selection', exactSelection: trace.selection, energyEV: trace.energyEV,
-      rawValue: trace.projection.rawValue, sourcePosition: trace.sourcePosition,
-      controls, visibleReadouts: { energyText, projectionText, rightsText },
-      downloadRequested: true });
+    finish({ ok: true, phase: 'saved-selection', exactSelection:trace.selection,energyEV:trace.energyEV,
+      rawValue:trace.projection.rawValue,sourcePosition:trace.sourcePosition,controls,
+      visibleReadouts:{energyText,projectionText,rightsText},projectedSelectionPassed:true,
+      downloadRequested:true,energyOnlyReview });
   }
 } catch (error) {
   finish({ ok: false, code: error?.message || 'UNCLASSIFIED' });

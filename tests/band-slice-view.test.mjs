@@ -4,6 +4,9 @@ import { resolveObjectURL } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { inspectBandPointPair } from '../packages/sdk/src/materials-project-band-pair.mjs';
+import { dispatchEnergyOnlyBandVelocityAgent, inspectEnergyOnlyBandVelocityEvidence }
+  from '../packages/sdk/src/materials-project-energy-only-band-velocity.mjs';
+import { energyOnlyBandVelocityPanelFixture } from './fixtures/energy-only-band-velocity-panel.mjs';
 import { mountBandSlice } from '../apps/web/owned-workbench/band-slice-view.mjs';
 
 const sha = text => createHash('sha256').update(text).digest('hex');
@@ -59,6 +62,25 @@ function supply(ui,{sourceText,receipt}) {
   return ui.load.events.click();
 }
 
+function bindVelocityClaim(sample, inspectionSHA256) {
+  return { ...sample.claim, binding:{exportSHA256:sample.receipt.expected.exportSHA256,inspectionSHA256,
+    selection:sample.receipt.selection} };
+}
+
+function velocityRequest(sample, claim, inspectionSHA256) {
+  const { binding, ...declaration } = claim;
+  return { ...declaration, schema:'mp-energy-only-refined-band-velocity@1',
+    expected:{...sample.receipt.expected,inspectionSHA256},selection:sample.receipt.selection,sourceText:sample.sourceText };
+}
+
+function displayedVelocityComponents(text, prefix) {
+  const line=text.split('\n').find(row=>row.startsWith(prefix));
+  const match=/x ([+−])([0-9.eE+-]+), y ([+−])([0-9.eE+-]+), z ([+−])([0-9.eE+-]+)/.exec(line ?? '');
+  assert.ok(match,`Missing signed vector for ${prefix}`);
+  return [[match[1],match[2]],[match[3],match[4]],[match[5],match[6]]]
+    .map(([sign,value])=>Number((sign==='−' ? '-' : '')+value));
+}
+
 test('exports the displayed occurrence and revokes stale selections before rechecking',async t=>{
   const ui=panel(t), example=files();
   await supply(ui,example);
@@ -103,8 +125,149 @@ test('exports the displayed occurrence and revokes stale selections before reche
 test('reports energy-only as a distinct projection-order outcome',async t=>{
   const ui=panel(t);
   await supply(ui,files(false));
+  assert.equal(ui.velocitycheck.disabled,true);
   assert.match(ui.order.textContent,/Projection order check: energy-only/);
   assert.match(ui.order.textContent,/no site projection order is available/i);
+});
+
+test('pins the energy-only reader transitive closure and hosted selection route',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('../scripts/owned-workbench-manifest.json',import.meta.url),'utf8'));
+  const modules=new Map(manifest.modules.map(item=>[item.path,item]));
+  const closure=['packages/sdk/src/materials-project-energy-only-band-velocity.mjs',
+    'packages/sdk/src/materials-project-bands.mjs','packages/sdk/src/refined-band-velocity.mjs',
+    'packages/imports/src/json.ts','packages/contracts/src/json.ts','packages/chains/src/sha256.ts'];
+  for(const path of closure) {
+    const item=modules.get(path);
+    assert.ok(item,`Missing emitted closure member ${path}`);
+    assert.equal(item.sha256,sha(readFileSync(new URL('../'+path,import.meta.url))));
+  }
+  const runner=readFileSync(new URL('../scripts/verify-owned-workbench-boot.mjs',import.meta.url),'utf8');
+  assert.match(runner,/\/crystal-developer\/packages\/sdk\/src\/materials-project-energy-only-band-velocity\.mjs/);
+  assert.match(runner,/\/crystal-developer\/packages\/sdk\/src\/refined-band-velocity\.mjs/);
+});
+
+test('binds local energy-only velocity evidence to the exact inspected receipt and preserves signed values and limits',async t=>{
+  const ui=panel(t), sample=energyOnlyBandVelocityPanelFixture();
+  await supply(ui,sample);
+  assert.equal(ui.velocitycheck.disabled,true);
+  const inspectionSHA256=JSON.parse(ui.trace.textContent).inspectionSHA256;
+  const claim=bindVelocityClaim(sample,inspectionSHA256);
+  ui.velocityfile.files=[file(JSON.stringify(claim))];
+  ui.velocityfile.events.change();
+  assert.equal(ui.velocitycheck.disabled,false);
+  await ui.velocitycheck.events.click();
+  assert.equal(ui.velocityresult.hidden,false,ui.velocitystatus.textContent);
+  assert.match(ui.velocityresult.textContent,/Arithmetic status: consistent-unverified/);
+  assert.match(ui.velocityresult.textContent,/eV relative to fixture-zero/);
+  assert.match(ui.velocityresult.textContent,/original point 70/);
+  assert.match(ui.velocityresult.textContent,/Declared signed velocity: x \+[^,]+, y −[^,]+, z \+[^ ]+ m\/s/);
+  const expected=[121541.3958396902,-45578.02343988382,30385.34895992255];
+  const fixtureToleranceMetersPerSecond=1e-6;
+  for(const vector of [displayedVelocityComponents(ui.velocityresult.textContent,'Declared signed velocity:'),
+    displayedVelocityComponents(ui.velocityresult.textContent,'Velocity from the supplied derivative:')])
+    assert.ok(vector.every((component,index)=>Math.abs(component-expected[index])<=fixtureToleranceMetersPerSecond),
+      'fixture-only displayed velocity differs beyond 1e-6 m/s');
+  assert.match(ui.velocityresult.textContent,/Three-level finite-difference gradients/);
+  assert.match(ui.velocityresult.textContent,/Reader comparison tolerances: derivative gradient/);
+  assert.match(ui.velocityresult.textContent,/Uncertainty: none supplied/);
+  assert.match(ui.velocityresult.textContent,/between-position continuity, source authenticity and reuse rights are unverified/);
+  assert.match(ui.velocityresult.textContent,/No physical or scientific qualification, model admission or solver execution/);
+
+  const request=velocityRequest(sample,claim,inspectionSHA256);
+  const sdk=await inspectEnergyOnlyBandVelocityEvidence(request);
+  const agent=JSON.parse(await dispatchEnergyOnlyBandVelocityAgent(JSON.stringify({protocolVersion:1,requestId:'panel-fixture',
+    method:'catalogue.materials-project-energy-only-band-velocity',arguments:[request]})));
+  assert.equal(agent.ok,true);
+  assert.deepEqual(agent.value,sdk);
+  assert.deepEqual(sdk.selection,{
+    spin:'nonpolarized',bandIndex:4,sourceBandIndex:4,bandIndexOneBased:5,kIndex:0,sourceKIndex:70,
+    energyEV:sdk.selection.energyEV,exportSHA256:sample.receipt.expected.exportSHA256,
+    inspectionSHA256,methodSHA256:sample.receipt.expected.methodSHA256,
+    sourceSHA256:sample.receipt.expected.sourceSHA256,rightsSHA256:sample.receipt.expected.rightsSHA256,
+    energyZero:'fixture-zero',materialId:'mp-fixture',taskId:'demo',structureSHA256:sample.receipt.expected.structureSHA256
+  });
+});
+
+test('withholds an energy-only velocity claim after an exact repeated-coordinate occurrence changes',async t=>{
+  const ui=panel(t), sample=energyOnlyBandVelocityPanelFixture();
+  await supply(ui,sample);
+  const claim=bindVelocityClaim(sample,JSON.parse(ui.trace.textContent).inspectionSHA256);
+  ui.velocityfile.files=[file(JSON.stringify(claim))];
+  ui.velocityfile.events.change();
+  await ui.velocitycheck.events.click();
+  assert.equal(ui.velocityresult.hidden,false);
+
+  const data=JSON.parse(sample.sourceText);
+  const nextReceipt=structuredClone(sample.receipt);
+  nextReceipt.selection.kIndex=19;
+  nextReceipt.expected.sourcePoint={...nextReceipt.expected.sourcePoint,kIndex:89,kFractional:data.kpoints[19],
+    energyEV:data.bands['1'][4][19]};
+  assert.deepEqual(data.kpoints[0],data.kpoints[19]);
+  await supply(ui,{sourceText:sample.sourceText,receipt:nextReceipt});
+  assert.equal(ui.velocityresult.hidden,true);
+  assert.equal(ui.velocitystatus.textContent,'');
+  ui.velocityfile.files=[file(JSON.stringify(claim))];
+  ui.velocityfile.events.change();
+  assert.equal(ui.velocitycheck.disabled,false);
+  await ui.velocitycheck.events.click();
+  assert.match(ui.velocitystatus.textContent,/withheld/);
+  assert.equal(ui.velocityresult.hidden,true);
+  assert.equal(ui.velocityresult.textContent,'');
+});
+
+test('clears a stale evidence replacement while the shared SDK reader is pending',async t=>{
+  const ui=panel(t), sample=energyOnlyBandVelocityPanelFixture();
+  await supply(ui,sample);
+  const claim=bindVelocityClaim(sample,JSON.parse(ui.trace.textContent).inspectionSHA256);
+  ui.velocityfile.files=[file(JSON.stringify(claim))];
+  ui.velocityfile.events.change();
+  const subtle=globalThis.crypto.subtle;
+  const digest=subtle.digest.bind(subtle);
+  const prior=Object.getOwnPropertyDescriptor(subtle,'digest');
+  let release,entered=false,enter;
+  const started=new Promise(resolve=>{enter=resolve;});
+  Object.defineProperty(subtle,'digest',{configurable:true,writable:true,value:(algorithm,data)=>{
+    if(!entered) {
+      entered=true;
+      enter();
+      return new Promise((resolve,reject)=>{release=()=>digest(algorithm,data).then(resolve,reject);});
+    }
+    return digest(algorithm,data);
+  }});
+  t.after(()=>{
+    if(prior) Object.defineProperty(subtle,'digest',prior);
+    else delete subtle.digest;
+  });
+  const pending=ui.velocitycheck.events.click();
+  await started;
+  ui.velocityfile.files=[file('{"replacement":true}')];
+  ui.velocityfile.events.change();
+  release();
+  await pending;
+  assert.equal(ui.velocityresult.hidden,true);
+  assert.equal(ui.velocityresult.textContent,'');
+  assert.equal(ui.velocitystatus.textContent,'');
+  assert.equal(ui.velocitycheck.disabled,false);
+  assert.equal(ui.velocityfile.files.length,1);
+});
+
+test('aborts a delayed local velocity file read when the inspected slice is cleared',async t=>{
+  const ui=panel(t), sample=energyOnlyBandVelocityPanelFixture();
+  await supply(ui,sample);
+  const claim=bindVelocityClaim(sample,JSON.parse(ui.trace.textContent).inspectionSHA256);
+  const bytes=new TextEncoder().encode(JSON.stringify(claim));
+  let finish;
+  ui.velocityfile.files=[{size:bytes.byteLength,arrayBuffer:()=>new Promise(resolve=>{finish=resolve;})}];
+  ui.velocityfile.events.change();
+  const pending=ui.velocitycheck.events.click();
+  assert.equal(typeof finish,'function');
+  ui.clear.events.click();
+  finish(bytes.buffer);
+  await pending;
+  assert.equal(ui.velocityresult.hidden,true);
+  assert.equal(ui.velocityresult.textContent,'');
+  assert.equal(ui.velocitystatus.textContent,'');
+  assert.equal(ui.velocityfile.files.length,0);
 });
 
 test('switches band, repeated point, spin, ion and orbital and clears stale projections',async t=>{

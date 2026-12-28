@@ -5,6 +5,7 @@ import { canonical, freeze, hash, object, parseJSON } from '../../imports/src/js
 import { sha256Text } from './sha256.ts';
 import { executeBoundStudy } from './study-settlement.ts';
 import { checkMultiChainNodeRetention, planMultiChainInvalidation } from './chain-invalidation.ts';
+import { NativeScheduler } from '../../runner/src/scheduler.ts';
 
 const digest = value => sha256Text(canonical(value));
 const check = (ok, code = 'INVALID_CHECKPOINT') => {
@@ -15,30 +16,46 @@ const clone = value => {
   return freeze(JSON.parse(JSON.stringify(value)));
 };
 const active = signal => check(!signal?.aborted, 'CANCELLED');
+const sharedHandoffScheduler = new NativeScheduler({ concurrency: 2, maxQueued: 64 });
 
 
 // Only for pre-dispatch custody lookup and post-settlement publication. A
 // running node must keep its native slot until its host work actually settles.
-async function boundedHandoff(limits, signal, operation) {
+async function boundedHandoff(limits, signal, operation, scheduler, runId) {
   active(signal);
   const budget=Math.min(limits.timeoutMs,limits.runTimeoutMs);
   check(Number.isSafeInteger(budget) && budget>=1 && budget<=300000,'RESOURCE_LIMIT');
-  const stop=new AbortController();
   const deadline=performance.now()+budget;
-  const cancel=()=>stop.abort('CANCELLED');
-  const expire=()=>stop.abort('TIMED_OUT');
-  const stopped=new Promise(resolve=>{
-    stop.signal.addEventListener('abort',()=>resolve(),{once:true});
+  const stop=new AbortController();
+  let publishDepth=0, synchronousAcceptance=false, deferredCancellation=false;
+  const checkDeadline=()=>check(synchronousAcceptance||performance.now()<deadline,'TIMED_OUT');
+  const control=Object.freeze({
+    enterPublish(){publishDepth++;},
+    confirmSynchronousAcceptance(){synchronousAcceptance=true;},
+    exitPublish(){publishDepth--;if(!publishDepth&&deferredCancellation&&!synchronousAcceptance)stop.abort();},
+    checkDeadline
   });
+  const cancel=()=>{
+    if(synchronousAcceptance)return;
+    if(publishDepth){deferredCancellation=true;return;}
+    stop.abort();
+  };
   signal?.addEventListener('abort',cancel,{once:true});
-  const timer=setTimeout(expire,budget);
+  if(signal?.aborted)cancel();
+  let started=false;
+  const tracked=scheduler.scheduleTracked(task=>{
+    started=true;
+    checkDeadline();
+    return operation(task,control);
+  },{runId,signal:stop.signal,timeoutMs:budget});
   try {
-    const response=await Promise.race([operation(stop.signal),stopped]);
-    if (performance.now()>=deadline) expire();
-    check(!stop.signal.aborted,stop.signal.reason);
-    return response;
+    const result=await tracked.result;
+    checkDeadline();
+    return result;
+  } catch(error) {
+    if(!started&&error?.code==='RESOURCE_LIMIT')throw Object.assign(Error('Study checkpoint handoff capacity is full'),{code:'HANDOFF_CAPACITY'});
+    throw error;
   } finally {
-    clearTimeout(timer);
     signal?.removeEventListener('abort',cancel);
   }
 }
@@ -122,11 +139,13 @@ async function rebindSaved(restored, previous, owner, plan) {
  * publish must atomically compare and advance the host's independent receipt.
  * authorize must decide afresh for each operation, including restored rows.
  */
-export async function runCheckpointedStudy(preflight, owner, host, resume = {}, signal, scheduler) {
+export async function runCheckpointedStudy(preflight, owner, host, resume = {}, signal, scheduler, handoffScheduler = sharedHandoffScheduler) {
   active(signal);
   const plan = clone(preflight), attempt = clone(owner);
   const { invoke, authorize, publish, authenticateInputRebind } = host;
   check([invoke, authorize, publish].every(fn => typeof fn === 'function'), 'NATIVE_HOST_REQUIRED');
+  check(handoffScheduler instanceof NativeScheduler, 'NATIVE_HOST_REQUIRED');
+  const handoffRunId = `${attempt.studyId}:${attempt.attemptId}:handoff`;
   const { attemptId, ...scope } = attempt;
   const binding = freeze({ ...scope, definitionSHA256: plan.definitionSHA256, inputsSHA256: plan.inputsSHA256 });
   const descriptor = object(resume, Object.keys(resume).length ? ['text', 'custody'] : []);
@@ -149,7 +168,7 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
       active(signal);
       const lookup = freeze({ text, custody: restored.pin, currentPlan: plan, currentOwner: attempt });
       const prior = await boundedHandoff(plan.definition.limits, signal,
-        task => authenticateInputRebind(lookup, signal ?? task));
+        task => authenticateInputRebind(lookup, task), handoffScheduler, handoffRunId);
       active(signal);
       check(prior != null, 'STALE_CHECKPOINT');
       const edited = await rebindSaved(restored, prior, attempt, plan);
@@ -160,7 +179,7 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
   active(signal);
   const completed = new Map(), reused = new Set(), dispatched = new Set();
   let tail = Promise.resolve(), previousPin = null, publicationUnconfirmed = false;
-  async function checkpoint(parents, task) {
+  async function checkpoint(parents, task, handoffControl) {
     active(task);
     const additions = Object.values(parents).filter(row => !completed.has(row.id));
     if (!additions.length) return;
@@ -176,13 +195,21 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
     const custody = freeze({ checkpointSHA256, attemptId });
     // A throw or a missing acknowledgement leaves storage state unknown. Do
     // not retry the same write from a concurrently waiting sibling branch.
+    handoffControl?.checkDeadline();
     check(!publicationUnconfirmed, 'CHECKPOINT_NOT_STORED');
     publicationUnconfirmed = true;
-    const response = publish(text, custody, previousPin, task);
+    let response;
+    handoffControl?.enterPublish();
+    try { response = publish(text, custody, previousPin, task); }
+    finally {
+      if(response===true)handoffControl?.confirmSynchronousAcceptance();
+      handoffControl?.exitPublish();
+    }
     // A synchronous true already confirms the atomic commit, even if the
     // callback cancelled its view. Never install a late asynchronous answer.
     if (response !== true) {
       const acknowledged = await response;
+      handoffControl?.checkDeadline();
       active(task);
       check(acknowledged === true, 'CHECKPOINT_NOT_STORED');
     }
@@ -190,8 +217,8 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
     previousPin = checkpointSHA256;
     for (const row of record.completed) completed.set(row.id, row);
   }
-  async function queueCheckpoint(rows, task) {
-    const update = tail.then(() => checkpoint(rows, task));
+  async function queueCheckpoint(rows, task, handoffControl) {
+    const update = tail.then(() => checkpoint(rows, task, handoffControl));
     tail = update.catch(() => {});
     await update;
   }
@@ -224,7 +251,8 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
       // A timed-out predecessor can still hold the queue and the scheduler.
       // Its receipt must be reconciled by the host before another publication.
       check(!publicationUnconfirmed, 'CHECKPOINT_NOT_STORED');
-      await boundedHandoff(plan.definition.limits, signal, task => queueCheckpoint(accepted, task));
+      await boundedHandoff(plan.definition.limits, signal,
+        (task, handoffControl) => queueCheckpoint(accepted, task, handoffControl), handoffScheduler, handoffRunId);
       active(signal);
     } catch (error) {
       if (signal?.aborted) {
@@ -234,6 +262,7 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
           settlement.retained.every(row => completed.has(row.id)) ? 'stored' : 'cancelled';
       } else if (publicationUnconfirmed) terminalRetention = 'unconfirmed';
       else if (error?.code === 'TIMED_OUT') terminalRetention = 'timed-out';
+      else if (error?.code === 'HANDOFF_CAPACITY') terminalRetention = 'capacity-held';
       else if (error?.code === 'RESOURCE_LIMIT') terminalRetention = 'bounded-overflow';
       else throw error;
       // Keep accepted execution evidence visible if terminal publication is unknown.

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import { captureOwnedWorkbenchDOM } from '../scripts/capture-owned-workbench-dom.mjs';
+import { captureOwnedWorkbenchDOM, classifyOwnedProcessExit } from '../scripts/capture-owned-workbench-dom.mjs';
 
 function fakeChild() {
   const child = new EventEmitter();
@@ -105,4 +105,12 @@ test('DOM byte cap fails before accepting a complete suffix beyond the cap', asy
   assert.equal(stages.at(-1).stage, 'dom-size-limit');
   assert.equal(stages.at(-1).stdoutBytes > 16, true);
   assert.equal(JSON.stringify(stages).includes('too long'), false);
+});
+
+test('unobserved process exit cannot pass an exact cleanup-signal check', () => {
+  const unobserved = classifyOwnedProcessExit({ observed: false, exitCode: null, signalCode: null }, 'SIGTERM');
+  assert.deepEqual(unobserved, { observed: false, exitCode: null, signalCode: null, acceptable: false });
+  assert.equal(classifyOwnedProcessExit({ observed: true, exitCode: null, signalCode: 'SIGTERM' }, 'SIGTERM').acceptable, true);
+  assert.equal(classifyOwnedProcessExit({ observed: true, exitCode: null, signalCode: 'SIGTERM' }, null).acceptable, false);
+  assert.equal(classifyOwnedProcessExit({ observed: true, exitCode: 0, signalCode: null }).acceptable, true);
 });

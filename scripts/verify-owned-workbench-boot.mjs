@@ -7,11 +7,13 @@ import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { verifyHostedWorkbenchBuild, verifyOwnedWorkbenchBuild } from './verify-owned-workbench-build.mjs';
 import { ownedWorkbenchPort } from './serve-owned-workbench.mjs';
-import { captureOwnedWorkbenchDOM } from './capture-owned-workbench-dom.mjs';
+import { captureOwnedWorkbenchDOM, classifyOwnedProcessExit } from './capture-owned-workbench-dom.mjs';
+import { createOwnedWorkbenchRunReceipt } from './owned-workbench-run-receipt.mjs';
 
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const expected = process.env.EXPECTED_SHA ?? '', probe = process.env.PROBE_ID ?? '';
+const expectedProfileSHA256 = process.env.EXPECTED_PROFILE_SHA256 ?? '';
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer' &&
   /^[a-f0-9]{40}$/.test(expected) && process.env.GITHUB_SHA === expected &&
   /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(probe) &&
@@ -19,6 +21,8 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
   process.env.ImageVersion === '20261129.29.1', 'Hosted identity mismatch');
 const profilePath = 'solver-pipeline/hosted-owned-boot/profile.json';
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
+const profileSHA256 = hash(readFileSync(profilePath));
+check(profileSHA256 === expectedProfileSHA256, 'Hosted profile receipt pin mismatch');
 const shapeMarkers = {
   'stock-boot': ['id="workbench-chain-f-status"', 'Source studies loaded.', 'id="project-state"',
     'No project open.', 'id="status"', '>Ready.</p>'],
@@ -64,11 +68,8 @@ async function stopVerifiedChromeRun(browserRun) {
     }
     exit = await waitExit(browserRun.child);
   }
-  const normalExit = exit.observed && exit.exitCode === 0 && exit.signalCode === null;
-  const expectedCleanupExit = exit.observed && browserRun.cleanupSignal === 'SIGKILL-after-validated-dom' &&
-    exit.exitCode === null && exit.signalCode === 'SIGKILL';
-  browserRun.finalExit = { observed: exit.observed, exitCode: exit.exitCode, signalCode: exit.signalCode,
-    acceptable: normalExit || expectedCleanupExit };
+  browserRun.finalExit = classifyOwnedProcessExit(exit,
+    browserRun.cleanupSignal === 'SIGKILL-after-validated-dom' ? 'SIGKILL' : null);
   check(browserRun.finalExit.acceptable, 'Chrome exit status after validated DOM');
 }
 async function chromeDOM(url, dataDirectory, { downloadDirectory, virtualTime = 2000, phase = 'stock-boot' } = {}) {
@@ -166,6 +167,8 @@ try {
     '/crystal-developer/', '/crystal-developer/apps/web/owned-workbench/workbench.css',
     '/crystal-developer/apps/web/owned-workbench/band-slice-view.mjs',
     '/crystal-developer/packages/sdk/src/materials-project-bands.mjs',
+    '/crystal-developer/packages/sdk/src/materials-project-energy-only-band-velocity.mjs',
+    '/crystal-developer/packages/sdk/src/refined-band-velocity.mjs',
     '/crystal-developer/packages/sdk/src/materials-project-projection-order.mjs',
     '/crystal-developer/packages/sdk/src/materials-project-band-pair.mjs',
     '/crystal-developer/packages/sdk/src/materials-project-band-custody.mjs',
@@ -240,11 +243,19 @@ try {
     result.visibleReadouts?.projectionText.includes('Projector definition unavailable.') &&
     result.visibleReadouts?.rightsText.includes('Source authenticity and reuse rights are unverified.');
   check(visibleSelection(firstSelection) && visibleSelection(reopened), 'User-visible selected value or limits');
+  const energyOnlyPassed = result => result.energyOnlyReview?.arithmeticPassed === true &&
+    result.energyOnlyReview?.panelOpened === true && result.energyOnlyReview?.hiddenAncestorWithheld === true &&
+    result.energyOnlyReview?.visibleControlsPassed === true && result.energyOnlyReview?.bindingPassed === true &&
+    result.energyOnlyReview?.signedComponentsPassed === true && result.energyOnlyReview?.energyZeroVisible === true &&
+    result.energyOnlyReview?.uncertaintyAndScientificLimitsVisible === true &&
+    result.energyOnlyReview?.staleRepeatedOccurrenceWithheld === true &&
+    result.energyOnlyReview?.recordPayloadOmitted === true;
+  check(energyOnlyPassed(firstSelection) && energyOnlyPassed(reopened), 'Energy-only velocity fixture summary');
   check(requests.every(item => item.status === 200 && item.method === 'GET') &&
     requests.every(item => selectionRoutes.has(item.url)), 'Selection server request escaped its fixed GET allowlist');
   await stopVerifiedChromeRun(reopenCapture.browserRun);
   report = { sourceCommit: expected, probe, runId: process.env.GITHUB_RUN_ID, node: process.versions.node,
-    imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88', profileSHA256: hash(readFileSync(profilePath)),
+    imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88', profileSHA256,
     buildManifestSHA256: built.manifestSHA256, variant, buildFiles: built.files, stockBoot,
     selectionPhase: { source: 'emitted band-slice component and SDK closure', requestsObserved: requests.length,
       allRequestsAllowedGET: requests.every(item => item.status === 200 && item.method === 'GET'),
@@ -254,6 +265,10 @@ try {
       savedSelectionMatches: reopened.savedSelectionMatches, changedSelectionWithheld: reopened.changedSelectionWithheld,
       freshReopenPassed: true, reopenChromeStages: reopenCapture.stages, reopenChromeLifecycle: reopenCapture.lifecycle,
       visibleStateAndLimitChecksPassed: true,
+      energyOnlyReviewPassed: true, energyOnlyPanelOpened: true, hiddenAncestorWithheld: true,
+      visibleControlsPassed: true, exactSelectionBindingPassed: true, signedComponentsPassed: true,
+      energyZeroVisible: true, uncertaintyAndScientificLimitsVisible: true,
+      staleRepeatedOccurrenceWithheld: true, recordPayloadOmitted: true,
       providerRequests: 0, solverRequests: 0, projectOperations: 0,
       scientificQualification: 'not-assessed' },
     scope: 'Unmodified documented stock workbench boot followed by a separately served fixed selection fixture using the emitted first-party band inspector. No provider access, solver execution, project operations, scientific qualification or external dispatch.' };
@@ -270,11 +285,8 @@ try {
       }
     }
     const exit = await waitExit(browser);
-    const normalExit = exit.observed && exit.exitCode === 0 && exit.signalCode === null;
-    const expectedCleanupExit = exit.observed && browserRun.domValidated &&
-      browserRun.cleanupSignal === 'SIGKILL-after-validated-dom' && exit.exitCode === null && exit.signalCode === 'SIGKILL';
-    browserRun.finalExit = { observed: exit.observed, exitCode: exit.exitCode, signalCode: exit.signalCode,
-      acceptable: normalExit || expectedCleanupExit };
+    browserRun.finalExit = classifyOwnedProcessExit(exit,
+      browserRun.domValidated && browserRun.cleanupSignal === 'SIGKILL-after-validated-dom' ? 'SIGKILL' : null);
     if (browserRun.cleanupSignal?.startsWith('SIGKILL-')) cleanup.chromeGroupSignals.push({ phase: browserRun.phase,
       signal: 'SIGKILL', reason: browserRun.domValidated ? 'validated-dom-cleanup' : 'incomplete-run-cleanup' });
     cleanup.chromeExitObserved = cleanup.chromeExitObserved && exit.observed;
@@ -291,9 +303,17 @@ try {
     cleanup.selectionServerExitObserved = await new Promise(resolve => selectionServer.once('close', () => resolve(true)));
   }
   if (server) {
-    if (server.exitCode === null && server.signalCode === null) server.kill('SIGTERM');
-    cleanup.serverExitObserved = await waitExit(server);
-    if (!cleanup.serverExitObserved) { server.kill('SIGKILL'); cleanup.serverExitObserved = await waitExit(server); }
+    let requestedSignal = null;
+    if (server.exitCode === null && server.signalCode === null && server.kill('SIGTERM')) requestedSignal = 'SIGTERM';
+    let serverExit = await waitExit(server);
+    if (!serverExit.observed && server.exitCode === null && server.signalCode === null && server.kill('SIGKILL')) {
+      requestedSignal = 'SIGKILL';
+      serverExit = await waitExit(server);
+    }
+    const serverStatus = classifyOwnedProcessExit(serverExit, requestedSignal);
+    cleanup.serverExitObserved = serverStatus.observed;
+    cleanup.serverExitStatus = { ...serverStatus, requestedSignal };
+    cleanup.serverExitStatusValid = serverStatus.acceptable;
   }
   const actual = realpathSync(temp), parent = realpathSync(process.env.RUNNER_TEMP);
   check(dirname(actual) === parent && actual.startsWith(resolve(parent, 'owned-boot-')), 'Temporary containment');
@@ -301,5 +321,10 @@ try {
   console.log('OWNED_BOOT_CLEANUP=' + JSON.stringify(cleanup));
 }
 check(cleanup.chromeExitObserved && cleanup.chromeExitStatusValid && cleanup.serverExitObserved &&
+  cleanup.serverExitStatusValid &&
   cleanup.selectionServerExitObserved && cleanup.tempRemoved, 'Cleanup unconfirmed');
-console.log('OWNED_BOOT_RESULT=' + JSON.stringify({ ...report, cleanup }));
+const receipt = createOwnedWorkbenchRunReceipt({ sourceCommit: report.sourceCommit, expectedSHA: expected,
+  profileSHA256: report.profileSHA256, expectedProfileSHA256, probe: report.probe, runId: report.runId,
+  buildManifestSHA256: report.buildManifestSHA256, phaseScope: ['stock-boot', 'selection-save', 'selection-reopen'],
+  resultStatus: 'passed' });
+console.log('OWNED_BOOT_RESULT=' + JSON.stringify({ ...report, cleanup, receipt }));

@@ -196,6 +196,14 @@
         <a data-band="save" hidden download="band-selection.json">Save this selection</a>
         <p>Reopen the saved selection with the same slice. It carries the selection and checks only.
           Keep the original receipt for independent review.</p>
+        <details>
+          <summary>Review supplied energy-only velocity evidence</summary>
+          <p>Choose a local JSON data file with a binding to this exact export digest, inspected receipt digest and selection, plus the declared geometry, three-level stencil, derivative, velocity and state declaration. The panel checks that binding before calling the shared reader. The file is parsed as data and never evaluated. The claim file is read locally up to 1 MiB; the SDK also caps the combined claim, selected slice and receipt at 1 MiB. The check verifies arithmetic consistency only; state declarations, source authenticity, reuse rights and physical meaning remain unverified, and no uncertainty estimate is supplied.</p>
+          <label>Velocity evidence JSON <input type="file" accept=".json,application/json" data-band="velocityfile"></label>
+          <button type="button" data-band="velocitycheck" disabled>Check supplied velocity evidence</button>
+          <p data-band="velocitystatus" role="status" aria-live="polite"></p>
+          <pre data-band="velocityresult" hidden></pre>
+        </details>
         <details><summary>Calculation and original array positions</summary><pre data-band="trace"></pre></details>
       </div>
     </section>

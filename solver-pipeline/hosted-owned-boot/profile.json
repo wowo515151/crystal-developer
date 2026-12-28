@@ -3,7 +3,7 @@
   "sourceBase": "c6e01d645d79a1594abd7a13f03c9de75fb7db37",
   "scope": "owned-workbench-stock-chrome-boot-and-selection",
   "buildManifestSHA256": {
-    "withoutOpenChemLib": "bf8456fc30e5230231eeb3049656c8be62a498ea95bacf6d34a1eeec8230cac6"
+    "withoutOpenChemLib": "12c72178aa4a6fffef3c706f9127445e000bf7d835725ed429c3a5c6a36e9055"
   },
   "activeBuildVariants": [
     "withoutOpenChemLib"
@@ -19,18 +19,6 @@
     "status": "Prior build digests retained as historical projections; this qualification lane is pinned to the no-OCL build only."
   },
   "files": [
-    {
-      "path": "LICENSE",
-      "gitBlob": "4abbbfb926d7096c4bece6de154f8704deec2c0c",
-      "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39",
-      "bytes": 1063
-    },
-    {
-      "path": "THIRD_PARTY_NOTICES",
-      "gitBlob": "4a607f7df8a4806c3598bd254504cc664a0fa3b4",
-      "sha256": "5098ae93d8a4a8bdb4d7b9bb5e7e9b22aa7bb16b9ddf3e8918b2f60ea3a97bfa",
-      "bytes": 7934
-    },
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
       "gitBlob": "a7c807a0e2b24c70724a6e819a6c2799dc34a87f",
@@ -453,27 +441,9 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "gitBlob": "66075a866299d5260ac02150b7e2d2f4921b704c",
-      "sha256": "eb1ebd171c525e881f86394cbfe62ec9edcbdb6083ac1cbdddc6e2d3db13304c",
-      "bytes": 21127
-    },
-    {
-      "path": "apps/web/owned-workbench/selection-qualification.html",
-      "gitBlob": "e5d8ed300880e25bb836a092ffbb4f464a7d60fd",
-      "sha256": "b41a7fb5c07c3cdaa8fdc2644b77a38db97c6552bdfb367b5fcf7b1f1d3d812e",
-      "bytes": 460
-    },
-    {
-      "path": "apps/web/owned-workbench/selection-qualification-data.mjs",
-      "gitBlob": "c3cc53b2ba0cfae4b4f94f135f4895253d2b1910",
-      "sha256": "fbe4754a4bc2a66034e05a9de0fa92865fb12b1b272d51d918332905877c09c1",
-      "bytes": 1262
-    },
-    {
-      "path": "apps/web/owned-workbench/selection-qualification-fixture.mjs",
-      "gitBlob": "8b260325e2422a6f224acfa0bb63ec92580ad2ba",
-      "sha256": "afd4c4e0a304b309d5ce5f89b53f6be5761178294365f1f481c8b1495ef6ba36",
-      "bytes": 5612
+      "gitBlob": "3fe0555d15f44166f649e608c077057262a044c4",
+      "sha256": "106bbe1ad235a44f59be421b069caad09749ed699dd57c31da5a5174b6730acb",
+      "bytes": 26948
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -549,9 +519,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "d7d13d21d3dba7ab284744144141390b8391c98a",
-      "sha256": "2c582099045da27bff872e4a8d956935632059ef3f770d4e7842fbe847fc74d0",
-      "bytes": 70343
+      "gitBlob": "fe0b2b6e4767c7548b50f495ecf073556b043bc0",
+      "sha256": "c8387de03d66564d9c75d28a68ea13977e27a14b9211762b99077980699df872",
+      "bytes": 71461
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -720,6 +690,24 @@
       "gitBlob": "08bb7cfbe2c8990cea8b686ad7ac4d361d1aef96",
       "sha256": "d5d159b55a0484deea2baaf68a108e861e27c3f77bb7884267d6bef4696cc47e",
       "bytes": 1825
+    },
+    {
+      "path": "apps/web/owned-workbench/selection-qualification-data.mjs",
+      "gitBlob": "ff71a2b1237bbb3336c2bc79cd04af3b581bff8e",
+      "sha256": "295ea29c78140edba75cba982081a672b54354fb2393ed11e2b79bdeea16dd7c",
+      "bytes": 5354
+    },
+    {
+      "path": "apps/web/owned-workbench/selection-qualification-fixture.mjs",
+      "gitBlob": "d34a4b97f828424ac5d5c3f0771d7dd0e57fbf7c",
+      "sha256": "97c5988904b79366878eb68bc2e5c9bed5070bead06b2620fbcb0036bf2907db",
+      "bytes": 10149
+    },
+    {
+      "path": "apps/web/owned-workbench/selection-qualification.html",
+      "gitBlob": "e5d8ed300880e25bb836a092ffbb4f464a7d60fd",
+      "sha256": "b41a7fb5c07c3cdaa8fdc2644b77a38db97c6552bdfb367b5fcf7b1f1d3d812e",
+      "bytes": 460
     },
     {
       "path": "apps/web/owned-workbench/silicon-aggregate-view.mjs",
@@ -1044,6 +1032,12 @@
       "gitBlob": "4a54b86c519bca1b5e95f1eff95e3377367853c7",
       "sha256": "ae25bda9b62cb4574ec1123f119715a5829529a1f3ab3cffddc9ab31e2fe2401",
       "bytes": 2782
+    },
+    {
+      "path": "LICENSE",
+      "gitBlob": "4abbbfb926d7096c4bece6de154f8704deec2c0c",
+      "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39",
+      "bytes": 1063
     },
     {
       "path": "literature-pipeline/adopted-pin.json",
@@ -2426,6 +2420,12 @@
       "bytes": 14490
     },
     {
+      "path": "packages/sdk/src/materials-project-energy-only-band-velocity.mjs",
+      "gitBlob": "68151d8e97492cf9e503c1eb91315ae36e40e48d",
+      "sha256": "6b71410acbd845bf304afe37e428ee8fe2d2be3860b54ec7a0ee5b8df1135b4c",
+      "bytes": 14873
+    },
+    {
       "path": "packages/sdk/src/materials-project-projection-order.mjs",
       "gitBlob": "08dcc1f78a07b3f5892c673d2e31992e10d88da4",
       "sha256": "a4873fa2dc6643ace6aea99cef191c475e2324657324f5563e57235171f78842",
@@ -2601,9 +2601,9 @@
     },
     {
       "path": "scripts/capture-owned-workbench-dom.mjs",
-      "gitBlob": "a74abd4addf7a93f40120fa648e5316c38cc5da7",
-      "sha256": "3f69ff2ee5231b1372242af82414be1603130643d333e31695b94cf5043bea0a",
-      "bytes": 5055
+      "gitBlob": "bd52435c3fa15abbf0546f8b1d3f3d23c424fb19",
+      "sha256": "a5327175cbec0df81befcd610237334fdb777b6a618385438fb9cb4cc74cc0ca",
+      "bytes": 5596
     },
     {
       "path": "scripts/chain-a-exact-adapter.mjs",
@@ -2637,9 +2637,15 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "1f38c5c0aa6de1699965b861ba3feb8eaa80b112",
-      "sha256": "85998fc209f0b0f03778dd4c819e8ac43302a01deecf8f90eab60d9f6f812550",
-      "bytes": 73339
+      "gitBlob": "9f80d65a4573094fc9f26fc6f698bf595243d0cb",
+      "sha256": "c4443f3d0dc08d19200bc4680af1fdeff1f1f91b7348d762587955ab9ee9e3bf",
+      "bytes": 73517
+    },
+    {
+      "path": "scripts/owned-workbench-run-receipt.mjs",
+      "gitBlob": "e5c45bf571a5feb8dc52c09fcfa58ddef1bd3a75",
+      "sha256": "c1e58ca1e3467cd92bcf47933c0f6bd03e66b2b7182719be135256ae22f9dcff",
+      "bytes": 1508
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",
@@ -2661,9 +2667,9 @@
     },
     {
       "path": "scripts/verify-owned-workbench-boot.mjs",
-      "gitBlob": "78a5cf47b3225385ef98b86045e0f5b4ea286097",
-      "sha256": "42544d1638ec85b5d4530f01182af6e9ad1fa7829822f0cab282d916017559fe",
-      "bytes": 20283
+      "gitBlob": "4c211a96ced5b1efca1458435643cd3d951d1a87",
+      "sha256": "cb415cc7954b515c430411b61f67ad1fcbb85f39aa297c6bb5de19ddb5dcc136",
+      "bytes": 22083
     },
     {
       "path": "scripts/verify-owned-workbench-build.mjs",
@@ -2676,6 +2682,12 @@
       "gitBlob": "ac23d95aabd3898acfe8056a3e25e3f901a93b4b",
       "sha256": "389ef27141199f7309882ae6838bc2ea5f19399d62e166a57006fa78e823ebd6",
       "bytes": 18070
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES",
+      "gitBlob": "4a607f7df8a4806c3598bd254504cc664a0fa3b4",
+      "sha256": "5098ae93d8a4a8bdb4d7b9bb5e7e9b22aa7bb16b9ddf3e8918b2f60ea3a97bfa",
+      "bytes": 7934
     }
   ],
   "assets": [

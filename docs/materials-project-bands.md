@@ -877,3 +877,73 @@ square-axis case transposes the projection table, repins the changed export,
 and supplies only diagonal checks; custody rejects it in either pair slot
 while preserving the other slot's result. This is a control-path test, not a
 provider calculation or scientific claim.
+
+## Scalar and collinear energy-only refined velocity review
+
+`inspectEnergyOnlyBandVelocityEvidence` accepts the bounded
+`mp-energy-only-refined-band-velocity@1` packet. It composes the existing
+Materials Project band reader with `inspectRefinedBandVelocityEvidence`.
+It reads no provider, runs no solver, and creates no projection data.
+
+Supply the exact energy-only slice and its export, structure, method, source,
+rights, task, and source-point pins. Include the original source-index maps,
+the source channel's full contiguous band inventory and declared count, a
+caller-declared state/continuity pair, and the spin-specific selection. The
+selected band number passed to the refined reader is the original source band
+index plus one. The saved selection retains its exact original k occurrence
+and spin. The output also returns `exportSHA256`, `inspectionSHA256`, and the
+method, source, and rights digests.
+
+Declare direct-lattice rows in angstroms and reciprocal-basis rows in inverse
+angstroms. The supported reciprocal convention includes 2π. Each direct row
+must pair with its reciprocal row to 2π and with the other rows to zero. The
+selected center must be nonzero Cartesian k because the existing refined
+reader requires a nonzero reference point. Supply three nested step sizes
+with six Cartesian plus/minus samples each. The reader maps each fractional
+sample through the declared reciprocal rows, checks all 19 source occurrences
+are distinct by original row and modulo integer reciprocal translations within
+the Cartesian point tolerance, rejects a center equivalent to Γ, checks the
+full supplied selected spin channel for a near or
+order-changing crossing, and requires a separately identified derivative.
+The source must be uniformly sampled; a path-only slice is withheld.
+
+Nondegeneracy and isolated-state continuity remain caller declarations and
+are reported as unverified. Stable order at the 19 supplied positions does
+not establish continuity between positions. Source identity and rights pins
+bind supplied bytes only. A `consistent-unverified` result is not a velocity
+prediction, independent provenance, physical validation, scientific
+qualification, or model admission.
+
+The bounded first-party JSON agent method is
+`catalogue.materials-project-energy-only-band-velocity`. Send protocol
+version 1 with one packet in `arguments`. The local headless command supports
+`agent` for the JSON envelope, or `inspect <request.json>` with the energy
+slice on standard input. Each input and output is capped at 1 MiB and 64 KiB
+respectively, with a 15-second command deadline. The command uses only the
+first-party reader and local supplied bytes. Cancellation, stale selection,
+crossing, unsupported spin, path-only, resource-limit, and malformed-input
+failures return bounded codes without private diagnostics.
+
+### Review the supplied velocity evidence in the workbench
+
+After inspecting an energy-only uniformly sampled slice, expand **Review
+supplied energy-only velocity evidence**. Choose one local JSON claim file
+with schema `mp-energy-only-refined-band-velocity-claim@1`. It contains the
+binding `exportSHA256`, `inspectionSHA256` and exact `selection`, plus the
+packet fields `pathOnly`, `sourceBandCount`, `reciprocalConvention`,
+`geometry`, `stateDeclaration`, `stencil`, `derivative` and `velocity`. The
+workbench checks the binding against the current inspected export and saved
+selection, then supplies that exact slice, receipt and selection to the same
+SDK reader used by the headless and JSON agent interfaces. Evidence files are
+parsed as JSON data; they are never evaluated.
+
+Changing the slice, receipt, selected spin, band or point clears and aborts
+the review. A repeated coordinate at a different original k occurrence still
+needs its own matching saved selection digest and claim binding. The claim
+and inspected slice share the SDK's 1 MiB combined input bound. The visible
+result retains energy zero, every signed derivative and velocity component,
+the three gradient levels, and the reader's derivative, refinement and
+velocity comparison tolerances. No uncertainty estimate is supplied; these
+tolerances are not uncertainty. Caller-declared nondegeneracy and continuity,
+source provenance, rights and physical meaning remain unverified. The panel
+does not establish scientific qualification or execute a solver.

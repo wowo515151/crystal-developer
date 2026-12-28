@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "2c582099045da27bff872e4a8d956935632059ef3f770d4e7842fbe847fc74d0"
+    "sha256": "c8387de03d66564d9c75d28a68ea13977e27a14b9211762b99077980699df872"
   },
   "modules": [
     {
@@ -1643,11 +1643,15 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "sha256": "eb1ebd171c525e881f86394cbfe62ec9edcbdb6083ac1cbdddc6e2d3db13304c"
+      "sha256": "106bbe1ad235a44f59be421b069caad09749ed699dd57c31da5a5174b6730acb"
     },
     {
       "path": "packages/sdk/src/materials-project-bands.mjs",
       "sha256": "06bbee8022e3d16466b10069bf3d1e4ec0c2bc859c17bee11352f9289775bf76"
+    },
+    {
+      "path": "packages/sdk/src/materials-project-energy-only-band-velocity.mjs",
+      "sha256": "6b71410acbd845bf304afe37e428ee8fe2d2be3860b54ec7a0ee5b8df1135b4c"
     },
     {
       "path": "packages/sdk/src/materials-project-projection-order.mjs",

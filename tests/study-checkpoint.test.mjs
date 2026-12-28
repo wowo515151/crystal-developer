@@ -180,14 +180,18 @@ if (process.argv[2] === 'interrupted-writer') {
     protectedHost,editResume),{code:'STALE_REBIND'});
   assert.equal(lookups,0);
   const abortSearch=new AbortController();
+  let lookupSignal;
   await assert.rejects(runCheckpointedStudy(editedPlan,scope('abortLookup'),{
     ...editHost,
     authenticateInputRebind(request,signal){
-      assert.equal(signal,abortSearch.signal);
+      lookupSignal=signal;
+      assert.notEqual(signal,abortSearch.signal);
       abortSearch.abort();
+      assert.equal(signal.aborted,true);
       return {preflight:oldEditPlan,owner:oldEditOwner};
     }
   },editResume,abortSearch.signal),{code:'CANCELLED'});
+  assert.equal(lookupSignal.aborted,true);
   await assert.rejects(runCheckpointedStudy(editedPlan, { ...scope('editNext'), environmentSHA256: 'f'.repeat(64) }, {
     ...editHost, authenticateInputRebind() { return { preflight: oldEditPlan, owner: oldEditOwner }; }
   }, editResume), { code: 'STALE_REBIND' });

@@ -2,6 +2,16 @@ import { createHash } from 'node:crypto';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
+export function classifyOwnedProcessExit(status, expectedSignal = null) {
+  const observed = status?.observed === true;
+  const exitCode = status?.exitCode ?? null;
+  const signalCode = status?.signalCode ?? null;
+  const cleanExit = observed && exitCode === 0 && signalCode === null;
+  const exactCleanupSignal = observed && exitCode === null &&
+    (expectedSignal === 'SIGTERM' || expectedSignal === 'SIGKILL') && signalCode === expectedSignal;
+  return { observed, exitCode, signalCode, acceptable: cleanExit || exactCleanupSignal };
+}
+
 // Chrome's --dump-dom stream carries the finished serialization before the
 // process necessarily emits close. Resolve on the complete HTML sentinel and
 // let the caller's bounded process-group cleanup handle Chrome itself.

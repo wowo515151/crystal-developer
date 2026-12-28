@@ -38,6 +38,32 @@ The host provides three functions.
   If publicationUnconfirmed is true, reconcile storage independently before
   continuing. An unacknowledged publication stops further writes in this attempt.
 
+Both the pre-dispatch `authenticateInputRebind` lookup and the final terminal
+checkpoint write use a bounded host-only `NativeScheduler`. The default
+scheduler is shared across calls and has its own capacity of two handoffs and
+64 queued handoffs; it does not borrow operator slots. The existing sixth
+`runCheckpointedStudy` scheduler argument remains the operator scheduler. A
+trusted host that needs explicit cross-run handoff controls can pass a shared
+handoff scheduler as the seventh argument. Use one separate scheduler instance
+for the operations that must share a capacity limit.
+
+The rebind callback receives the scheduler-derived signal rather than the
+caller signal object. Caller cancellation propagates to it immediately; an
+internal handoff timeout aborts the derived signal without aborting or
+mutating the caller's controller.
+
+The handoff deadline is the smaller of `timeoutMs` and `runTimeoutMs`, measured
+from enqueue, so time spent queued counts. Timeout or caller cancellation
+withholds the result immediately. A running callback still occupies its
+handoff slot until its promise actually settles or a trusted hard-stop
+acknowledgement releases it. A timed-out queued callback is removed before it
+starts. A wall-clock check before callback start and before adopting an
+asynchronous result covers delayed timer delivery. The terminal publisher's
+synchronous `true` remains positive custody evidence even if the caller
+aborts synchronously inside that callback. Async acknowledgements arriving
+after the deadline are not adopted. `publicationUnconfirmed` still requires
+independent reconciliation before another write.
+
 Accepted predecessors are checkpointed before a dependent starts. After settlement,
 the host makes one final serialized checkpoint for every accepted successful row,
 including terminal branches and successes independent of a failed branch. A process
@@ -60,7 +86,9 @@ candidates. A callback still running after cancellation occupies its slot
 through settlement. When the per-node limits guarantee every result fits,
 independent branches publish as they finish.
 The returned `terminalRetention` is `stored`, `not-needed`, `unconfirmed`,
-`bounded-overflow`, `timed-out` or `cancelled`. A bounded overflow keeps the accepted settlement
+`bounded-overflow`, `capacity-held`, `timed-out` or `cancelled`. `capacity-held`
+means the host-only handoff queue was full before this publication started; it
+does not mean the checkpoint exceeded the wire bound. A bounded overflow keeps the accepted settlement
 available and reports that terminal retention exceeded the checkpoint reader's
 wire limit. `publicationUnconfirmed` separately reports an ambiguous host write.
 Changed study inputs, source, method, runtime, environment or permission identities

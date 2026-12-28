@@ -111,8 +111,11 @@ test('cancel while waiting for retained preflight evidence never starts executio
     authenticateInputRebind(_info,signal){seen.resolve(signal);return gate.promise;},
     authorize(){calls++;return true;},invoke(){calls++;},publish(){calls++;}
   },resume,controller.signal);
-  assert.equal(await seen.promise,controller.signal);
+  const callbackSignal=await seen.promise;
+  assert.notEqual(callbackSignal,controller.signal);
   controller.abort();
+  assert.equal(callbackSignal.aborted,true,'caller cancellation propagates synchronously to the bounded callback signal');
+  assert.equal(controller.signal.aborted,true);
   await assert.rejects(pending,{code:'CANCELLED'});
   gate.reject(Error('late custody loss'));
   await new Promise(resolve=>setImmediate(resolve));
@@ -134,6 +137,158 @@ test('a denied late edit lookup has a deadline even with no caller cancellation'
   gate.resolve(null);
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(count,0);
+});
+
+test('a live caller signal cannot hide the scheduler timeout during pre-dispatch rebind', {timeout:5000}, async()=>{
+  let resume;
+  await runCheckpointedStudy(await graph(['Only'],'original',120),owner('PreviousReceipt'),{...host,
+    publish(text,custody){resume={text,custody};return true;}
+  });
+  const scheduler=new NativeScheduler({concurrency:1,maxQueued:1}), caller=new AbortController();
+  const gate=Promise.withResolvers(), observed=Promise.withResolvers();let calls=0;
+  const changed=await graph(['Only'],'changed',120);
+  const pending=runCheckpointedStudy(changed,owner('BoundedLookup'),{
+    authenticateInputRebind(_info,signal){observed.resolve(signal);return gate.promise;},
+    authorize(){calls++;return true;},invoke(){calls++;},publish(){calls++;}
+  },resume,caller.signal,undefined,scheduler);
+  const callbackSignal=await observed.promise;
+  assert.notEqual(callbackSignal,caller.signal,'the host receives the scheduler-derived deadline signal');
+  await assert.rejects(pending,{code:'TIMED_OUT'});
+  assert.equal(callbackSignal.aborted,true);
+  assert.equal(caller.signal.aborted,false,'an internal deadline does not mutate the caller controller');
+  assert.equal(scheduler.snapshot().running,1,'the timed-out lookup retains its handoff slot until settlement');
+  assert.equal(calls,0);
+  gate.resolve(null);
+  await scheduler.drained();
+  assert.equal(scheduler.snapshot().running,0);
+  assert.equal(calls,0);
+});
+
+test('a second study waits behind a timed-out terminal writer until that writer truly settles', {timeout:5000}, async()=>{
+  const scheduler=new NativeScheduler({concurrency:1,maxQueued:1});
+  const firstGate=Promise.withResolvers(), firstPlan=await graph(['Only'],'first',120);
+  const first=await runCheckpointedStudy(firstPlan,owner('FirstWriter'),{...host,
+    publish(){return firstGate.promise;}
+  },{},undefined,undefined,scheduler);
+  assert.equal(first.terminalRetention,'unconfirmed');
+  assert.equal(scheduler.snapshot().running,1);
+  const caller=new AbortController(),secondPlan=await graph(['Only'],'second',1000);
+  let secondWrites=0;
+  const secondPromise=runCheckpointedStudy(secondPlan,owner('SecondWriter'),{...host,
+    publish(){secondWrites++;return true;}
+  },{},caller.signal,undefined,scheduler);
+  for(let i=0;i<100&&scheduler.snapshot().queued===0;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(scheduler.snapshot().running,1);
+  assert.equal(scheduler.snapshot().queued,1);
+  assert.equal(secondWrites,0,'the second publisher cannot run while the first write is unresolved');
+  caller.abort();
+  const cancelled=await secondPromise;
+  assert.equal(cancelled.terminalRetention,'cancelled');
+  assert.equal(secondWrites,0);
+  assert.equal(scheduler.snapshot().running,1);
+  firstGate.resolve(true);
+  await scheduler.drained();
+  const third=await runCheckpointedStudy(await graph(['Only'],'third',1000),owner('ThirdWriter'),{...host,
+    publish(){return true;}
+  },{},undefined,undefined,scheduler);
+  assert.equal(third.terminalRetention,'stored');
+  assert.equal(scheduler.snapshot().running,0);
+});
+
+test('a full host-only handoff queue withholds a new terminal write without mislabeling artifact size', {timeout:5000}, async()=>{
+  const scheduler=new NativeScheduler({concurrency:1,maxQueued:0}),gate=Promise.withResolvers();
+  const first=await runCheckpointedStudy(await graph(['Only'],'first',120),owner('CapacityHolder'),{...host,
+    publish(){return gate.promise;}
+  },{},undefined,undefined,scheduler);
+  assert.equal(first.terminalRetention,'unconfirmed');
+  let writes=0;
+  const blocked=await runCheckpointedStudy(await graph(['Only'],'blocked',1000),owner('CapacityBlocked'),{...host,
+    publish(){writes++;return true;}
+  },{},undefined,undefined,scheduler);
+  assert.equal(blocked.terminalRetention,'capacity-held');
+  assert.equal(blocked.publicationUnconfirmed,false);
+  assert.equal(writes,0);
+  assert.equal(scheduler.snapshot().running,1);
+  gate.resolve(true);
+  await scheduler.drained();
+});
+
+test('handoff timeout includes queue residence and does not late-adopt a queued publisher', {timeout:5000}, async()=>{
+  const scheduler=new NativeScheduler({concurrency:1,maxQueued:1}),gate=Promise.withResolvers();
+  const first=await runCheckpointedStudy(await graph(['Only'],'first',120),owner('HeldWriter'),{...host,
+    publish(){return gate.promise;}
+  },{},undefined,undefined,scheduler);
+  assert.equal(first.terminalRetention,'unconfirmed');
+  let writes=0;
+  const queued=runCheckpointedStudy(await graph(['Only'],'queued',160),owner('QueuedDeadline'),{...host,
+    publish(){writes++;return true;}
+  },{},undefined,undefined,scheduler);
+  for(let i=0;i<100&&scheduler.snapshot().queued===0;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(scheduler.snapshot().queued,1);
+  const timeoutResult=await queued;
+  assert.equal(timeoutResult.terminalRetention,'timed-out');
+  assert.equal(writes,0);
+  assert.equal(scheduler.snapshot().running,1);
+  assert.equal(scheduler.snapshot().queued,0);
+  gate.resolve(true);
+  await scheduler.drained();
+  assert.equal(writes,0);
+});
+
+test('elapsed deadline is checked when a delayed scheduler timer would otherwise start queued host work', {timeout:5000}, async()=>{
+  const timers=[];
+  const clock={after(milliseconds,callback){const entry={milliseconds,callback,cancelled:false};timers.push(entry);return()=>{entry.cancelled=true;}}};
+  const scheduler=new NativeScheduler({concurrency:1,maxQueued:1,clock}),firstGate=Promise.withResolvers(),firstWrite=Promise.withResolvers();
+  const firstPromise=runCheckpointedStudy(await graph(['Only'],'first',500),owner('DelayedClockFirst'),{...host,
+    publish(){firstWrite.resolve();return firstGate.promise;}
+  },{},undefined,undefined,scheduler);
+  for(let i=0;i<100&&scheduler.snapshot().running===0;i++)await new Promise(resolve=>setImmediate(resolve));
+  await firstWrite.promise;
+  assert.equal(timers.length,1);
+  timers[0].callback();
+  const first=await firstPromise;
+  assert.equal(first.terminalRetention,'unconfirmed');
+  let writes=0;
+  const queued=runCheckpointedStudy(await graph(['Only'],'queued',20),owner('DelayedClockQueued'),{...host,
+    publish(){writes++;return true;}
+  },{},undefined,undefined,scheduler);
+  for(let i=0;i<100&&scheduler.snapshot().queued===0;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(scheduler.snapshot().queued,1);
+  await new Promise(resolve=>setTimeout(resolve,35));
+  assert.equal(scheduler.snapshot().queued,1,'the fake clock has not delivered its timer');
+  firstGate.resolve(true);
+  const delayed=await queued;
+  assert.equal(delayed.terminalRetention,'timed-out');
+  assert.equal(writes,0,'elapsed-time preflight rejects before the delayed queued callback starts');
+  await scheduler.drained();
+});
+
+test('elapsed deadline is checked before adopting an already-resolved asynchronous lookup', {timeout:5000}, async()=>{
+  let resume;
+  await runCheckpointedStudy(await graph(['Only'],'original',100),owner('DelayedResponsePrior'),{...host,
+    publish(text,custody){resume={text,custody};return true;}
+  });
+  const caller=new AbortController(),scheduler=new NativeScheduler({concurrency:1}),seen=Promise.withResolvers();
+  const pending=runCheckpointedStudy(await graph(['Only'],'changed',100),owner('DelayedResponseCurrent'),{
+    authenticateInputRebind(_info,signal){seen.resolve(signal);const until=performance.now()+140;while(performance.now()<until){}return Promise.resolve(null);},
+    authorize(){throw Error('not dispatched');},invoke(){throw Error('not dispatched');},publish(){throw Error('not dispatched');}
+  },resume,caller.signal,undefined,scheduler);
+  const derived=await seen.promise;
+  await assert.rejects(pending,{code:'TIMED_OUT'});
+  assert.equal(derived.aborted,false,'the lookup settled synchronously before the delayed timer could fire');
+  assert.equal(caller.signal.aborted,false);
+  assert.equal(scheduler.snapshot().running,0);
+});
+
+test('a delayed timer cannot late-adopt an already-resolved asynchronous terminal write', {timeout:5000}, async()=>{
+  const scheduler=new NativeScheduler({concurrency:1,clock:{after(){return()=>{};}}});
+  const report=await runCheckpointedStudy(await graph(['Only'],'late-write',100),owner('LateAsyncPublisher'),{...host,
+    publish(){const until=performance.now()+140;while(performance.now()<until){}return Promise.resolve(true);}
+  },{},undefined,undefined,scheduler);
+  assert.equal(report.publicationUnconfirmed,true);
+  assert.equal(report.lastCheckpointSHA256,null);
+  assert.equal(report.terminalRetention,'unconfirmed');
+  await scheduler.drained();
 });
 
 test('an immediate positive write still binds if the view closes before its acknowledgement returns',async()=>{

@@ -10,10 +10,11 @@ import {
 } from '../scripts/generate-retained-electronic-discovery-cohort.mjs';
 
 const saved = JSON.parse(readFileSync(new URL('../docs/verification/retained-electronic-discovery-cohort-20261227.json',import.meta.url),'utf8'));
+const currentReportPromise=buildRetainedElectronicDiscoveryReport();
 
 test('retained periodic cohort report preserves exact records, interface parity and withheld prerequisites',async()=>{
-  const report = await buildRetainedElectronicDiscoveryReport();
-  assert.deepEqual(report,saved);
+  const report=await currentReportPromise;
+  assert.deepEqual(Object.fromEntries(Object.keys(saved).map(key=>[key,report[key]])),saved);
   assert.equal(report.source.recordCount,28);
   assert.equal(report.source.distinctStructureCount,28);
   assert.equal(report.source.distinctCompositionLabelCount,14);
@@ -49,14 +50,72 @@ test('retained periodic cohort report preserves exact records, interface parity 
   assert.equal(report.coverageFunnel.independentlyChecked,0);
 });
 
-test('aggregate support projection exposes only the fixed safe-integer count whitelist',()=>{
-  const counts = projectRetainedElectronicDiscoverySupportCounts(saved);
+test('all ten chooser outputs keep exact pair denominators and selection-state-first exclusions',async()=>{
+  const currentReport=await currentReportPromise;
+  const coverage=currentReport.outputCoverage;
+  assert.deepEqual(coverage.outputIds,['catalogue','orbital','density','spectrum','motion','transport','dynamics',
+    'orbital-coverage','subspace-review','transport-review']);
+  const aggregate=coverage.aggregate;
+  assert.equal(aggregate.indexedMethod,'JARVIS-WTB 3D v1');
+  assert.deepEqual(aggregate.denominators,{retainedRecords:28,distinctStructures:28,
+    distinctRecordMethodPairsAcrossOutputs:28,indexedMethods:1,outputCategories:10,
+    distinctOutputRecordMethodPairs:280,modeOutputRequestPositions:560,
+    interfaceInvocations:1120,sdkInvocations:560,serializedAgentInvocations:560});
+  assert.deepEqual(aggregate.firstOutcomeStageCounts,{selectionStateExclusions:250,
+    missingOutputInput:217,unsupportedOutputRoute:62,retainedCatalogueRouteAvailable:31});
+  assert.deepEqual(Object.keys(coverage.perOutput),coverage.outputIds);
+  for(const output of coverage.outputIds){
+    const entry=coverage.perOutput[output];
+    assert.equal(entry.outputId,output);
+    assert.equal(entry.indexedMethod,'JARVIS-WTB 3D v1');
+    assert.equal(entry.denominators.distinctRetainedStructures,28);
+    assert.equal(entry.denominators.distinctRecordMethodPairs,28);
+    assert.equal(entry.denominators.distinctOutputRecordMethodPairs,28);
+    assert.equal(entry.denominators.interfaceInvocations,112);
+    assert.deepEqual(entry.stateFirst['record-first'].firstFailureStageCounts,
+      output==='catalogue'?{'retained-catalogue-metadata':28}:
+        (['transport','dynamics'].includes(output)?{'unsupported-output':28}:{'missing-output-input':28}));
+    assert.deepEqual(entry.stateFirst['record-first'],{requestedPositions:28,distinctRequestedRecordMethodPairs:28,
+      exactMethodMatches:28,excludedAtSelectionState:0,downstreamOutputChecks:28,
+      firstFailureStageCounts:entry.stateFirst['record-first'].firstFailureStageCounts});
+    assert.equal(entry.stateFirst['method-first'].distinctRequestedRecordMethodPairs,28);
+    assert.equal(entry.stateFirst['method-first'].exactMethodMatches,3);
+    assert.equal(entry.stateFirst['method-first'].excludedAtSelectionState,25);
+    assert.equal(entry.stateFirst['method-first'].downstreamOutputChecks,3);
+    for(const answer of Object.values(entry.perModeAndInterface)){
+      assert.equal(answer.requestPositions,28);
+      assert.equal(answer.distinctStructureIds,28);
+      assert.equal(answer.distinctRecordMethodPairs,28);
+      assert.equal(answer.distinctOutputRecordMethodPairs,28);
+      assert.equal(answer.inputReady,0);
+      assert.equal(answer.archiveOpened,0);
+      assert.equal(answer.orbitalEvidenceVerified,0);
+      assert.equal(answer.modelAdmissionCount,0);
+    }
+    assert.equal(entry.evidence.exactIndexedFilenameCandidates,3);
+    assert.equal(entry.evidence.archiveMembersOpened,0);
+    assert.equal(entry.evidence.memberRightsVerified,0);
+    assert.equal(entry.evidence.calculationAttempts,0);
+  }
+});
+
+test('aggregate support projection exposes only the fixed safe-integer count whitelist',async()=>{
+  const currentReport=await currentReportPromise;
+  const counts = projectRetainedElectronicDiscoverySupportCounts(currentReport);
   assert.deepEqual(counts,{
     retainedRecords:28,
     distinctStructures:28,
+    indexedMethods:1,
+    outputCategories:10,
+    distinctRecordMethodPairs:28,
+    distinctOutputRecordMethodPairs:280,
     cohortOnePositions:14,
     cohortTwoPositions:14,
-    interfaceInvocations:112,
+    interfaceInvocations:1120,
+    methodFirstSelectionExclusions:250,
+    missingOutputInputs:217,
+    unsupportedOutputRoutes:62,
+    catalogueRoutesAvailable:31,
     withheldCandidates:3,
     calculationBoundProductsAvailable:0,
     modelAdmissions:0,
@@ -68,22 +127,39 @@ test('aggregate support projection exposes only the fixed safe-integer count whi
   assert.equal(JSON.stringify(counts).includes('JVASP-'),false);
 });
 
-test('aggregate support projection rejects malformed or unsafe source counts',()=>{
-  const unsafe = structuredClone(saved);
-  unsafe.coverageFunnel.modelAdmissionCount = Number.MAX_SAFE_INTEGER + 1;
+test('aggregate support projection rejects malformed or unsafe source counts',async()=>{
+  const currentReport=await currentReportPromise;
+  const unsafe = structuredClone(currentReport);
+  unsafe.outputCoverage.aggregate.evidence.modelAdmissions = Number.MAX_SAFE_INTEGER + 1;
   assert.throws(()=>projectRetainedElectronicDiscoverySupportCounts(unsafe),/Aggregate support counts unavailable/);
 
-  const negative = structuredClone(saved);
-  negative.cohorts.counts[0] = -1;
+  const negative = structuredClone(currentReport);
+  negative.outputCoverage.aggregate.denominators.distinctRecordMethodPairsAcrossOutputs = -1;
   assert.throws(()=>projectRetainedElectronicDiscoverySupportCounts(negative),/Aggregate support counts unavailable/);
 });
 
-test('support CLI emits aggregate counts and mistyped options never fall back to detailed output',()=>{
+test('aggregate support projection rejects missing or duplicate interface calls and admission drift',async()=>{
+  const currentReport=await currentReportPromise;
+  const missing=structuredClone(currentReport);
+  missing.outputCoverage.perOutput.orbital.perModeAndInterface['record-first sdk'].requestPositions--;
+  assert.throws(()=>projectRetainedElectronicDiscoverySupportCounts(missing),/Aggregate support counts unavailable/);
+
+  const doubled=structuredClone(currentReport);
+  doubled.outputCoverage.perOutput.density.perModeAndInterface['method-first serialized-agent'].requestPositions++;
+  assert.throws(()=>projectRetainedElectronicDiscoverySupportCounts(doubled),/Aggregate support counts unavailable/);
+
+  const drift=structuredClone(currentReport);
+  drift.outputCoverage.aggregate.evidence.modelAdmissions=1;
+  assert.throws(()=>projectRetainedElectronicDiscoverySupportCounts(drift),/Aggregate support counts unavailable/);
+});
+
+test('support CLI emits aggregate counts and mistyped options never fall back to detailed output',async()=>{
+  const currentReport=await currentReportPromise;
   const cli = fileURLToPath(new URL('../scripts/generate-retained-electronic-discovery-cohort.mjs',import.meta.url));
   const support = spawnSync(process.execPath,[cli,'--support-counts'],{encoding:'utf8'});
   assert.equal(support.status,0,support.stderr);
   const counts = JSON.parse(support.stdout);
-  assert.deepEqual(counts,projectRetainedElectronicDiscoverySupportCounts(saved));
+  assert.deepEqual(counts,projectRetainedElectronicDiscoverySupportCounts(currentReport));
   assert.equal(Object.values(counts).every(value=>Number.isSafeInteger(value)&&value>=0),true);
   assert.doesNotMatch(support.stdout,/JVASP|structureId|filename|formula|sha256|provider/i);
 

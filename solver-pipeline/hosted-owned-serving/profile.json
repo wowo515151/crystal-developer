@@ -3,7 +3,7 @@
   "sourceBase": "c6e01d645d79a1594abd7a13f03c9de75fb7db37",
   "scope": "owned-workbench-static-serving",
   "buildManifestSHA256": {
-    "withoutOpenChemLib": "bf8456fc30e5230231eeb3049656c8be62a498ea95bacf6d34a1eeec8230cac6"
+    "withoutOpenChemLib": "12c72178aa4a6fffef3c706f9127445e000bf7d835725ed429c3a5c6a36e9055"
   },
   "activeBuildVariants": [
     "withoutOpenChemLib"
@@ -19,18 +19,6 @@
     "status": "historical only; neither digest is accepted by the active serving profile"
   },
   "files": [
-    {
-      "path": "LICENSE",
-      "gitBlob": "4abbbfb926d7096c4bece6de154f8704deec2c0c",
-      "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39",
-      "bytes": 1063
-    },
-    {
-      "path": "THIRD_PARTY_NOTICES",
-      "gitBlob": "4a607f7df8a4806c3598bd254504cc664a0fa3b4",
-      "sha256": "5098ae93d8a4a8bdb4d7b9bb5e7e9b22aa7bb16b9ddf3e8918b2f60ea3a97bfa",
-      "bytes": 7934
-    },
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
       "gitBlob": "a7c807a0e2b24c70724a6e819a6c2799dc34a87f",
@@ -453,9 +441,9 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "gitBlob": "66075a866299d5260ac02150b7e2d2f4921b704c",
-      "sha256": "eb1ebd171c525e881f86394cbfe62ec9edcbdb6083ac1cbdddc6e2d3db13304c",
-      "bytes": 21127
+      "gitBlob": "3fe0555d15f44166f649e608c077057262a044c4",
+      "sha256": "106bbe1ad235a44f59be421b069caad09749ed699dd57c31da5a5174b6730acb",
+      "bytes": 26948
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -531,9 +519,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "d7d13d21d3dba7ab284744144141390b8391c98a",
-      "sha256": "2c582099045da27bff872e4a8d956935632059ef3f770d4e7842fbe847fc74d0",
-      "bytes": 70343
+      "gitBlob": "fe0b2b6e4767c7548b50f495ecf073556b043bc0",
+      "sha256": "c8387de03d66564d9c75d28a68ea13977e27a14b9211762b99077980699df872",
+      "bytes": 71461
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -1026,6 +1014,12 @@
       "gitBlob": "4a54b86c519bca1b5e95f1eff95e3377367853c7",
       "sha256": "ae25bda9b62cb4574ec1123f119715a5829529a1f3ab3cffddc9ab31e2fe2401",
       "bytes": 2782
+    },
+    {
+      "path": "LICENSE",
+      "gitBlob": "4abbbfb926d7096c4bece6de154f8704deec2c0c",
+      "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39",
+      "bytes": 1063
     },
     {
       "path": "literature-pipeline/adopted-pin.json",
@@ -2408,6 +2402,12 @@
       "bytes": 14490
     },
     {
+      "path": "packages/sdk/src/materials-project-energy-only-band-velocity.mjs",
+      "gitBlob": "68151d8e97492cf9e503c1eb91315ae36e40e48d",
+      "sha256": "6b71410acbd845bf304afe37e428ee8fe2d2be3860b54ec7a0ee5b8df1135b4c",
+      "bytes": 14873
+    },
+    {
       "path": "packages/sdk/src/materials-project-projection-order.mjs",
       "gitBlob": "08dcc1f78a07b3f5892c673d2e31992e10d88da4",
       "sha256": "a4873fa2dc6643ace6aea99cef191c475e2324657324f5563e57235171f78842",
@@ -2613,9 +2613,15 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "1f38c5c0aa6de1699965b861ba3feb8eaa80b112",
-      "sha256": "85998fc209f0b0f03778dd4c819e8ac43302a01deecf8f90eab60d9f6f812550",
-      "bytes": 73339
+      "gitBlob": "9f80d65a4573094fc9f26fc6f698bf595243d0cb",
+      "sha256": "c4443f3d0dc08d19200bc4680af1fdeff1f1f91b7348d762587955ab9ee9e3bf",
+      "bytes": 73517
+    },
+    {
+      "path": "scripts/owned-workbench-run-receipt.mjs",
+      "gitBlob": "e5c45bf571a5feb8dc52c09fcfa58ddef1bd3a75",
+      "sha256": "c1e58ca1e3467cd92bcf47933c0f6bd03e66b2b7182719be135256ae22f9dcff",
+      "bytes": 1508
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",
@@ -2643,15 +2649,21 @@
     },
     {
       "path": "scripts/verify-owned-workbench-serving.mjs",
-      "gitBlob": "f2cf7c39a46955499afe12a683cdabd4a66042ab",
-      "sha256": "fd1b978c54eb56d77235d44e1bb1e81a20a72a3cb0e2b2132bf308d3e8dd36dc",
-      "bytes": 9551
+      "gitBlob": "dcc49974acc8ae4ecf3a71025e04bc8868d9c9ac",
+      "sha256": "a75e87f5dd890312abc373f377c06ae6477c8f8b63e17a7dc9b0073be4ac6b68",
+      "bytes": 10149
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
       "gitBlob": "ac23d95aabd3898acfe8056a3e25e3f901a93b4b",
       "sha256": "389ef27141199f7309882ae6838bc2ea5f19399d62e166a57006fa78e823ebd6",
       "bytes": 18070
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES",
+      "gitBlob": "4a607f7df8a4806c3598bd254504cc664a0fa3b4",
+      "sha256": "5098ae93d8a4a8bdb4d7b9bb5e7e9b22aa7bb16b9ddf3e8918b2f60ea3a97bfa",
+      "bytes": 7934
     }
   ],
   "assets": [

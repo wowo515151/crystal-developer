@@ -1,8 +1,9 @@
 import { inspectMaterialsProjectBands } from '../../../packages/sdk/src/materials-project-bands.mjs';
+import { inspectEnergyOnlyBandVelocityEvidence } from '../../../packages/sdk/src/materials-project-energy-only-band-velocity.mjs';
 import { reviewProjectionOrder } from '../../../packages/sdk/src/materials-project-projection-order.mjs';
 import { inspectBandPointPair } from '../../../packages/sdk/src/materials-project-band-pair.mjs';
 import { compareElectronicStructureProperty, compareMaterialsProjectSourceRow, compareMaterialsProjectTaskRoute } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
-import { object, parseJSON } from '../../../packages/imports/src/json.ts';
+import { canonical, object, parseJSON } from '../../../packages/imports/src/json.ts';
 
 async function readFile(file, limit) {
   if (!file || !file.size || file.size > limit) throw Error('File outside slice limits');
@@ -105,7 +106,7 @@ function explainAgreement({reason,energyAgreement}) {
 export function mountBandSlice(root) {
   const read = name => root.querySelector('[data-band="' + name + '"]');
   const axes = ['spin','band','point','site','orbital'];
-  let loaded, lastInput, firstPhase, pending, savedURL, pairPending, evidencePending, displayed;
+  let loaded, lastInput, firstPhase, pending, savedURL, pairPending, evidencePending, velocityPending, displayed;
   const records = ['row','method','rights'];
 
   function clearEvidence(forget = false) {
@@ -116,6 +117,92 @@ export function mountBandSlice(root) {
     if (forget) for (const key of [...records,'route','digest']) read(key).value = '';
     read('evidence').textContent = '';
     read('verify').disabled = !lastInput?.expected || records.some(key => !read(key).files.length);
+  }
+
+  function updateVelocityControl() {
+    const file = read('velocityfile').files[0];
+    const eligible = lastInput?.expected && displayed?.projection === null && displayed.identity.sampling === 'uniform' &&
+      ['nonpolarized','collinear'].includes(displayed.identity.spin);
+    read('velocitycheck').disabled = !eligible || !file;
+  }
+
+  function clearVelocity(forget = false) {
+    velocityPending?.abort();
+    velocityPending = undefined;
+    read('velocitystatus').textContent = '';
+    read('velocityresult').textContent = '';
+    read('velocityresult').hidden = true;
+    if (forget) read('velocityfile').value = '';
+    updateVelocityControl();
+  }
+
+  function signed(value) {
+    return (value < 0 ? '−' : '+') + String(Math.abs(value));
+  }
+
+  function renderVelocityReview(value, derivative) {
+    const axisVector = values => 'x ' + signed(values[0]) + ', y ' + signed(values[1]) + ', z ' + signed(values[2]);
+    const refined = value.refinedVelocity;
+    const tolerances = refined.tolerances;
+    read('velocityresult').textContent = [
+      'Arithmetic status: ' + value.status + '.',
+      'Selected energy: ' + value.selection.energyEV + ' eV relative to ' + value.selection.energyZero + '.',
+      'Source band ' + value.selection.sourceBandIndex + ', original point ' + value.selection.sourceKIndex +
+        ', spin ' + value.selection.spin + '.',
+      'Declared Cartesian derivative: ' + axisVector(derivative.components) + ' eV·Å.',
+      'Three-level finite-difference gradients (eV·Å): ' + refined.gradientLevelsEVAngstrom.map((gradient,index)=>
+        refined.stepAngstromInverse[index] + ' Å⁻¹: ' + axisVector(gradient)).join('; ') + '.',
+      'Declared signed velocity: ' + axisVector(refined.declaredVelocityMetersPerSecond) + ' m/s.',
+      'Velocity from the supplied derivative: ' + axisVector(refined.derivativeVelocityMetersPerSecond) + ' m/s.',
+      'Reader comparison tolerances: derivative gradient ±' + tolerances.gradientAbsEVAngstrom + ' eV·Å plus ' +
+        tolerances.gradientRel + ' relative; refinement ±' + tolerances.refinementAbsEVAngstrom + ' eV·Å plus ' +
+        tolerances.refinementRel + ' relative; velocity ±' + tolerances.velocityAbsMetersPerSecond +
+        ' m/s plus ' + tolerances.velocityRel + ' relative.',
+      'Uncertainty: none supplied; these reader comparison tolerances are not uncertainty estimates.',
+      'Scientific limits: nondegeneracy and isolated-state continuity are caller declarations and remain unverified; between-position continuity, source authenticity and reuse rights are unverified. No physical or scientific qualification, model admission or solver execution.'
+    ].join('\n');
+    read('velocityresult').hidden = false;
+  }
+
+  async function reviewEnergyOnlyVelocity() {
+    clearVelocity();
+    updateVelocityControl();
+    if (read('velocitycheck').disabled) return;
+    const input = lastInput;
+    const selected = displayed;
+    const file = read('velocityfile').files[0];
+    const job = velocityPending = new AbortController();
+    read('velocitycheck').disabled = true;
+    read('velocitystatus').textContent = 'Checking the local claim against the current inspected slice and saved selection…';
+    try {
+      const claim = object(parseJSON(await readFile(file,1048576)),
+        ['schema','binding','pathOnly','sourceBandCount','reciprocalConvention','geometry','stateDeclaration','stencil','derivative','velocity']);
+      if (job.signal.aborted || input !== lastInput || selected !== displayed || file !== read('velocityfile').files[0]) return;
+      if (claim.schema !== 'mp-energy-only-refined-band-velocity-claim@1') throw Error();
+      const binding=object(claim.binding,['exportSHA256','inspectionSHA256','selection']);
+      if (binding.exportSHA256!==input.expected.exportSHA256 ||
+          binding.inspectionSHA256!==input.expected.inspectionSHA256 || canonical(binding.selection)!==canonical(input.selection))
+        throw Object.assign(Error(),{code:'STALE_SELECTION'});
+      const { binding: _binding, ...declaration } = claim;
+      const request = { ...declaration, schema:'mp-energy-only-refined-band-velocity@1',
+        expected:input.expected, selection:input.selection, sourceText:input.sourceText };
+      const value = await inspectEnergyOnlyBandVelocityEvidence(request,job.signal);
+      if (job.signal.aborted || input !== lastInput || selected !== displayed || file !== read('velocityfile').files[0]) return;
+      renderVelocityReview(value,request.derivative);
+      read('velocitystatus').textContent = 'Supplied-data arithmetic check complete. Declarations, provenance and physical meaning remain unverified.';
+    } catch (error) {
+      if (job.signal.aborted || input !== lastInput || selected !== displayed || file !== read('velocityfile').files[0]) return;
+      read('velocityresult').textContent = '';
+      read('velocityresult').hidden = true;
+      read('velocitystatus').textContent = error.code === 'RESOURCE_LIMIT'
+        ? 'The combined claim, inspected slice and receipt exceeds the SDK 1 MiB input limit.'
+        : 'Velocity review withheld. Check the exact current saved selection, energy-only slice, original point map, geometry and supplied stencil evidence.';
+    } finally {
+      if (velocityPending === job) {
+        velocityPending = undefined;
+        updateVelocityControl();
+      }
+    }
   }
 
   async function compareOriginal() {
@@ -188,9 +275,10 @@ export function mountBandSlice(root) {
     }
   }
 
-  function clearResult() {
+  function clearResult(forgetVelocity = false) {
     displayed = undefined;
     clearEvidence(true);
+    clearVelocity(forgetVelocity);
     pending?.abort();
     pending = undefined;
     pairPending?.abort();
@@ -208,7 +296,7 @@ export function mountBandSlice(root) {
   }
 
   function reset() {
-    clearResult();
+    clearResult(true);
     loaded = undefined;
     lastInput = undefined;
     read('identity').textContent = '';
@@ -247,7 +335,7 @@ export function mountBandSlice(root) {
   async function inspect(reload) {
     if (reload) reset();
     else if (!loaded) return;
-    clearResult();
+    clearResult(reload);
     const request = pending = new AbortController();
     read('compare').disabled = true;
     read('status').textContent = 'Checking the slice and selection…';
@@ -300,10 +388,12 @@ export function mountBandSlice(root) {
         (input.expected.inspectionSHA256 ? ' Saved selection matches.' : '') +
         (read('save').hidden ? ' Saving is unavailable for this selection.' : '');
       read('compare').disabled = !firstPhase || !lastInput;
+      updateVelocityControl();
     } catch (error) {
       if (request.signal.aborted) return;
       lastInput = {readFailure:error.code || 'VALIDATION_FAILED'};
       read('compare').disabled = !firstPhase;
+      updateVelocityControl();
       read('status').textContent = error.code==='STALE_SELECTION'
         ? 'The selection conflicts with the slice or its independent checks. Restore the pinned selection or change the receipt.'
         : 'Check the UTF-8 slice, file sizes, spin channels and selection format.';
@@ -316,6 +406,8 @@ export function mountBandSlice(root) {
   read('property').addEventListener('change',()=>clearEvidence());
   read('verify').addEventListener('click',compareOriginal);
   read('forget').addEventListener('click',()=>clearEvidence(true));
+  read('velocityfile').addEventListener('change',()=>clearVelocity());
+  read('velocitycheck').addEventListener('click',reviewEnergyOnlyVelocity);
   for (const name of axes) read(name).addEventListener('change',()=>inspect(false));
   read('load').addEventListener('click',()=>inspect(true));
   read('clear').addEventListener('click',()=>{
