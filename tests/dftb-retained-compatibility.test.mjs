@@ -55,6 +55,12 @@ test('authenticates and reviews the exact 28 retained structures without promoti
   assert.equal(reduced.surfaceCount, 4);
   assert.equal(reduced.recordMethodPairs, 0);
   assert.equal(reduced.eligibleToRun, false);
+  const syntheticPair = { key: 'synthetic-record|synthetic-family|draft|'+ 'a'.repeat(64),
+    outputs: [{ output: 'band-energies', decision: 'excluded', reasons: ['synthetic-control'] }], eligibleToRun: false };
+  const deduped = reduceDFTBCompatibilitySurfaces(['standalone','workbench','sdk','agent'].map(surface => ({ surface,
+    rows: [structuredClone(syntheticPair)] })));
+  assert.equal(deduped.recordMethodPairs, 1);
+  assert.deepEqual(deduped.rows[0], syntheticPair);
 });
 
 test('rejects a bad pinned pack, duplicate records, invalid context and conflicting surface summaries', async () => {

@@ -44,8 +44,8 @@
       "path": "apps/headless/src/project-import-compat.ts"
     },
     {
-      "bytes": 50604,
-      "sha256": "3634ac3cdcdf82a5a1c0660a6bd527828d6a92839ba03a13a370c45421b991e9",
+      "bytes": 50603,
+      "sha256": "91f5dc7b5e956e47228e2499eeb75600e8f87ef342e18c9fb0fe6ffd82f00f88",
       "path": "apps/headless/src/project-research-package.ts"
     },
     {
@@ -364,8 +364,8 @@
       "path": "packages/thermoelectric/src/scalar.ts"
     },
     {
-      "bytes": 22076,
-      "sha256": "222c2e6de1f02fe94fd87d96c7103284b047025d9a106cd68b3732ff2ce81361",
+      "bytes": 24245,
+      "sha256": "aed239e970238504384c9c21970d9531349aa0684ab3a85ce5487f74d815298e",
       "path": "scripts/verify-indexed-source-profile.mjs"
     },
     {
@@ -427,6 +427,71 @@
       "bytes": 605,
       "sha256": "c23f7bec7581f5618b74b5f7883fe9fe0beaabfd2a571f3da60da411d7de05ae",
       "path": "tests/thermoelectric/oracles.json"
+    },
+    {
+      "path": "apps/headless/src/retained-plane-record.ts",
+      "sha256": "1d91f87f43d32331e5e74a5e4efbb46bc873d87fa0f00428b46f325de9355626",
+      "bytes": 8289
+    },
+    {
+      "path": "apps/web/owned-workbench/dftb-review-panel.mjs",
+      "sha256": "5b0a141340a3e6396f8649be1f3f621cbd6268d4df6abc5bd71ae02c08ba18b7",
+      "bytes": 12775
+    },
+    {
+      "path": "apps/web/owned-workbench/entry.mjs",
+      "sha256": "6d38ea532727db63881c8cc61faf616bff66e26927d5c797fab23268433d7a79",
+      "bytes": 103890
+    },
+    {
+      "path": "apps/web/owned-workbench/index.html",
+      "sha256": "fea1be74ec62f3b7b399b541d3d927cfa1e08463c50327714bef60981ddaef08",
+      "bytes": 73852
+    },
+    {
+      "path": "apps/web/owned-workbench/retained-plane-view.mjs",
+      "sha256": "1c50fd9eb789046bddfb1f8353712de7476688d515b3c98f00a12bf3f5648627",
+      "bytes": 149853
+    },
+    {
+      "path": "apps/web/owned-workbench/wannier90-hr-view.mjs",
+      "sha256": "b71ffec8bc216b83ff45d55ad02d9fc8719d2cbd278f6f5225ab289820143eb4",
+      "bytes": 2584
+    },
+    {
+      "path": "packages/contracts/schemas/v1/Element.schema.json",
+      "sha256": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+      "bytes": 1432
+    },
+    {
+      "path": "packages/data/src/wannier90-hr-review.mjs",
+      "sha256": "ab7df252161e3b2765a749c7c2fa6e844e1e2b3d7e310eeb72fa40056c572720",
+      "bytes": 8443
+    },
+    {
+      "path": "packages/sdk/src/dftb-parameter-preflight.mjs",
+      "sha256": "137f3ea9ed3e2ffa764e221216bd6118f8d61e5fa9a51ccdc898749ec7356a18",
+      "bytes": 13308
+    },
+    {
+      "path": "packages/sdk/src/dftb-retained-compatibility-agent.mjs",
+      "sha256": "2aa86537f37ceb43668bc78b16629026f0d7f2b13620750fd1e01688d547aef0",
+      "bytes": 1418
+    },
+    {
+      "path": "packages/sdk/src/dftb-retained-compatibility.mjs",
+      "sha256": "a9636af9528fc159b73cb4f92247e74818d335406f0c78d061d254f5e98d8971",
+      "bytes": 7608
+    },
+    {
+      "path": "packages/sdk/src/wannier90-hr-review-native.mjs",
+      "sha256": "e053e1e5fcc0d3e84c9f7dba8d837bdf928fca29b57eb8e4bdd3fa344265abc5",
+      "bytes": 808
+    },
+    {
+      "path": "scripts/owned-workbench-manifest.json",
+      "sha256": "bad0ab71402e1c9c9f91817dcd40132ae1924f0a069fd0d659803cf0f22d7b7d",
+      "bytes": 76045
     }
   ],
   "assets": []

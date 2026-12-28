@@ -110,8 +110,8 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "sha256": "3634ac3cdcdf82a5a1c0660a6bd527828d6a92839ba03a13a370c45421b991e9",
-      "bytes": 50604
+      "sha256": "91f5dc7b5e956e47228e2499eeb75600e8f87ef342e18c9fb0fe6ffd82f00f88",
+      "bytes": 50603
     },
     {
       "path": "apps/headless/src/project-session.ts",
@@ -135,8 +135,8 @@
     },
     {
       "path": "apps/headless/src/retained-plane-project.ts",
-      "sha256": "14326e4549f111def837a79045a0c18d8ca13f7df7c6fbe65ea2c2932c83e1dc",
-      "bytes": 13646
+      "sha256": "1fd81b9ab8491edfa023089365e2c5ff03bbce239494b971f3848b5d34b2b057",
+      "bytes": 6558
     },
     {
       "path": "apps/headless/src/shared-material-study-session.ts",
@@ -375,8 +375,8 @@
     },
     {
       "path": "apps/web/owned-workbench/dftb-review-panel.mjs",
-      "sha256": "abd53c099ea75189f122ce8fa06272b0e2473bd29a6c1c7095209222bee46e6d",
-      "bytes": 11163
+      "sha256": "5b0a141340a3e6396f8649be1f3f621cbd6268d4df6abc5bd71ae02c08ba18b7",
+      "bytes": 12775
     },
     {
       "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",
@@ -385,8 +385,8 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "sha256": "faf86719830fb2982d8e1fda17627a6371338f46157cd89b089a7222c468e1f8",
-      "bytes": 103772
+      "sha256": "6d38ea532727db63881c8cc61faf616bff66e26927d5c797fab23268433d7a79",
+      "bytes": 103890
     },
     {
       "path": "apps/web/owned-workbench/fixtures/retained-spinor-projection-v2.json",
@@ -425,8 +425,8 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "sha256": "75568fbd44d530d781731cff6d2b1a2249afb828bdf3b0e1bba00cf19b8d921f",
-      "bytes": 73569
+      "sha256": "fea1be74ec62f3b7b399b541d3d927cfa1e08463c50327714bef60981ddaef08",
+      "bytes": 73852
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -540,8 +540,8 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "ce70e65f5b92735845ad84bdd406d89debcc58c4944aeb7b9ae79cc414ac08a3",
-      "bytes": 148380
+      "sha256": "1c50fd9eb789046bddfb1f8353712de7476688d515b3c98f00a12bf3f5648627",
+      "bytes": 149853
     },
     {
       "path": "apps/web/owned-workbench/retained-selection-controls.mjs",
@@ -1300,8 +1300,8 @@
     },
     {
       "path": "packages/chains/src/molecular-compatibility.mjs",
-      "sha256": "d2b32dd5e288c8332ccf86f7f8c6cf65c711db658370447949bd24c4d5c9681a",
-      "bytes": 9261
+      "sha256": "1174feb0c7c578a5ffdc1895b950e7537f4079d4fddcc9c1c47b735c4cf90142",
+      "bytes": 17484
     },
     {
       "path": "packages/chains/src/munro-ceramic-service.ts",
@@ -2200,8 +2200,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "4517d37532b8fca800910ed9e5adfa32a7244f2f97f9e6dcf76bf22fccd4dae7",
-      "bytes": 75252
+      "sha256": "bad0ab71402e1c9c9f91817dcd40132ae1924f0a069fd0d659803cf0f22d7b7d",
+      "bytes": 76045
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",
@@ -2232,6 +2232,31 @@
       "path": "THIRD_PARTY_NOTICES",
       "sha256": "5098ae93d8a4a8bdb4d7b9bb5e7e9b22aa7bb16b9ddf3e8918b2f60ea3a97bfa",
       "bytes": 7934
+    },
+    {
+      "path": "apps/headless/src/retained-plane-record.ts",
+      "sha256": "1d91f87f43d32331e5e74a5e4efbb46bc873d87fa0f00428b46f325de9355626",
+      "bytes": 8289
+    },
+    {
+      "path": "apps/web/owned-workbench/wannier90-hr-view.mjs",
+      "sha256": "b71ffec8bc216b83ff45d55ad02d9fc8719d2cbd278f6f5225ab289820143eb4",
+      "bytes": 2584
+    },
+    {
+      "path": "packages/data/src/wannier90-hr-review.mjs",
+      "sha256": "ab7df252161e3b2765a749c7c2fa6e844e1e2b3d7e310eeb72fa40056c572720",
+      "bytes": 8443
+    },
+    {
+      "path": "packages/sdk/src/dftb-retained-compatibility.mjs",
+      "sha256": "a9636af9528fc159b73cb4f92247e74818d335406f0c78d061d254f5e98d8971",
+      "bytes": 7608
+    },
+    {
+      "path": "packages/sdk/src/wannier90-hr-review-native.mjs",
+      "sha256": "e053e1e5fcc0d3e84c9f7dba8d837bdf928fca29b57eb8e4bdd3fa344265abc5",
+      "bytes": 808
     }
   ],
   "assets": [
