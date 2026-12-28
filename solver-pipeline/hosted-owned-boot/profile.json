@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "sourceBase": "be91758c053b4f3e157325700b17dfaed3c812a7",
+  "sourceBase": "dd76b4419e96088e333657452a8b126452c18558",
   "scope": "owned-workbench-stock-chrome-boot-and-selection",
   "buildManifestSHA256": {
-    "withoutOpenChemLib": "a06107a26a65d59eb74a2968c9e64e2f321eb38fc9d8dabfa64d04ee1362c007"
+    "withoutOpenChemLib": "b68caf53ac426e43f1b628b4c287423f9dbef09e9e47cf2745fd217c15df017f"
   },
   "activeBuildVariants": [
     "withoutOpenChemLib"
@@ -63,9 +63,9 @@
     },
     {
       "path": "apps/headless/src/cafes-field-records.mjs",
-      "gitBlob": "3f684c70b46544537092effa3dd7510d2b9618a5",
-      "sha256": "eddd97e9f03aa251692a26f412e57f06054ea308e51fddcf426f86584abd1adb",
-      "bytes": 9275
+      "gitBlob": "103fe0b9072c893ad66484c8abf04c5a49b22411",
+      "sha256": "1bd6daca430da65c1d3646f8121ecf6ab598488669379f6d3d07e3f1103514cf",
+      "bytes": 9978
     },
     {
       "path": "apps/headless/src/candidate-terminal-project.ts",
@@ -405,9 +405,9 @@
     },
     {
       "path": "apps/web/generated-discovery/condition-table.mjs",
-      "gitBlob": "a4b038896216f3dcfce37db906d907cd59bee5f6",
-      "sha256": "fe66dc8535291a05d7864677274d9c77d2db0345bc4d35f77320fb74e080a0bf",
-      "bytes": 10058
+      "gitBlob": "cbc5083c0687db518a568293da048c588b14e53e",
+      "sha256": "dfb7e46ebd9525371e4116f543aa6bbfe0b960d49489192ee616c2434d7883cf",
+      "bytes": 11536
     },
     {
       "path": "apps/web/generated-discovery/view.mjs",
@@ -477,9 +477,9 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "gitBlob": "74558219c7bd9018e6cc5856a2c145cc24c4d143",
-      "sha256": "12992f9a7453fec98589257081257a0bfdca57aa86adbd77fb100a4317eabda0",
-      "bytes": 98013
+      "gitBlob": "c4c97797021c7812d4241265b36b8853a8785856",
+      "sha256": "03f2de19aa359f59fdadcb474c95092d1ae4b3f603ddc224dc2485e80f721596",
+      "bytes": 103616
     },
     {
       "path": "apps/web/owned-workbench/fixtures/retained-spinor-projection-v2.json",
@@ -519,9 +519,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "fe0b2b6e4767c7548b50f495ecf073556b043bc0",
-      "sha256": "c8387de03d66564d9c75d28a68ea13977e27a14b9211762b99077980699df872",
-      "bytes": 71461
+      "gitBlob": "748b780d4d5dd0004e455e32e053cf2027e69c48",
+      "sha256": "82b2131cceed59c8319c6b40d0bee1ea77723e72897675c1429b8beff57dc858",
+      "bytes": 72745
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -776,6 +776,12 @@
       "bytes": 4281
     },
     {
+      "path": "dataviewer/cif-inspection.mjs",
+      "sha256": "65ecd3dae22cec723e46798bf21e74639e698aa0cd85e0a1a1a8117bb9bc9544",
+      "bytes": 6528,
+      "gitBlob": "7f6838485621f7147d4c71f8e44c50232cb6f038"
+    },
+    {
       "path": "dataviewer/clients/cafes-spatial-catalogue.mjs",
       "gitBlob": "9139185520d8823ca272eaf83e8050fbd05bea88",
       "sha256": "f5e486517d4c8c7cecc05aa30a5620bbbe4a4b9e6c12ee336db7d0f9a38b78f2",
@@ -795,9 +801,9 @@
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
-      "gitBlob": "daf36485c55e5416cbfaaeb47af1736ea7df3e98",
-      "sha256": "ee4d174d2ec023ae1add345893dc68ca1403688e2eb75efe61bd715b18ace7f5",
-      "bytes": 37343
+      "gitBlob": "13172ac9ced68a1dcd95c1f373f5c46b07fd5d56",
+      "sha256": "abeedcb1d9e04cfd753e0869fc2b09eddad9a655bb835044c12629446c228e8e",
+      "bytes": 42300
     },
     {
       "path": "dataviewer/clients/provider-pacing.mjs",
@@ -825,9 +831,9 @@
     },
     {
       "path": "dataviewer/crystal/lattice.mjs",
-      "gitBlob": "c6e02f419c2f6586d9c4b29591ab759acebc3788",
-      "sha256": "bf6813dceb2d5f444847aca91e09b4a9a092cef122dc8d8ac9603ce252c662c4",
-      "bytes": 21768
+      "gitBlob": "86dc2ef0314ee97f2389a4a3de7464c510e1dce6",
+      "sha256": "8689766ad9d9f6a3604d5ab9e7246a798e9dd5582171b57d3efccdeaeb52dd86",
+      "bytes": 23594
     },
     {
       "path": "dataviewer/crystal/record-geometry.mjs",
@@ -878,16 +884,16 @@
       "bytes": 44950
     },
     {
-      "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
-      "gitBlob": "b6f0ae5f3f4907d4d4dcbbc36cddf1b08a6840d7",
-      "sha256": "addc687310ed21ab42067ea413e48a0b8dabc61a311c3a6c1de3cc62785146c1",
-      "bytes": 9962
-    },
-    {
       "path": "dataviewer/solvers/adapters/browser-worker-capacity.mjs",
       "sha256": "7cd9d8ea3d9fc3309193725f889181553b8438bad55abbd3d55c817115e70895",
       "gitBlob": "a4c52bac7e7444ce883eccfedc2f907eac1f7673",
       "bytes": 3236
+    },
+    {
+      "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
+      "gitBlob": "b6f0ae5f3f4907d4d4dcbbc36cddf1b08a6840d7",
+      "sha256": "addc687310ed21ab42067ea413e48a0b8dabc61a311c3a6c1de3cc62785146c1",
+      "bytes": 9962
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
@@ -1724,6 +1730,12 @@
       "bytes": 533
     },
     {
+      "path": "packages/chains/src/study-attempt-history.mjs",
+      "sha256": "7dc7a317baa2eab98b15b393f7cd939f0a073c615c541d1518ae783821e3878d",
+      "bytes": 8264,
+      "gitBlob": "54f1fc53b6cf322e82b9307b3dfbf6e6c8b6186e"
+    },
+    {
       "path": "packages/chains/src/study-settlement.ts",
       "gitBlob": "523aa69d3eea38e787c5652d088c856b1761080c",
       "sha256": "214447b5a3c3503cda5e8c0cdacc3945a4201219e696d3cc71bb243787ce8856",
@@ -1935,21 +1947,21 @@
     },
     {
       "path": "packages/data/src/cafes-derived-field.mjs",
-      "gitBlob": "cac80b72228dbebe79c550d681cb3670b671952e",
-      "sha256": "177d2aa76a1add613babea98ddb347262655258da307f335a89320670a65cf25",
-      "bytes": 8088
-    },
-    {
-      "path": "packages/data/src/cafes-grid-evidence.mjs",
-      "gitBlob": "a92b0b6fcc9230397ddfc94995fd4a8e84ecc1e7",
-      "sha256": "60c59c29e3e85a1bf8dd384b12f2d6e833737d9b338204bacbf8e47589369b3a",
-      "bytes": 6336
+      "gitBlob": "6f68007fcf386f62cafb8c30f7c87d0b5f99eca1",
+      "sha256": "2b0ff7280dda7079b5d1aaff60e233747e63f4ded9b83a83bc5278853b1a2178",
+      "bytes": 8954
     },
     {
       "path": "packages/data/src/cafes-frontier-groups.mjs",
       "gitBlob": "361592611bbd37274b744ac11c1dd4d0c4381c96",
       "sha256": "e7faec89bbaa85026a1e5341753509b33ecd9d6a6413838bf1b11b84fbd829d3",
       "bytes": 2551
+    },
+    {
+      "path": "packages/data/src/cafes-grid-evidence.mjs",
+      "gitBlob": "a92b0b6fcc9230397ddfc94995fd4a8e84ecc1e7",
+      "sha256": "60c59c29e3e85a1bf8dd384b12f2d6e833737d9b338204bacbf8e47589369b3a",
+      "bytes": 6336
     },
     {
       "path": "packages/data/src/catalogue.ts",
@@ -1962,6 +1974,12 @@
       "gitBlob": "9a6c4d26161954aa1391e2416c086fd35349659b",
       "sha256": "2556f6dd3171a0ca6acad0047e544efca729a61c8e585eeb9d47e2c726e2283a",
       "bytes": 11565
+    },
+    {
+      "path": "packages/data/src/cod-native-cif-evidence.mjs",
+      "sha256": "aa6403351e14c80e8f768ab2d499c6a83cd0884ee1859f8f1d4d1a9007f9191d",
+      "bytes": 4044,
+      "gitBlob": "0cd4d9facb8623e2667fc1218fb8283fe102f17e"
     },
     {
       "path": "packages/data/src/documentary-evidence/nist-jv1002-transport-observation-v1.json",
@@ -1977,9 +1995,9 @@
     },
     {
       "path": "packages/data/src/external-periodic-structure.ts",
-      "gitBlob": "6f1fbc1d89bef3791552818c07de61bc42943b27",
-      "sha256": "39d881db3df23ac6456220c9ff53d5b7613caf7776ddf917da737be3cbd918c0",
-      "bytes": 20228
+      "gitBlob": "a4bc90ea1551003fb09c45e5f8770cd60f64efc8",
+      "sha256": "3ee2865630dcb653843fca49834a5458971946d0b15d9cb5be9af31a99dfc5da",
+      "bytes": 26711
     },
     {
       "path": "packages/data/src/literature-reference.ts",
@@ -2390,10 +2408,22 @@
       "bytes": 217
     },
     {
+      "path": "packages/sdk/src/chain-invalidation-native.mjs",
+      "sha256": "05487004f30846d2c37bcb49b12d721b57921260f84a75d24bd51713fb9d2c45",
+      "bytes": 376,
+      "gitBlob": "9aca25549bd99c596201ca404d6560ba4af1c5f8"
+    },
+    {
       "path": "packages/sdk/src/dftb-parameter-preflight.mjs",
       "gitBlob": "4a33e9e9554d48898422d62d396fe43692d8a662",
       "sha256": "137f3ea9ed3e2ffa764e221216bd6118f8d61e5fa9a51ccdc898749ec7356a18",
       "bytes": 13308
+    },
+    {
+      "path": "packages/sdk/src/discovery-attrition-native.mjs",
+      "sha256": "b23c7e63e53e58347c152b64f874d2aa267a872710d4268f77a54434a51bbe16",
+      "bytes": 824,
+      "gitBlob": "74a8c37648ca27788470e73df1a27bdcc237ba24"
     },
     {
       "path": "packages/sdk/src/gpujs-matmul-agent.mjs",
@@ -2649,9 +2679,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "6c88846e3aef88624878ae448e71b0aaf199b91b",
-      "sha256": "f4ee3bac82f6c61d28eea5ef9dac2573c25e2f6e4aee902abaaebc3405f0bc41",
-      "bytes": 73841
+      "gitBlob": "82ea02433e4102f93e35789749d4876cbc228b7b",
+      "sha256": "9820bcdb8be5e00fbc12889791e2ae66a7322630241ea99c4f1d29a8a5473e0b",
+      "bytes": 74622
     },
     {
       "path": "scripts/owned-workbench-run-receipt.mjs",

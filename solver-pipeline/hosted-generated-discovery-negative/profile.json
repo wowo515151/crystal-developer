@@ -1,16 +1,16 @@
 {
   "scope": "generated-discovery-negative-native",
-  "sourceBase": "df192c472546d0d360017983f5b49b4af6dcf9ab",
+  "sourceBase": "dd76b4419e96088e333657452a8b126452c18558",
   "version": 1,
   "files": [
     {
-      "bytes": 10328,
-      "sha256": "92c1e404cf62b09c204efa833b8b57b3f5a8ff933bf16772d3b5eacfb4b2448d",
+      "bytes": 10352,
+      "sha256": "ca32db3701f33b0932a25ae4ffef394a498b652a2d9aa1c75f69dcbecc81c2bd",
       "path": "apps/headless/src/candidate-terminal-project.ts"
     },
     {
-      "bytes": 14855,
-      "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3",
+      "bytes": 16356,
+      "sha256": "5985c93271759446882320b02696cfa31c510b82dbc7e0156e4ffa7dc2a80873",
       "path": "apps/headless/src/generated-discovery-project-core.ts"
     },
     {
@@ -20,7 +20,7 @@
     },
     {
       "bytes": 7098,
-      "sha256": "ca9a18017f9e687192c347703231654ded8ce95feccac4d8f8e97f833da81d9d",
+      "sha256": "3778cf397b145489c1a12ba766e44edf387bf519a840bc2dfdb6e61005f66cf6",
       "path": "apps/headless/src/generated-discovery-source-inventory.json"
     },
     {
@@ -39,18 +39,18 @@
       "path": "apps/headless/src/native-catalogue-query-project.ts"
     },
     {
-      "bytes": 2606,
-      "sha256": "a4b0202a8552d1871ec3f09c35af45df7eeae6345a0098d277b6df074b4b0a2f",
+      "bytes": 3008,
+      "sha256": "1a027bf180af50b6e150ad515fa6c2f6495c975769256b8910ed907b0c4a8e69",
       "path": "apps/headless/src/project-import-compat.ts"
     },
     {
-      "bytes": 36820,
-      "sha256": "5aa33ee6fd3edce1f934bec61140ebb7f133ae33e01f03f70be8a439ee8db0c8",
+      "bytes": 50604,
+      "sha256": "3634ac3cdcdf82a5a1c0660a6bd527828d6a92839ba03a13a370c45421b991e9",
       "path": "apps/headless/src/project-research-package.ts"
     },
     {
-      "bytes": 7792,
-      "sha256": "d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159",
+      "bytes": 8472,
+      "sha256": "d5ceeeb2438cf906068f2740b261c748979d0cf0b73f85615e46421198a09e15",
       "path": "apps/headless/src/project-session.ts"
     },
     {
@@ -89,18 +89,18 @@
       "path": "packages/candidates/src/terminal-hypotheses.ts"
     },
     {
-      "bytes": 16375,
-      "sha256": "dbf7f303c10284bca76651a12ad81fcd124f79e19b96866ff928ab9adff7057b",
+      "bytes": 17018,
+      "sha256": "70949c9f8252d0e95d573dea567921f4b1a8195784faf2a3ad2b61ade90c9b4d",
       "path": "packages/ceramics/src/elastic.ts"
     },
     {
-      "bytes": 27000,
-      "sha256": "ea6129c5fbb9793d63cc0abd58ce65b21642fc0310858da0939faaabd504189c",
+      "bytes": 33018,
+      "sha256": "6e7b5b12163773223bc51bd9aaebf7b5eb2a177f1d81987ee3928d9648d45f3a",
       "path": "packages/chains/src/candidate-proposal-service.ts"
     },
     {
-      "bytes": 11621,
-      "sha256": "ce91ed67514cd37c7989a93821fbf056e06b5b5cdd3cc9cce5c2e8f2188b8958",
+      "bytes": 15003,
+      "sha256": "d2d81f9b21767957a75e344bd3b45474826c9f928c4fa57fa77cf121910e8eb1",
       "path": "packages/chains/src/chain-executor.ts"
     },
     {
@@ -134,13 +134,13 @@
       "path": "packages/core/src/material-flow.ts"
     },
     {
-      "bytes": 43012,
-      "sha256": "735b947fc5a3218599f9981a8b7a291e2dd69bb76859dae68f14bb68d0986374",
+      "bytes": 43034,
+      "sha256": "77716da5791184ba42579aec8742203e3cb9330d0bcdca098b5da52d411e4c36",
       "path": "packages/core/src/process.ts"
     },
     {
-      "bytes": 28897,
-      "sha256": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47",
+      "bytes": 29443,
+      "sha256": "33e9dbb06b630d3ac8854fbc887f6358dc1feb812bd31494b0c3620955f20f91",
       "path": "packages/core/src/properties.ts"
     },
     {
@@ -169,8 +169,8 @@
       "path": "packages/core/src/structures.ts"
     },
     {
-      "bytes": 40054,
-      "sha256": "03b25b1d65c694649ae3c38e1c46e8a6b9842fdec05caf45440a4a3d124a4c94",
+      "bytes": 41291,
+      "sha256": "464e298d010c83e040c60311ea91d83bf8c9e69f43c686ea80dd4d4c2b203779",
       "path": "packages/data/src/catalogue.ts"
     },
     {
@@ -299,8 +299,8 @@
       "path": "packages/planner/src/search.ts"
     },
     {
-      "bytes": 15265,
-      "sha256": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+      "bytes": 15312,
+      "sha256": "6f5dcdfc2ac0f7fda4c7e3f0c09f4a7a7ede7ecb78b30957370312f6af2682ab",
       "path": "packages/projects/src/owned-project-contracts.ts"
     },
     {
@@ -309,8 +309,8 @@
       "path": "packages/projects/src/research-native-synthetic-pack.ts"
     },
     {
-      "bytes": 6262,
-      "sha256": "48e0fa5b8cdb0f1c62e3a14be6e154ea1b8031282da9eee7ff2cf602987e7258",
+      "bytes": 7556,
+      "sha256": "6f6aa4260f7653b4db31d672eaad89bc728c5aef1afec5b47450b35a4b3defa2",
       "path": "packages/projects/src/research-package-dependencies.ts"
     },
     {
@@ -319,19 +319,29 @@
       "path": "packages/projects/src/research-package.ts"
     },
     {
-      "bytes": 22938,
-      "sha256": "e41bd38c7ce281506815efac642ba4750e7be901814c6aaa5b12fc5b412a7249",
+      "bytes": 24709,
+      "sha256": "95ba46174490e5ed1ea5c8bed36b7f94c345aadc552baefa37835c875226ad21",
       "path": "packages/projects/src/store.ts"
     },
     {
-      "bytes": 6580,
-      "sha256": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc",
+      "bytes": 6879,
+      "sha256": "ef234a8fb77fa9c3cd4ad8511c4a4ea29adb3017b2213baa04fc0c41e44ca6f0",
       "path": "packages/runner/src/scheduler.ts"
     },
     {
       "bytes": 3871,
       "sha256": "f90d0cc5de7727069aba332fbfaab3d8504dc6430bfc769a24de1326674506c9",
       "path": "packages/sdk/src/candidate-proposal-agent.mjs"
+    },
+    {
+      "path": "packages/sdk/src/discovery-attrition-agent.mjs",
+      "sha256": "be70758870a4489e8ddd1352eb61fa133f88d3c467196f5c9966ce4e2be15485",
+      "bytes": 1806
+    },
+    {
+      "path": "packages/sdk/src/discovery-attrition-native.mjs",
+      "sha256": "b23c7e63e53e58347c152b64f874d2aa267a872710d4268f77a54434a51bbe16",
+      "bytes": 824
     },
     {
       "bytes": 668,
@@ -364,8 +374,8 @@
       "path": "scripts/examples/generated-discovery-negatives.mjs"
     },
     {
-      "bytes": 17209,
-      "sha256": "1a00d0c0f16c0823264e284af82fef957a0aef15e3977cf78711bb9d17baa967",
+      "bytes": 22076,
+      "sha256": "222c2e6de1f02fe94fd87d96c7103284b047025d9a106cd68b3732ff2ce81361",
       "path": "scripts/verify-indexed-source-profile.mjs"
     },
     {
@@ -377,6 +387,11 @@
       "bytes": 2297,
       "sha256": "3c267e210aba277d21951647f98b254d35b6a68a9911833e65c0565ff857402f",
       "path": "tests/ceramics/reference.json"
+    },
+    {
+      "path": "tests/discovery-attrition.test.mjs",
+      "sha256": "7ccb044ac2b07f23234182d5f075b91cc534fe55d16967c3644200cdcdf7bd18",
+      "bytes": 20389
     },
     {
       "bytes": 8203,
@@ -397,6 +412,11 @@
       "bytes": 10618,
       "sha256": "56dae294490e255e9cbb48e7e3dd108c1031c8e81cf31ff84bc84124c8943a5b",
       "path": "tests/models/fixtures.ts"
+    },
+    {
+      "path": "tests/native-evidence-discovery.test.mjs",
+      "sha256": "8084aef1300f9645c6ca8b74619a888d68687ce3741e0ba1e22836ef598a938f",
+      "bytes": 6434
     },
     {
       "bytes": 23389,
