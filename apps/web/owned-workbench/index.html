@@ -304,6 +304,16 @@
     <section id="retained-plane-panel" data-independent-chain-view>
       <h2>Retained JARVIS reciprocal-plane geometry</h2>
       <p>Computed source geometry. Physical phase and measured properties remain unknown.</p>
+      <details data-part="published-reference-inspector" aria-describedby="published-reference-help">
+        <summary>Inspect published electronic reference facts</summary>
+        <p id="published-reference-help">Select one exact retained record to inspect published energy anchors and the partial printed PROCAR state. These references are for screening only: no project score, exact calculation match, scientific validation, or holdout admission follows. Source bytes and archive members remain unopened.</p>
+        <label>Exact target record
+          <select data-reference="target" aria-describedby="published-reference-help"></select>
+        </label>
+        <button type="button" data-reference="inspect" disabled>Inspect published references</button>
+        <p data-reference="status" role="status" aria-live="polite">Choose an exact target to inspect published screening references.</p>
+        <section data-reference="report" aria-label="Published electronic reference report" hidden></section>
+      </details>
       <button type="button" data-part="load">Load retained structures</button>
       <label>Formula <select data-part="formula" disabled><option value="">All formulas</option></select></label>
       <label>Electronic method, then candidate filter

@@ -22,6 +22,30 @@ const sources = Object.freeze([
     reason: 'The open paper reports bulk rutile LDA/BZW gaps and optimized cell parameters. Method and exact calculation identity differ or remain unbound; this is not a project score or validation.'
   }),
   Object.freeze({
+    id: 'graphite-tu-wien-fig4-direct-interpolation', label: 'TU Wien graphite Figure 4 direct/interpolated reference metadata',
+    primaryUrl: 'https://researchdata.tuwien.at/records/v573m-dsx73',
+    license: 'CC BY 4.0 data per record; POTCAR restricted and excluded',
+    bandVectors: 'direct-PBE-vs-interpolated-PBE-and-GW-files-indexed', projections: 'no state weights in listed Figure 4 band files',
+    exactTargets: 'bulk graphite context; task inputs and member bytes unavailable', state: 'indexed-member-transfer-held',
+    reason: 'Record metadata describes separate direct PBE, interpolated PBE and GW0 Wannier steps. Plot offsets place the Dirac point at K and are not Fermi levels. No listed member was readable; no transfer was retried.'
+  }),
+  Object.freeze({
+    id: 'graphite-tu-wien-fig5-bilayer-projections', label: 'TU Wien graphite Figure 5 bilayer projection metadata',
+    primaryUrl: 'https://researchdata.tuwien.at/records/v573m-dsx73',
+    license: 'CC BY 4.0 data per record; POTCAR restricted and excluded',
+    bandVectors: 'CSV indexed but member unreadable', projections: 'pz and sp2 weights described, values unavailable',
+    exactTargets: 'bilayer graphite; not bound to the retained bulk target', state: 'indexed-member-transfer-held',
+    reason: 'Figure 5 is identified as bilayer graphite. The CSV reader was inaccessible; member bytes and hash remain unknown. No retry or alternate route is used.'
+  }),
+  Object.freeze({
+    id: 'published-graphite-gw-table-iii', label: 'Published bulk graphite GW Table III',
+    primaryUrl: 'https://arxiv.org/pdf/0808.1467',
+    license: 'published numeric reference; no data-member transfer',
+    bandVectors: 'four pi-band eigenvalues at K,H,M,Gamma', projections: 'band labels only; no weights',
+    exactTargets: 'bulk AB graphite context; exact retained calculation match unverified', state: 'published-reference-only',
+    reason: 'Table III reports GW values and a separate TB-GW fit. Preserve its unspecified energy zero; the fitted rows are not an independent prediction.'
+  }),
+  Object.freeze({
     id: 'ntu-published-procar-excerpt', label: 'NTU published PROCAR excerpt (partial facts)',
     primaryUrl: 'https://www.cc.ntu.edu.tw/chinese/epaper/0047/20181220_4709.html',
     license: 'no reuse license established; facts-only reference',

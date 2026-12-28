@@ -7,12 +7,14 @@ import { calculatePublishedSiDifferencesMilliEV, inspectPublishedBandScreening, 
 test('source-first and exact-record selection stay offline and explicit about evidence gaps', async () => {
   const all = await inspectPeriodicBandSources({ mode: 'source-first', targetId: null });
   assert.equal(all.schema, 'periodic-band-source-selection@1');
-  assert.equal(all.rows.length, 9);
+  assert.equal(all.rows.length, 12);
   assert.equal(all.rows.find(row => row.id === 'materialscloud-mc2d-v3').bandVectors, 'documented-for-subset');
   assert.equal(all.rows.find(row => row.id === 'materialscloud-mc2d-v3').projections, 'not-documented');
   assert.equal(all.rows.find(row => row.id === 'aflow-band-json').state, 'withheld');
   assert.equal(all.rows.find(row => row.id === 'materials-project-api').state, 'held-no-authorized-input');
   assert.equal(all.rows.find(row => row.id === 'ntu-published-procar-excerpt').state, 'partial-facts-only');
+  assert.ok(all.rows.some(row => row.id === 'graphite-tu-wien-fig5-bilayer-projections' && row.state === 'indexed-member-transfer-held'));
+  assert.ok(all.rows.some(row => row.id === 'published-graphite-gw-table-iii' && row.state === 'published-reference-only'));
   assert.ok(all.rows.every(row => row.inputBytes === 'not-supplied' && row.scientificValidation === 'not-performed' && row.admission === 'none'));
   const exact = await inspectPeriodicBandSources({ mode: 'record-first', targetId: 'mp-149' });
   assert.equal(exact.targetId, 'mp-149');
@@ -93,8 +95,70 @@ test('second-phase bulk-rutile paper values are exposed as method-specific scree
   assert.equal(reference.latticeCAngstrom, 2.97);
   assert.equal(reference.oxygenInternalParameter, 0.3051);
   assert.match(reference.method, /LDA.*LCAO.*BZW/);
+  assert.deepEqual(reference.tableIII.points, ['Gamma', 'X', 'R', 'Z', 'M', 'A']);
+  assert.deepEqual(reference.tableIII.valenceTopEV, [0, -0.861, -0.924, -1.319, -0.515, -0.419]);
+  assert.deepEqual(reference.tableIII.conductionBottomEV, [3.046, 3.693, 2.950, 3.978, 3.147, 3.545]);
+  assert.deepEqual(result.publishedScreening.rutilePerKDirectEV, [3.046, 4.554, 3.874, 5.297, 3.662, 3.964]);
+  assert.deepEqual(result.publishedScreening.rutileIndirect, {
+    valencePoint: 'Gamma', valenceEV: 0, conductionPoint: 'R', conductionEV: 2.95, gapEV: 2.95
+  });
+  assert.equal(result.publishedScreening.rutilePerKDirectEV[0], 3.046);
+  assert.equal(result.publishedScreening.rutileIndirect.gapEV, 2.95);
+  assert.deepEqual(reference.experimentalCalculationInputCell, {
+    aAngstrom: 4.59373, cAngstrom: 2.95812, oxygenInternalParameter: 0.3053,
+    locator: 'computational details; room-temperature experimental lattice parameters'
+  });
+  assert.deepEqual(reference.optimizedCell, {
+    aAngstrom: 4.6538, cAngstrom: 2.9697, oxygenInternalParameter: 0.3051,
+    locator: 'structural optimization results'
+  });
   assert.match(reference.scope, /exact task identity unverified/);
   assert.equal(result.publishedScreening.projectScore, null);
   assert.equal(result.publishedScreening.holdoutAdmission, 'none');
   assert.ok(result.rows.some(row => row.id === 'published-rutile-bzw-lca-gaps' && row.state === 'published-reference-only'));
+});
+
+test('prototype-named target IDs do not resolve inherited anchor keys', async () => {
+  for (const targetId of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+    const result = inspectPublishedBandScreening(targetId);
+    assert.equal(result.anchorId, null);
+    assert.equal(result.anchor, null);
+    assert.equal(result.ntuPrintedProcar, null);
+    assert.equal(result.projectScore, null);
+    await assert.rejects(inspectPeriodicBandSources({ mode: 'record-first', targetId }));
+  }
+});
+
+test('graphite GW Table III preserves K/H eigenvalues, degeneracies and the fitted-method distinction', async () => {
+  const result = await inspectPeriodicBandSources({ mode: 'record-first', targetId: 'JVASP-48' });
+  const table = result.publishedScreening.anchor.publishedGraphiteGWTable;
+  assert.equal(table.phase, 'bulk AB-stacked graphite; four atoms per unit cell');
+  assert.deepEqual(table.points.K.gw, [-0.736, -0.025, -0.025, 0.917]);
+  assert.deepEqual(table.points.H.gw, [0.020, 0.020, 0.025, 0.025]);
+  assert.equal(result.publishedScreening.graphiteChecks.kPi1ToPi2EV, 0.711);
+  assert.equal(result.publishedScreening.graphiteChecks.hPi2ToPi3EV, 0.005);
+  assert.equal(result.publishedScreening.graphiteChecks.kPi2Pi3DegenerateAtPrintedPrecision, true);
+  assert.equal(result.publishedScreening.graphiteChecks.hPi1Pi2DegenerateAtPrintedPrecision, true);
+  assert.equal(result.publishedScreening.graphiteChecks.hPi3Pi4DegenerateAtPrintedPrecision, true);
+  assert.match(table.tableEnergyZero, /not specified/);
+  assert.match(table.interpretation, /not an independent prediction/);
+  assert.equal(table.noOrbitalWeights, true);
+  assert.equal(result.publishedScreening.projectScore, null);
+});
+
+test('TU Wien graphite members stay held and direct-versus-interpolated distinctions remain separate', async () => {
+  const result = await inspectPeriodicBandSources({ mode: 'record-first', targetId: 'JVASP-48' });
+  const record = result.publishedScreening.anchor.tuWienRecord;
+  assert.equal(record.dataLicense, 'CC BY 4.0 per record');
+  assert.equal(record.figure4.pbeDirectStep, 6);
+  assert.equal(record.figure4.pbeWannierStep, 5);
+  assert.equal(record.figure4.gw0WannierStep, 4);
+  assert.equal(record.figure4.pbePlotOffsetEV, 6.7);
+  assert.match(record.figure4.offsetMeaning, /neither offset is the OUTCAR Fermi energy/);
+  assert.equal(record.figure4.verifiedPoints, 0);
+  assert.match(record.figure5.phase, /bilayer graphite/);
+  assert.equal(record.figure5.rawSHA256, null);
+  assert.match(record.figure5.expectedColumns, /pz weights and sp2 weights/);
+  assert.equal(record.figure5.verifiedPoints, 0);
+  assert.match(record.scope, /no archive\/member bytes/);
 });

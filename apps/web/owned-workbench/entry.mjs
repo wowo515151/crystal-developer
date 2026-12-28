@@ -20,6 +20,7 @@ import { readChainEReplaySource, prepareChainEReplay, compareChainEReplay, saveC
 import { readChainBReplaySource, saveChainBReplay, saveChainBNativeEvidence, readChainBReplayReceipts } from '../../headless/src/chain-b-replay.ts';
 import { SharedMaterialStudySession } from '../../headless/src/shared-material-study-session.ts';
 import { mountRetainedPlaneView } from './retained-plane-view.mjs';
+import { mountPeriodicReferenceInspector } from './periodic-reference-inspector-view.mjs';
 import { mountBandSlice } from './band-slice-view.mjs';
 import { mountMolecularCompatibility } from './molecular-compatibility-view.mjs';
 import { mountResearchCampaignCustody } from './research-campaign-custody-view.mjs';
@@ -509,6 +510,8 @@ const retainedPlaneView = mountRetainedPlaneView(byId('retained-plane-panel'), {
   prepareRestore: text => projectRestore.prepareInspection(text),
   changed: current => showProjectState(current) });
 window.addEventListener('pagehide', event => { if (!event.persisted) retainedPlaneView.dispose(); });
+const periodicReferenceInspector = mountPeriodicReferenceInspector(byId('retained-plane-panel'));
+window.addEventListener('pagehide', event => { if (!event.persisted) periodicReferenceInspector.dispose(); });
 const phaseId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:phase';
 const structureId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:structure';
 let scene;
