@@ -1,3 +1,16 @@
+import { inspectJson } from '../../contracts/src/json.ts';
+
+// Array iteration skips missing entries. Check the complete wire object before
+// any access, including vector components and individual proposed atom maps.
+function inspectEvidence(value) {
+  try {
+    inspectJson(value, { maxDepth: 8, maxArrayLength: 4096, maxProperties: 12,
+      maxNodes: 52000, maxBytes: 1048576 });
+  } catch {
+    fail('VALIDATION_FAILED');
+  }
+}
+
 const sha256 = /^[a-f0-9]{64}$/;
 const stereoValues = new Set(['none', 'unspecified', 'R', 'S', 'r', 's', 'E', 'Z']);
 const bondStereoValues = new Set(['none', 'up', 'down', 'either', 'unknown']);
@@ -65,6 +78,8 @@ function canonicalBonds(bonds) {
 
 /** Bind the proposed source coordinates and atom order to an independent extraction from the exact retained record bytes. */
 export function assertMolecularSourceCoordinateExtraction(endpointValue, extractedValue) {
+  inspectEvidence(endpointValue);
+  inspectEvidence(extractedValue);
   const endpointData = endpoint(endpointValue);
   exact(extractedValue, ['recordSHA256', 'atomNumbers', 'coordinates']);
   digest(extractedValue.recordSHA256);
@@ -95,6 +110,8 @@ function inspectOneMapping(reference, candidate, mapping) {
   }
   const mappedBonds = reference.bonds.map(({ a, b, order, stereo }) => {
     const first = mapping[a], second = mapping[b];
+    // Sorting an edge must not silently transfer its wedge to the other atom.
+    if (first > second && (stereo === 'up' || stereo === 'down')) reasons.add('STEREO_ANCHOR_CONFLICT');
     return first < second ? { a: first, b: second, order, stereo } : { a: second, b: first, order, stereo };
   });
   if (canonicalBonds(mappedBonds).join('|') !== canonicalBonds(candidate.bonds).join('|')) reasons.add('BOND_GRAPH_CONFLICT');
@@ -103,6 +120,7 @@ function inspectOneMapping(reference, candidate, mapping) {
 
 /** Verify supplied mapping proposals only. This module never searches for maps or chooses a molecule. */
 export function checkMolecularAtomMapSelection(raw) {
+  inspectEvidence(raw);
   exact(raw, ['schema', 'reference', 'candidate', 'mappingCandidates', 'mappingEnumeration']);
   if (raw.schema !== 'molecular-atom-map-selection@2') fail('VALIDATION_FAILED');
   const reference = endpoint(raw.reference), candidate = endpoint(raw.candidate);
@@ -126,6 +144,9 @@ export function checkMolecularAtomMapSelection(raw) {
     .map(([side]) => side);
   if (missingCoordinates.length) return Object.freeze({ state: 'withheld', reason: 'COORDINATE_PROVENANCE_INCOMPLETE', missingCoordinates, automaticSelection: false });
   if (reference.atomLabels.length !== candidate.atomLabels.length) return Object.freeze({ state: 'withheld', reason: 'ATOM_COUNT_CONFLICT', automaticSelection: false });
+  if ([reference,candidate].some(side => side.atomLabels.some(atom => atom.stereo === 'unspecified') ||
+      side.bonds.some(bond => bond.stereo === 'unknown' || bond.stereo === 'either')))
+    return Object.freeze({ state: 'withheld', reason: 'SOURCE_STEREO_INCOMPLETE', automaticSelection: false });
   if (raw.mappingEnumeration.state !== 'complete') return Object.freeze({ state: 'withheld', reason: 'MAPPING_ENUMERATION_INCOMPLETE', automaticSelection: false });
   if (raw.mappingCandidates.length === 0) return Object.freeze({ state: 'withheld', reason: 'NO_MAPPING_CANDIDATE', automaticSelection: false });
   const reasons = new Set();

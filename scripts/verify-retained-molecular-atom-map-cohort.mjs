@@ -6,6 +6,7 @@ import { gunzip } from 'node:zlib';
 import { promisify } from 'node:util';
 import { validateResearchPackageJSON } from '../packages/projects/src/research-package.ts';
 import { sha256Text } from '../packages/chains/src/sha256.ts';
+import { parseV2000, hillFormula } from '../packages/chains/src/retained-pubchem-graph.mjs';
 import { sdfCidCheck } from '../packages/chains/src/pubchem-identity.ts';
 import { assertMolecularSourceCoordinateExtraction, checkMolecularAtomMapSelection } from '../packages/chains/src/molecular-atom-map-selection.mjs';
 import { listNativeCafesCatalogue, inspectNativeCafesCatalogue } from '../apps/headless/src/native-cafes-catalogue.mjs';
@@ -15,73 +16,7 @@ const gunzipAsync = promisify(gunzip);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const sourceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const workspace = resolve(sourceRoot, '..');
-const elementSymbol = new Map([[1, 'H'], [6, 'C'], [7, 'N'], [8, 'O'], [9, 'F']]);
 function requireValue(value, message) { if (!value) throw new Error(message); }
-function hillFormula(atoms) {
-  const counts = new Map();
-  for (const atomicNumber of atoms) {
-    const symbol = elementSymbol.get(atomicNumber);
-    requireValue(symbol, 'Unsupported element in bounded cohort');
-    counts.set(symbol, (counts.get(symbol) ?? 0) + 1);
-  }
-  const keys = [...counts.keys()].sort((left, right) => {
-    if (counts.has('C')) {
-      const order = value => value === 'C' ? 0 : value === 'H' ? 1 : 2;
-      return order(left) - order(right) || left.localeCompare(right);
-    }
-    return left.localeCompare(right);
-  });
-  return keys.map(symbol => symbol + (counts.get(symbol) === 1 ? '' : counts.get(symbol))).join('');
-}
-function parseV2000(data, cid) {
-  if (typeof data !== 'string' || data.length > 65_536 || sdfCidCheck(data, cid) !== 'matched') throw new Error('PUBCHEM_SDF_IDENTITY_OR_SIZE_FAILED');
-  const lines = data.replace(/\r/g, '').split('\n');
-  if (!lines[3]?.includes('V2000')) throw new Error('PUBCHEM_SDF_VERSION_UNSUPPORTED');
-  const atomCount = Number(lines[3].slice(0, 3)), bondCount = Number(lines[3].slice(3, 6));
-  if (!Number.isSafeInteger(atomCount) || atomCount < 1 || atomCount > 128 || !Number.isSafeInteger(bondCount) || bondCount > 4096 ||
-      lines.length < 4 + atomCount + bondCount || lines.filter(line => /^\$\$\$\$\s*$/.test(line)).length !== 1) throw new Error('PUBCHEM_SDF_COUNTS_INVALID');
-  const chargeCodes = new Map([[0, 0], [1, 3], [2, 2], [3, 1], [5, -1], [6, -2], [7, -3]]);
-  const coordinates = lines.slice(4, 4 + atomCount).map(line => {
-    const point = [Number(line.slice(0, 10)), Number(line.slice(10, 20)), Number(line.slice(20, 30))];
-    if (point.some(component => !Number.isFinite(component) || Math.abs(component) > 1_000_000)) throw new Error('PUBCHEM_SDF_COORDINATES_INVALID');
-    return point;
-  });
-  const atoms = lines.slice(4, 4 + atomCount).map(line => {
-    const symbol = line.slice(31, 34).trim(), atomicNumber = [...elementSymbol].find(([, name]) => name === symbol)?.[0];
-    const massDifference = Number(line.slice(34, 36)) || 0, chargeCode = Number(line.slice(36, 39)) || 0;
-    if (!atomicNumber || !chargeCodes.has(chargeCode)) throw new Error('PUBCHEM_SDF_ATOM_LABEL_UNSUPPORTED');
-    const parity = Number(line.slice(39, 42)) || 0;
-    if (![0, 1, 2, 3].includes(parity)) throw new Error('PUBCHEM_SDF_STEREO_UNSUPPORTED');
-    return { atomicNumber, massDifference, formalCharge: chargeCodes.get(chargeCode), stereo: parity === 0 ? 'unspecified' : 'atom-parity-' + parity };
-  });
-  const chargeOverrides = new Map(), isotopeOverrides = new Map();
-  for (const line of lines.slice(4 + atomCount + bondCount)) {
-    const charge = /^M  CHG\s+(\d+)(.*)$/.exec(line), isotope = /^M  ISO\s+(\d+)(.*)$/.exec(line);
-    for (const [match, map, convert] of [[charge, chargeOverrides, Number], [isotope, isotopeOverrides, Number]]) {
-      if (!match) continue;
-      const count = Number(match[1]), fields = match[2].trim().split(/\s+/).map(convert);
-      if (!Number.isSafeInteger(count) || count < 1 || fields.length !== count * 2) throw new Error('PUBCHEM_SDF_ATOM_PROPERTY_INVALID');
-      for (let index = 0; index < fields.length; index += 2) map.set(fields[index] - 1, fields[index + 1]);
-    }
-  }
-  for (let index = 0; index < atoms.length; index += 1) {
-    if (atoms[index].massDifference !== 0 && !isotopeOverrides.has(index)) throw new Error('PUBCHEM_SDF_ISOTOPE_UNSUPPORTED');
-  }
-  const atomLabels = atoms.map((atom, index) => ({
-    atomicNumber: atom.atomicNumber,
-    isotopeMassNumber: isotopeOverrides.get(index) ?? null,
-    formalCharge: chargeOverrides.get(index) ?? atom.formalCharge,
-    stereo: atom.stereo
-  }));
-  const bonds = lines.slice(4 + atomCount, 4 + atomCount + bondCount).map(line => {
-    const a = Number(line.slice(0, 3)) - 1, b = Number(line.slice(3, 6)) - 1, order = Number(line.slice(6, 9)), code = Number(line.slice(9, 12)) || 0;
-    if (a < 0 || b < 0 || a === b || a >= atomCount || b >= atomCount || ![1, 2, 3, 4].includes(order) || ![0, 1, 4, 6].includes(code)) throw new Error('PUBCHEM_SDF_BOND_INVALID');
-    return { a: Math.min(a, b), b: Math.max(a, b), order, stereo: code === 0 ? 'none' : code === 1 ? 'up' : code === 6 ? 'down' : 'either' };
-  });
-  return { atoms: atomLabels, atomNumbers: atomLabels.map(atom => atom.atomicNumber), bonds, coordinates,
-    formula: hillFormula(atomLabels.map(atom => atom.atomicNumber)), atomCount, bondCount,
-  };
-}
 
 const priorPackagePath = '.runtime/goal-20261219-1010-abt/chain-a-acquisition/study-package-final.json';
 const priorCapturePath = '.runtime/goal-20261219-1010-abt/chain-a-acquisition/pubchem-capture.json';
@@ -203,17 +138,21 @@ const report = {
 };
 const reportText = JSON.stringify(report, null, 2) + '\n';
 const reportDigest = sha256(Buffer.from(reportText, 'utf8'));
-const handoff = reserveManagedHandoff(workspace, 'molecular-atom-coordinate-provenance-20261226-v3');
+const handoff = reserveManagedHandoff(workspace, 'molecular-atom-coordinate-provenance-20261228-v4');
 handoff.writeNew('cohort.json', reportText);
 const sourcePaths = [
   'scripts/verify-retained-molecular-atom-map-cohort.mjs',
+  'packages/chains/src/retained-pubchem-graph.mjs',
+  'packages/contracts/src/json.ts',
+  'packages/chains/src/pubchem-identity.ts',
+  'tests/retained-pubchem-graph.test.mjs',
   'packages/chains/src/molecular-atom-map-selection.mjs',
   'tests/molecular-atom-map-selection.test.mjs'
 ];
 const sourceHashes = {};
 for (const path of sourcePaths) sourceHashes[path] = sha256(await readFile(resolve(sourceRoot, path)));
-const receipt = { schema: 'molecular-atom-coordinate-provenance-receipt@2', cohort: '.runtime/molecular-atom-coordinate-provenance-20261226-v3/cohort.json',
-  cohortSHA256: reportDigest, sourceHashes, checks: { focusedTests: '6/6 passed', localSolver: false, providerRequest: false },
+const receipt = { schema: 'molecular-atom-coordinate-provenance-receipt@2', cohort: '.runtime/molecular-atom-coordinate-provenance-20261228-v4/cohort.json',
+  cohortSHA256: reportDigest, sourceHashes, checks: { focusedTests: 'not-run-by-this-script', localSolver: false, providerRequest: false },
   scientificStatus: report.scientificStatus };
 handoff.writeNew('receipt.json', JSON.stringify(receipt, null, 2) + '\n');
 process.stdout.write(JSON.stringify({ handoff: handoff.directory, cohortSHA256: reportDigest, pairCount: pairRows.length,

@@ -105,3 +105,63 @@ test('rejects endpoint coordinate or atom-order tampering against independent ex
   assert.throws(() => assertMolecularSourceCoordinateExtraction(exactSource, { ...extracted, atomNumbers: [1, 8, 1] }),
   error => error.code === 'SOURCE_COORDINATE_BYTES_MISMATCH');
 });
+
+test('coordinate binding requires every ordered atom and all three own coordinate components', () => {
+  const source=endpoint('PubChem','CID-dense',[atom(6),atom(8)],[]);
+  const extraction=()=>({recordSHA256:source.recordSHA256,atomNumbers:[6,8],coordinates:[[0,1,2],[1,2,3]]});
+  for(const mutate of [
+    item=>delete item.atomNumbers[1],
+    item=>delete item.coordinates[0],
+    item=>delete item.coordinates[0][2],
+    item=>item.coordinates[1].extra='unbound'
+  ]){
+    const incomplete=extraction();
+    mutate(incomplete);
+    assert.throws(()=>assertMolecularSourceCoordinateExtraction(source,incomplete),{code:'VALIDATION_FAILED'});
+  }
+  let calls=0;
+  const accessor=extraction();
+  Object.defineProperty(accessor.coordinates[1],0,{get(){calls++;return 1;}});
+  assert.throws(()=>assertMolecularSourceCoordinateExtraction(source,accessor),{code:'VALIDATION_FAILED'});
+  assert.equal(calls,0);
+});
+
+test('sparse evidence cannot become a reviewable proposal or invoke a getter',()=>{
+  const left=endpoint('PubChem','CID-order',[atom(6),atom(8)],[]);
+  const right=endpoint('CAFES','record-order',[atom(6),atom(8)],[]);
+  for(const remove of [
+    data=>delete data.reference.atomNumbers[0],
+    data=>delete data.candidate.coordinates.values[0],
+    data=>delete data.candidate.coordinates.values[0][1],
+    data=>delete data.mappingCandidates[0][0],
+    data=>delete data.mappingCandidates[0]
+  ]){
+    const data=structuredClone(request(left,right,[[0,1]]));
+    remove(data);
+    assert.throws(()=>checkMolecularAtomMapSelection(data),{code:'VALIDATION_FAILED'});
+  }
+  let called=false;
+  Object.defineProperty(left.atomLabels[0],'formalCharge',{get(){called=true;return 0;}});
+  assert.throws(()=>checkMolecularAtomMapSelection(request(left,right,[[0,1]])),{code:'VALIDATION_FAILED'});
+  assert.equal(called,false);
+});
+
+test('uncertain stereochemistry and reversed directional bond anchors withhold review',()=>{
+  function inspect(stereo,bondStereo,reverse=false){
+    const labels=[atom(6,{stereo}),atom(8)];
+    const bonds=[{a:0,b:1,order:1,stereo:bondStereo}];
+    const left=endpoint('PubChem','CID-anchor',labels,bonds);
+    const right=endpoint('CAFES','sample-anchor',reverse?[...labels].reverse():labels,bonds);
+    return checkMolecularAtomMapSelection(request(left,right,[reverse?[1,0]:[0,1]]));
+  }
+  for(const [label,code] of [['unspecified','none'],['none','unknown'],['none','either']]){
+    const result=inspect(label,code);
+    assert.equal(result.state,'withheld');
+    assert.equal(result.reason,'SOURCE_STEREO_INCOMPLETE');
+  }
+  for(const direction of ['up','down']){
+    assert.equal(inspect('R',direction).state,'reviewable-map-proposal');
+    assert.deepEqual(inspect('R',direction,true).conflictCodes,['STEREO_ANCHOR_CONFLICT']);
+  }
+  assert.equal(inspect('R','none',true).state,'reviewable-map-proposal');
+});
