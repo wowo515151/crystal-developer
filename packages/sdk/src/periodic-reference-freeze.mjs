@@ -381,6 +381,42 @@ function withinFrozenResidualLimits(statistics,lock,paired,requested) {
     normalize(statistics[metric])<=lock.tolerances[limit]);
 }
 
+// Only the reference uses the signed source axes. Search vectors from a
+// prediction already use the retained reciprocal frame, like its point rows.
+function compareDeclaredEdges(candidate,source,lock,predicted,complete) {
+  const supplied=candidate.edgeEvidence;
+  const reasons=edgeReasons(supplied,{...lock,axes:[1,2,3]},predicted,candidate.materialId);
+  if (!complete) reasons.push('incomplete-point-pairing');
+  const withheld=()=>({status:'withheld',reasons:[...new Set(reasons)]});
+  if (reasons.length) return withheld();
+
+  const reference=source.edgeEvidence;
+  const locations={};
+  for (const name of ['valenceMaximum','conductionMinimum']) {
+    const actual=reference[name], proposed=supplied[name];
+    if (proposed.bandIndex!==actual.bandIndex) {
+      reasons.push('different-edge-state-'+name);
+      continue;
+    }
+    const target=mapPoint(lock.axes,actual.fractionalReciprocal);
+    const offsets=target.map((x,i)=>{
+      const delta=Math.abs(x-proposed.fractionalReciprocal[i]);
+      return Math.min(delta,1-delta);
+    });
+    const maximum=Math.max(...offsets);
+    locations[name]={bandIndex:actual.bandIndex,absoluteFractionalOffsets:offsets,
+      maximumOffset:maximum,withinFrozenLimit:maximum<=lock.tolerances.edgeLocationFractional};
+  }
+  if (reasons.length) return withheld();
+  const gap=edge=>edge.conductionMinimum.energyEV-edge.valenceMaximum.energyEV;
+  const referenceEV=gap(reference), candidateEV=gap(supplied), errorEV=candidateEV-referenceEV;
+  if (![referenceEV,candidateEV,errorEV].every(Number.isFinite)) fail();
+  return {status:'declared-only',locations,locationLimitFractional:lock.tolerances.edgeLocationFractional,
+    indirectGap:{referenceEV,candidateEV,errorEV,limitEV:lock.tolerances.indirectGapEV,
+      withinFrozenLimit:Math.abs(errorEV)<=lock.tolerances.indirectGapEV},
+    independentSearchVerified:false};
+}
+
 /** Descriptive residuals for submitted records, without scientific admission. */
 export function compareBandDeclarations(input,signal) {
   stop(signal);
@@ -397,7 +433,10 @@ export function compareBandDeclarations(input,signal) {
   const files=new Set(reference.protocol.locks.flatMap(lock=>[lock.fileSHA256,lock.payloadSHA256]));
   for (const row of reference.protocol.split?.records ?? []) files.add(row.fileSHA256);
   for (const record of input.predictions) {
-    if (!exact(record,'fileSHA256,lockSHA256,materialId,points,runSHA256,states') ||
+    const fields=Object.hasOwn(record??{},'edgeEvidence')
+      ? 'edgeEvidence,fileSHA256,lockSHA256,materialId,points,runSHA256,states'
+      : 'fileSHA256,lockSHA256,materialId,points,runSHA256,states';
+    if (!exact(record,fields) ||
         !hashOK(record.fileSHA256) || files.has(record.fileSHA256) || files.has(pin(record.points)) ||
         record.runSHA256!==runSHA256 ||
         !Array.isArray(record.points) || predictions.has(record.materialId) ||
@@ -454,6 +493,8 @@ export function compareBandDeclarations(input,signal) {
       requested:rows.length,paired,withheld:rows.length-paired,
       pairing:{requested:rows.length,paired,withheld:rows.length-paired,complete},
       statistics,
+      ...(candidate && Object.hasOwn(candidate,'edgeEvidence')
+        ? {edgeComparison:compareDeclaredEdges(candidate,source,lock,predicted,complete)} : {}),
       frozenResidualLimitsEV:frozenResidualLimits(lock),
       descriptiveWithinFrozenLimits:withinFrozenResidualLimits(statistics,lock,paired,rows.length),
       byBand:bands.map((values,i)=>{

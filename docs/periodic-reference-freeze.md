@@ -201,6 +201,27 @@ separately before review. Each prediction entry has exactly these fields:
   receives the signed axis mapping. Leave a missing point out. A duplicate
   prediction or out-of-study point rejects the submission.
 
+### Check independently supplied band edges
+
+Optionally include `edgeEvidence` in a prediction before pinning the prediction
+array. Supply the same valence maximum, conduction minimum and full search
+vectors as in the observation format, in the **retained** frame. Obtain them
+from the candidate search. The reader never estimates extrema from the path.
+
+Read `edgeComparison` on that material. Missing or contradictory search rows,
+a changed edge band or fewer than 13 paired positions withhold the edge
+comparison. The point residuals remain available. A complete comparison
+reports the signed candidate minus reference error for the conduction
+minimum minus valence maximum, preserving negative overlaps. For each edge
+it wraps each fractional coordinate difference across the periodic boundary
+and compares the largest absolute component to the frozen fractional limit.
+This measures coordinate agreement for a declared representative. Equivalent
+valleys may need a separate symmetry review. A direct gap requires its own
+same-point search evidence. The two independently located edges alone cannot
+establish it. Search provenance and physical qualification remain open.
+
+### Read the residuals
+
 The report keeps all 39 requests. For each paired state it subtracts
 the declared reference from the prediction at the exact same position.
 It groups signed mean, mean absolute, root mean square and maximum absolute

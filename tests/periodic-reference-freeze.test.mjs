@@ -6,7 +6,6 @@ import { analyzeBandReferenceCoverage } from '../scripts/band-reference-coverage
 import { normalizePeriodicReferenceId, bandEvidenceSHA256, freezeBandReferenceProtocol,
   selectPeriodicBandReferencePoints, selectRetainedPeriodicBandReferencePoints, preflightBandReference, compareBandDeclarations,
   dispatchPeriodicBandReferenceAgent } from '../packages/sdk/src/periodic-reference-freeze.mjs';
-import { inspectRetainedStructure } from '../packages/sdk/src/retained-structure-native.mjs';
 
 const manifestText=readDeclaration();
 const manifest=JSON.parse(manifestText);
@@ -81,6 +80,7 @@ test('retained catalogue host loads only inside the explicit native selection ac
 });
 
 test('native retained selection binds exact source bytes and the three frozen ordered 13-point sets',async()=>{
+  const {inspectRetainedStructure}=await import('../packages/sdk/src/retained-structure-native.mjs');
   const expectedIds=['JVASP-1002','JVASP-48','JVASP-5'];
   const results=[];
   for(const materialId of expectedIds){
@@ -194,6 +194,55 @@ replay('compares by frozen coordinate without fitting and keeps unpaired positio
   assert.equal(partial.pooledByState.maeEV,0);
   request.reference.observations[0].rightsStatus='unverified';
   assert.equal(compareBandDeclarations(request).pooledByState,null);
+});
+
+test('separate extrema support indirect gap and periodic location checks only for complete aligned windows',async()=>{
+  const input=predictionControl(physicalManifestText);
+  const source=input.reference.observations[0], candidate=input.predictions[0];
+  const evaluate=()=>{
+    input.expectedPredictionsSHA256=bandEvidenceSHA256(input.predictions);
+    return compareBandDeclarations(input).materials[0];
+  };
+  assert.equal(Object.hasOwn(evaluate(),'edgeComparison'),false);
+  candidate.points=structuredClone(source.pointEnergies).reverse();
+  const edge=candidate.edgeEvidence=structuredClone(source.edgeEvidence);
+  const initial=evaluate().edgeComparison;
+  assert.equal(initial.status,'declared-only');
+  assert.equal(initial.indirectGap.errorEV,0);
+  assert.equal(initial.independentSearchVerified,false);
+  assert.equal(initial.locations.valenceMaximum.withinFrozenLimit,true);
+  edge.searchEvidence[1].bandEnergiesEV[1]=edge.conductionMinimum.energyEV=1.5;
+  edge.searchEvidence[1].fractionalReciprocal=edge.conductionMinimum.fractionalReciprocal=[0.47,0.125,0.125];
+  const changed=evaluate().edgeComparison;
+  assert.equal(changed.indirectGap.errorEV,-0.5);
+  assert.equal(changed.indirectGap.withinFrozenLimit,false);
+  assert.equal(changed.locations.conductionMinimum.withinFrozenLimit,false);
+  edge.searchEvidence[1].bandEnergiesEV[1]=edge.conductionMinimum.energyEV=2.5;
+  const conflict=evaluate();
+  assert.equal(conflict.paired,13);
+  assert.ok(conflict.edgeComparison.reasons.includes('edge-bound-conflict-conductionMinimum'));
+  assert.equal(Object.hasOwn(conflict.edgeComparison,'indirectGap'),false);
+  candidate.edgeEvidence=structuredClone(source.edgeEvidence);
+  const lock=input.reference.protocol.locks[0];
+  lock.axes=[2,-1,3];
+  for(const row of [...source.pointEnergies,...source.edgeEvidence.searchEvidence,
+      source.edgeEvidence.valenceMaximum,source.edgeEvidence.conductionMinimum]) {
+    const [x,y,z]=row.fractionalReciprocal;
+    row.fractionalReciprocal=[y===-0.5?-0.5:-y,x,z];
+  }
+  const original=source.edgeEvidence;
+  original.conductionMinimum.fractionalReciprocal=original.searchEvidence[1].fractionalReciprocal=[-0.125,-0.499,0.125];
+  const proposed=candidate.edgeEvidence;
+  proposed.conductionMinimum.fractionalReciprocal=proposed.searchEvidence[1].fractionalReciprocal=[0.499,0.125,0.125];
+  reseal(input.reference);
+  candidate.lockSHA256=source.lockSHA256;
+  const wrapped=evaluate().edgeComparison.locations.conductionMinimum;
+  assert.ok(Math.abs(wrapped.maximumOffset-0.002)<1e-14);
+  assert.equal(wrapped.withinFrozenLimit,true);
+  candidate.points.pop();
+  assert.ok(evaluate().edgeComparison.reasons.includes('incomplete-point-pairing'));
+  candidate.edgeEvidence=null;
+  assert.ok(evaluate().edgeComparison.reasons.includes('missing-independent-extrema'));
 });
 
 test('synthetic comparisons use frozen limits only for complete windows and preserve the wire ceiling',async()=>{
