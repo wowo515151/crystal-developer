@@ -1,3 +1,4 @@
+import { molecularQueryCoverage } from '../scripts/report-molecular-query-coverage.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -80,4 +81,56 @@ test('workbench accepts the caller-selected local receipt file with exact byte l
   await view.field('inspect').listeners.get('click')();
   assert.equal(view.field('output').hidden, false);
   assert.match(view.field('summary').textContent, /8 distinct source records/);
+});
+
+// Exercise the actual inspection handler with the entire pinned discovery list.
+// This checks DOM projection only. No file chooser or browser session is used.
+test('workbench keeps provider order for all returned candidates and checks reverse method pairs',async()=>{
+  const report=await molecularQueryCoverage();
+  const prior=JSON.parse(readFileSync(new URL('../../.runtime/pubchem-name-discovery-final-20261226-v3/receipt.json',import.meta.url)));
+  const selectors=prior.discovery.rows.flatMap(row=>row.cids);
+  const selected=report.groups[0].rows.filter(row=>row.inspection);
+  assert.equal(selectors.length,15);
+  const workbench=fixture();
+  async function inspect(direction,values){
+    workbench.field('receipt-text').value=receiptText;
+    workbench.field('direction').value=direction;
+    workbench.field('selectors').value=values.join('\r\n');
+    await workbench.field('inspect').listeners.get('click')();
+    assert.equal(workbench.field('output').hidden,false,workbench.field('status').textContent);
+    const [fragment]=workbench.field('rows').children;
+    assert.equal(fragment.children.length,values.length);
+    return fragment.children.map((tr,index)=>{
+      const [id,key,status,failure,checks]=tr.children;
+      assert.equal(id.textContent,'request-'+(index+1));
+      assert.equal(key.textContent,values[index]);
+      return {status:status.textContent,failure:failure.textContent.split(':')[0],
+        pairs:checks.children[0].children.map(pair=>pair.textContent)};
+    });
+  }
+  const {methods}=report.compatibility;
+  const forward=await inspect('record-first',selectors);
+  const retained=new Map();
+  for(const [index,row] of forward.entries()){
+    const expected=selected[index];
+    assert.equal(expected.inspection.position,index+1);
+    assert.equal(row.status,expected.inspection.disposition);
+    assert.equal(row.failure,expected.inspection.firstFailure);
+    assert.deepEqual(row.pairs,methods.map(id=>id+': '+(expected.methodFailures?.[id]??row.failure)));
+    if(expected.followedUp)retained.set(selectors[index],expected.methodFailures);
+  }
+  const reverse=await inspect('method-first',methods);
+  for(const [index,row] of reverse.entries()){
+    assert.equal(row.pairs.length,retained.size);
+    const seen=new Set();
+    for(const pair of row.pairs){
+      const [,cid,reason]=/^record (\d+): (\w+)$/.exec(pair);
+      assert.ok(!seen.has(cid) && retained.has(cid));
+      seen.add(cid);
+      assert.equal(reason,retained.get(cid)[methods[index]]);
+    }
+  }
+  await workbench.field('clear').listeners.get('click')();
+  assert.equal(workbench.field('rows').children.length,0);
+  assert.equal(workbench.field('receipt-text').value,'');
 });

@@ -11,6 +11,24 @@ test('retained evidence preserves partial discovery, skipped candidates and ever
   assert.equal(report.distinctFollowups,8);
   assert.equal(report.compatibility.distinctPairs,16);
   assert.equal(report.compatibility.parity,true);
+  assert.deepEqual(report.compatibility.interfaces,['sdk','serialized-agent','headless-agent']);
+  assert.equal(report.compatibility.recordSelectors,15);
+  assert.equal(report.compatibility.unavailableSelectors,7);
+  assert.deepEqual(discovery.rows.flatMap(row=>row.inspection?[row.inspection.position]:[]),
+    Array.from({length:15},(_,i)=>i+1));
+  assert.ok(holdout.rows.every(row=>row.inspection===null));
+  for(const row of discovery.rows){
+    if(!row.candidate) assert.equal(row.inspection,null);
+    else if(!row.followedUp){
+      assert.equal(row.inspection.firstFailure,'SOURCE_RECORD_UNAVAILABLE');
+      assert.equal(row.inspection.disposition,'unavailable');
+      assert.equal(row.methodFailures,null);
+      assert.equal(row.firstFailure,'NO_RETAINED_FOLLOWUP');
+    }else{
+      assert.equal(row.inspection.firstFailure,row.firstFailure);
+      assert.equal(row.inspection.disposition,'ineligible');
+    }
+  }
   assert.deepEqual(discovery.rows.filter(row=>row.followedUp).map(row=>row.position),[1,2,3,4,5,6,8,10]);
   assert.equal(discovery.rows[13].firstFailure,'NO_CANDIDATE');
   assert.equal(discovery.rows[6].firstFailure,'NO_RETAINED_FOLLOWUP');

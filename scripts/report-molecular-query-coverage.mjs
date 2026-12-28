@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { planMolecularCompatibility, retainedMolecularSample } from '../packages/sdk/src/molecular-compatibility.mjs';
 
+import { dispatchMolecularCompatibilityAgent } from '../packages/sdk/src/molecular-compatibility-agent.mjs';
+
 const inventoryPath='tests/fixtures/molecular-selection-cohorts.json';
 const queryPath='.runtime/pubchem-name-discovery-final-20261226-v3/receipt.json';
 const inventoryDigest='bd89b69ee2473b01d1d279f81872e967ad4f669e28f59b3d3382514adfb9d4f3';
@@ -22,13 +24,17 @@ async function compare(receiptText,direction,selectors) {
   const plan=await planMolecularCompatibility(receiptText,{direction,requests});
   const command={protocolVersion:1,requestId:'query-coverage',method:'molecular.compatibility.inspect',
     arguments:[{receiptText,direction,requests}]};
+  const wire=JSON.stringify(command);
+  const agent=JSON.parse(await dispatchMolecularCompatibilityAgent(wire));
+  assert.equal(agent.requestId,command.requestId);
+  assert.equal(agent.ok,true);
+  assert.deepEqual(agent.value,plan);
   const entry=fileURLToPath(new URL('../apps/headless/commands/molecular-compatibility.mjs',import.meta.url));
-  const child=spawnSync(process.execPath,[entry,'inspect'],{input:JSON.stringify(command),encoding:'utf8',
+  const child=spawnSync(process.execPath,[entry,'inspect'],{input:wire,encoding:'utf8',
     windowsHide:true,timeout:8000,env:{SystemRoot:process.env.SystemRoot,NODE_OPTIONS:'',NODE_PATH:''}});
   assert.equal(child.status,0);
   const response=JSON.parse(child.stdout);
-  assert.equal(response.ok,true);
-  assert.deepEqual(response.value,plan);
+  assert.deepEqual(response,agent);
   return plan;
 }
 
@@ -75,12 +81,23 @@ export async function molecularQueryCoverage(){
   assert.equal(held.queries.length,16);
   const evidence=new Map(cohort.records.map(item=>[item.priorPosition,item]));
   assert.equal(evidence.size,cohort.records.length);
-  const plan=await compare(receiptText,'record-first',cohort.records.map(item=>item.cid));
+  // A returned CID may have no structure summary. Exercise that exact
+  // selector instead of dropping the position or substituting a different CID.
+  const candidates=discovery.rows.flatMap(row=>row.cids);
+  const plan=await compare(receiptText,'record-first',candidates);
   const methods=plan.methods.map(method=>method.id);
   const planned=plan.rows;
   const reverse=(await compare(receiptText,'method-first',methods)).rows;
   const byCid=new Map(planned.map(row=>[row.selector,row]));
-  assert.equal(byCid.size,cohort.records.length);
+  assert.equal(byCid.size,candidates.length);
+  assert.equal(planned.length,candidates.length);
+  const inspected=new Map(planned.map((row,index)=>{
+    assert.equal(row.selector,candidates[index]);
+    return [row.selector,index+1];
+  }));
+  const retainedCount=planned.filter(row=>row.retrieved).length;
+  assert.equal(retainedCount,cohort.records.length);
+  for(const method of reverse) assert.equal(method.records.length,retainedCount);
 
   function position(query,index,searched){
     const number=index+1;
@@ -91,7 +108,16 @@ export async function molecularQueryCoverage(){
       assert.equal(hit.outcome,hit.cids.length===1?'single-candidate':'absent');
       assert.ok(hit.cids.length<=1);
     }
-    const row=item?byCid.get(item.cid):null;
+    const selector=hit?.cids[0];
+    const row=selector ? byCid.get(selector) : null;
+    if(selector && !item){
+      assert.equal(row.retrieved,false);
+      assert.equal(row.disposition,'unavailable');
+      assert.equal(row.firstFailure,'SOURCE_RECORD_UNAVAILABLE');
+      assert.deepEqual(row.methods.map(pair=>pair.methodId),methods);
+      assert.ok(row.methods.every(pair=>pair.firstFailure===row.firstFailure));
+      for(const method of reverse) assert.equal(method.records.some(pair=>pair.recordCid===selector),false);
+    }
     if(item){
       assert.equal(item.queryClass,query.challengeTag);
       assert.deepEqual(hit.cids,[item.cid]);
@@ -108,8 +134,10 @@ export async function molecularQueryCoverage(){
     }
     const firstFailure=!searched?'QUERY_HELD_OUT':!hit.cids.length?'NO_CANDIDATE':
       !item?'NO_RETAINED_FOLLOWUP':row.firstFailure;
-    const methodFailures=row ? Object.fromEntries(row.methods.map(pair=>[pair.methodId,pair.firstFailure])) : null;
-    return {position:number,methodFailures,challengeTag:query.challengeTag,searched,candidate:Boolean(hit?.cids.length),
+    const inspection=row ? {position:inspected.get(selector),disposition:row.disposition,
+      firstFailure:row.firstFailure} : null;
+    const methodFailures=item ? Object.fromEntries(row.methods.map(pair=>[pair.methodId,pair.firstFailure])) : null;
+    return {position:number,inspection,methodFailures,challengeTag:query.challengeTag,searched,candidate:Boolean(hit?.cids.length),
       followedUp:Boolean(item),dimension:row?.dimension??null,cidMatched:row?.identity==='matched',
       parsedHere:row?.parsed??false,permitted:row?.permitted??false,methodEligible:row?.eligible??false,
       attempted:row?.attempted??false,completed:row?.completed??false,firstFailure};
@@ -122,14 +150,15 @@ export async function molecularQueryCoverage(){
     return {id:group.id,rows,classes,counts:totals(rows,methods)};
   });
   assert.equal(evidence.size,0);
-  return {schema:'molecular-query-coverage@1',inventoryDigest,queryDigest,structureDigest:retainedMolecularSample.sha256,
+  return {schema:'molecular-query-coverage@2',inventoryDigest,queryDigest,structureDigest:retainedMolecularSample.sha256,
     discoveryCommit:prior.commit.sha,structureCommit:retainedMolecularSample.sourceCommit,
-    distinctCandidates:new Set(discovery.rows.flatMap(row=>row.cids)).size,distinctFollowups:byCid.size,
-    compatibility:{interfaces:['sdk','headless-agent'],directions:['record-first','method-first'],
-      methods,distinctPairs:methods.length*byCid.size,parity:true},
+    distinctCandidates:new Set(discovery.rows.flatMap(row=>row.cids)).size,distinctFollowups:retainedCount,
+    compatibility:{interfaces:['sdk','serialized-agent','headless-agent'],directions:['record-first','method-first'],
+      methods,recordSelectors:candidates.length,unavailableSelectors:candidates.length-retainedCount,
+      distinctPairs:methods.length*retainedCount,parity:true},
     groups,execution:'not-run',authority:'none',
     limits:['Tags describe query intent only. CID agreement does not certify stereochemistry, spin or atom mapping.',
-      'The provider search and structure followup are retained observations. Only followed-up records entered compatibility review.',
+      'The provider search and structure followup are retained observations. The compatibility reader checked every returned CID. Only retained records have evidence for method comparisons.',
       'Dimensions come from the retained receipt. No structure body was re-parsed and no provider was contacted.']};
 }
 
