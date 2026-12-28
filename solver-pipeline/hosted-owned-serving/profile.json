@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "sourceBase": "0c290b268dfff5b939a4c6ddfec6bc93d836a6b8",
+  "sourceBase": "7bc3ba0f32a621c2e54758e482649a49f76c8bed",
   "scope": "owned-workbench-static-serving",
   "buildManifestSHA256": {
-    "withOpenChemLib": "314126c7ca7ea280b0d9a94229e18360495979de1b775e2f0c96c6a8f21396c6",
-    "withoutOpenChemLib": "0f3348436762570f323c50135f599bed4547c7c23cfc257fd0d31248058621ed"
+    "withOpenChemLib": "95c820f0644b167dd810face4392b891c13e43b19b1129d3d6ecfacacaa8133b",
+    "withoutOpenChemLib": "2ab337c355460baba25346ca07b591f31b86eeaeab03516a46b74827febbc525"
   },
   "files": [
     {
@@ -1365,9 +1365,9 @@
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
-      "gitBlob": "cdfe4f6d48491cf0c5af812b6e886a84d4db0f79",
-      "sha256": "34f4f1926e7c5c5baf7c251cbb8ccec58bf80dc7cb4981d1aafd40095fa58094",
-      "bytes": 13292
+      "gitBlob": "1503483ae7a71478741c8de4593810791ab03da8",
+      "sha256": "7584de5f05fd8d72a53c0144b74e6f91cf2c14d9fbd41add850798c4b107b8d1",
+      "bytes": 14374
     },
     {
       "path": "packages/chains/src/chain-f-comparison.ts",
@@ -2601,8 +2601,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "7cdb118740080dd4ccae2e7945412e495191926e",
-      "sha256": "e8793445f07921c54cf70c640c9561c505e7134018423da0080bd759b632c93f",
+      "gitBlob": "f8637661b324403ecdbd0d67ec9aa36f79344baf",
+      "sha256": "c30795605b65bf4d7c050b499b6cd84ba9604f11ce155ee296646ed3ee1964fe",
       "bytes": 73339
     },
     {
