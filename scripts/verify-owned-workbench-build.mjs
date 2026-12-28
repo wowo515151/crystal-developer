@@ -3,7 +3,8 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { extname, relative, resolve, sep } from 'node:path';
 
 // Shared read-only verification for the static server and fixed native E lane.
-export const ownedServingLimits = Object.freeze({ files: 512, bytes: 64 * 1024 * 1024, manifestBytes: 256 * 1024 });
+export const ownedServingLimits = Object.freeze({ files: 512, cafesCatalogueFiles: 520,
+  bytes: 64 * 1024 * 1024, manifestBytes: 256 * 1024 });
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -14,7 +15,7 @@ function ownedPath(path) {
     (['index.html', 'LICENSE', 'THIRD_PARTY_NOTICES', 'detector-reference/liu-2023-response.json',
       'orbital-source-assets/library.json', 'orbital-source-assets/data/materials-cloud-al-neutral/neutral-density.cube.gz',
       'assets/solvers/openchemlib.js', 'assets/solvers/resources.json', 'assets/solvers/openchemlib-LICENSE.txt',
-      'scripts/pdwf-metadata-screen.mjs'].includes(path) ||
+      'scripts/pdwf-metadata-screen.mjs'].includes(path) || path.startsWith('cafes-catalogue-assets/') ||
       /^(apps\/(web|headless)|packages|dataviewer|data-packs|literature-pipeline|recipe-pipeline|reference-pipeline|solar-reference)\//.test(path));
 }
 function readContained(root, name, limit) {
@@ -34,15 +35,28 @@ export function verifyOwnedWorkbenchBuild(directory, expectedSHA256) {
   const manifestBytes = readContained(root, 'workbench-build.json', ownedServingLimits.manifestBytes);
   check(hash(manifestBytes) === expectedSHA256, 'Build manifest changed');
   const manifest = JSON.parse(manifestBytes.toString('utf8')), routes = new Map();
+  const cafesCatalogue = manifest.identityInputs?.cafesProvisioned === 'catalogue';
+  const maxFiles = cafesCatalogue ? ownedServingLimits.cafesCatalogueFiles : ownedServingLimits.files;
   check(manifest.version === 1 && Array.isArray(manifest.files) && manifest.files.length > 0 &&
-    manifest.files.length <= ownedServingLimits.files, 'Invalid build manifest');
+    manifest.files.length <= maxFiles, 'Invalid build manifest');
+  if (cafesCatalogue) {
+    const paths = new Set(manifest.files.map(item => item.path));
+    check(paths.has('cafes-catalogue-assets/catalogue.json') &&
+      paths.has('cafes-catalogue-assets/stage-report.json') &&
+      paths.has('cafes-catalogue-assets/NOTICE.md') &&
+      Array.from({ length: 50 }, (_, i) => paths.has(`cafes-catalogue-assets/payloads/pair-${i}.bin`)).every(Boolean),
+    'Incomplete CAFES catalogue build');
+  }
   let total = 0;
   for (const item of manifest.files) {
     check(ownedPath(item.path) && Number.isSafeInteger(item.bytes) && item.bytes >= 0 &&
       /^[a-f0-9]{64}$/.test(item.sha256) && !routes.has('/crystal-developer/' + item.path), 'Invalid artifact entry');
     const type = types[extname(item.path)] ??
       (item.path === 'orbital-source-assets/data/materials-cloud-al-neutral/neutral-density.cube.gz' ? 'application/gzip' :
-      ['LICENSE', 'THIRD_PARTY_NOTICES', 'assets/solvers/openchemlib-LICENSE.txt'].includes(item.path) ? 'text/plain; charset=utf-8' : undefined);
+      (item.path.startsWith('cafes-catalogue-assets/') && item.path.endsWith('.gz') ? 'application/gzip' :
+      (item.path.startsWith('cafes-catalogue-assets/') && item.path.endsWith('.bin') ? 'application/octet-stream' :
+      (item.path === 'cafes-catalogue-assets/NOTICE.md' ? 'text/plain; charset=utf-8' :
+      ['LICENSE', 'THIRD_PARTY_NOTICES', 'assets/solvers/openchemlib-LICENSE.txt'].includes(item.path) ? 'text/plain; charset=utf-8' : undefined))));
     total += item.bytes;
     check(type && total <= ownedServingLimits.bytes, 'Artifact type or total size rejected');
     const body = readContained(root, item.path, item.bytes);

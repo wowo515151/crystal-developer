@@ -156,7 +156,10 @@ dispatch.
 The owned-workbench builder accepts `{ cafes: 'catalogue' }` to provision the
 100 retained compact viewer payloads, both indexes, and the source notice.
 The default build remains unprovisioned. `{ cafes: true }` retains the existing
-two-payload fixture. Raw samples and the source shard are excluded.
+two-payload fixture. Raw samples and the source shard are excluded. Catalogue
+mode has a 520-file cap for its paired payload assets; ordinary builds retain
+the 512-file cap. Both modes retain the 64 MiB total-size limit and the same
+path, hash, and notice checks.
 
 The hosted catalogue fixture checks the build budget, every payload identity,
 the seven browser/native observations listed above, cancellation and failed

@@ -55,6 +55,24 @@ test('fixed static build is deterministic and all browser imports resolve inside
   }
   assert.throws(() => buildOwnedWorkbench(first, root), /EEXIST/);
 }));
+test('full CAFES catalogue uses its narrow 520-file cap and rejects 521-file artifacts', () => temporary(directory => {
+  const output = join(directory, 'catalogue');
+  const built = buildOwnedWorkbench(output, root, { cafes: 'catalogue' });
+  const verified = verifyOwnedWorkbenchBuild(output, built.manifestSHA256);
+  assert.equal(verified.manifest.identityInputs.cafesProvisioned, 'catalogue');
+  assert.equal(verified.files + 1, built.files);
+  assert.ok(verified.files > 512 && verified.files <= 520);
+  assert.ok(verified.bytes <= 64 * 1024 * 1024);
+  assert.ok(verified.routes.has('/crystal-developer/cafes-catalogue-assets/NOTICE.md'));
+  for (let i = 0; i < 50; i++) assert.ok(verified.routes.has(`/crystal-developer/cafes-catalogue-assets/payloads/pair-${i}.bin`));
+  const rejected = join(directory, 'over-limit');
+  mkdirSync(rejected);
+  const row = verified.manifest.files[0];
+  const manifestBytes = Buffer.from(JSON.stringify({ version: 1, identityInputs: { cafesProvisioned: 'catalogue' },
+    files: Array.from({ length: 521 }, () => row) }));
+  writeFileSync(join(rejected, 'workbench-build.json'), manifestBytes);
+  assert.throws(() => verifyOwnedWorkbenchBuild(rejected, hash(manifestBytes)), /Invalid build manifest/);
+}));
 test('changed source data cannot be built or silently replaced', () => temporary(directory => {
   const copy = join(directory, 'source');
   for (const path of ['scripts/owned-workbench-manifest.json', ...manifest.modules.map(item => item.path),

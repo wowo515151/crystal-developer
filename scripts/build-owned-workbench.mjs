@@ -205,7 +205,7 @@ export function buildOwnedWorkbench(output, root = rootDefault, { cafes = false 
     'export const cafesProvisioned = ' + JSON.stringify(cafes) + ';\n';
   const identityFiles = [...files].sort(([a], [b]) => a.localeCompare(b, 'en'))
     .map(([path, bytes]) => ({ path, sha256: digest(bytes), bytes: bytes.length }));
-  const identityInputs = { format: 'owned-workbench-build@1', nodeVersion: process.version,
+  const identityInputs = { format: 'owned-workbench-build@1', nodeVersion: process.version, cafesProvisioned: cafes,
     builderSHA256: digest(normalized(readFileSync(fileURLToPath(import.meta.url)))),
     packDeclarationSHA256: digest(Buffer.from(packDeclaration)), files: identityFiles };
   const identity = { format: identityInputs.format, sha256: digest(Buffer.from(JSON.stringify(identityInputs))) };
@@ -217,7 +217,7 @@ export function buildOwnedWorkbench(output, root = rootDefault, { cafes = false 
     identityInputs }, null, 2) + '\n'));
   if (cafes === 'catalogue') {
     const totalBytes = [...files.values()].reduce((sum, bytes) => sum + bytes.length, 0);
-    check(files.size <= 512 && totalBytes <= 64 * 1024 * 1024, 'CAFES catalogue build budget');
+    check(files.size <= 520 && totalBytes <= 64 * 1024 * 1024, 'CAFES catalogue build budget');
   }
   mkdirSync(output); // Exclusive creation prevents replacing an existing artifact.
   for (const [path, bytes] of files) {
