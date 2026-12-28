@@ -55,12 +55,16 @@ self.onmessage = async ({ data }) => {
     const limits = actualDevice.limits;
     if (!limits || requiredBytes > limits.maxBufferSize || requiredBytes > limits.maxStorageBufferBindingSize) fail('GPUJS_LIMIT');
     const info = actualAdapter.info ?? (typeof actualAdapter.requestAdapterInfo === 'function' ? await actualAdapter.requestAdapterInfo() : null);
-    const adapter = { vendor: cleanText(info?.vendor), architecture: cleanText(info?.architecture), device: cleanText(info?.device), description: cleanText(info?.description) };
+    const fallbackAdapterStatus = typeof actualAdapter.isFallbackAdapter === 'boolean'
+      ? (actualAdapter.isFallbackAdapter ? 'reported-fallback' : 'reported-not-fallback') : 'not-exposed';
+    const adapter = { vendor: cleanText(info?.vendor), architecture: cleanText(info?.architecture), device: cleanText(info?.device), description: cleanText(info?.description),
+      fallbackAdapterStatus };
     const identityMaterial = Object.values(adapter).join('\n');
     if (!identityMaterial.trim()) fail('GPUJS_DEVICE_IDENTITY_UNAVAILABLE');
     const deviceIdentitySHA256 = await digest(identityMaterial);
     const lowerIdentity = identityMaterial.toLowerCase();
-    const adapterClass = /swiftshader|llvmpipe|lavapipe|software|warp|mesa.*soft/.test(lowerIdentity) ? 'software'
+    const adapterClass = fallbackAdapterStatus === 'reported-fallback' ? 'reported-fallback'
+      : /swiftshader|llvmpipe|lavapipe|software|warp|mesa.*soft/.test(lowerIdentity) ? 'software'
       : /nvidia|amd|advanced micro devices|intel|apple|qualcomm|arm|imagination/.test(lowerIdentity)
         ? 'physical-candidate-unverified' : 'unclassified';
     const deviceLimits = Object.fromEntries(['maxBufferSize','maxStorageBufferBindingSize','maxComputeWorkgroupSizeX',
@@ -69,7 +73,7 @@ self.onmessage = async ({ data }) => {
     const inputSHA256 = await digest(JSON.stringify({ rows, coefficients, source }));
     const valuesArray = Array.from(values);
     if (valuesArray.length !== rows.length || valuesArray.some(value => !Number.isFinite(value) || Math.abs(value) > 3.4e38)) fail('GPUJS_RESULT');
-    response = { ok: true, backend: 'webgpu', values: valuesArray, deviceIdentitySHA256, adapter, adapterClass,
+    response = { ok: true, backend: 'webgpu', values: valuesArray, deviceIdentitySHA256, adapter, adapterClass, fallbackAdapterStatus,
       hardwareGainEligible: false, limits: deviceLimits,
       requiredBytes, dispatches, submissions, readbacks, inputSHA256 };
   } catch (error) {

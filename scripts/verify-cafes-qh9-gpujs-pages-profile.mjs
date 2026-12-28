@@ -13,6 +13,7 @@ export const requiredPaths = Object.freeze([
   'dataviewer/solvers/registry.mjs', 'dataviewer/solvers/public-runtime-availability.mjs',
   'dataviewer/solvers/adapter-contract.mjs',
   'dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs',
+  'dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs',
   'dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs',
   'dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js',
   'dataviewer/orbitals/library.mjs', 'dataviewer/orbitals/volume.mjs',
@@ -68,6 +69,8 @@ export function verifyCafesQh9GpuPagesProfile(root = rootDefault) {
   const registry = text('dataviewer/solvers/registry.mjs');
   const storedQh9 = text('dataviewer/orbitals/stored-qh9.mjs');
   const adapter = text('dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs');
+  const benchmarkEvidence = text('dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs');
+  const adapterContract = text('dataviewer/solvers/adapter-contract.mjs');
   const host = text('dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs');
   const worker = text('dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js');
   const library = text('dataviewer/orbitals/library.mjs');
@@ -80,14 +83,20 @@ export function verifyCafesQh9GpuPagesProfile(root = rootDefault) {
     if (!app.includes(needle)) fail(`missing explicit opt-in route binding ${needle}`);
   for (const needle of ["id:'cafes-qh9-rhf-mo-gpujs'", "./adapters/cafes-qh9-orbital-gpujs-adapter.mjs", 'sourceIndex:1'])
     if (!registry.includes(needle)) fail(`missing registry binding ${needle}`);
-  for (const needle of ["'stored-qh9-rhf-mo'", 'field.evaluator.sourceSampleId===input.sampleId',
-    'field.evaluator.sourceIndex===input.sourceIndex', "'../orbitals/library.json'"])
+  for (const needle of ["'stored-qh9-rhf-mo'", 'field.evaluator.sourceSampleId===selection.sampleId',
+    'field.evaluator.sourceIndex===selection.sourceIndex', 'normalizeCafesQh9BenchmarkSelection(input)',
+    'freshStoredPayload:true', 'sameGrid(cpu.grid,gpu.grid)', "'../orbitals/library.json'"])
     if (!adapter.includes(needle)) fail(`missing retained field binding ${needle}`);
+  for (const needle of ['site-release.json', 'site-inventory.json', 'payloadBeforeSiteMetadata',
+    'gpujs-qh9-orbital-worker.js', 'inventoryBindsRelease', 'verifyAsset', 'physicalDeviceIdentityConfirmed'])
+    if (!benchmarkEvidence.includes(needle)) fail(`missing deployed evidence binding ${needle}`);
+  if (!adapter.includes('cafesGpuPairedQualification:1') || !adapterContract.includes('allowCafesGpuPairedQualification'))
+    fail('missing exact route/schema gate for nested qualification readback');
   for (const needle of ["new URL('./gpujs-qh9-orbital-worker.js', import.meta.url)",
     'maxQueued: 2', 'timeoutMs: 30000', "setTimeout(() => quarantineHost('GPUJS_CLEANUP'), 30000)"])
     if (!host.includes(needle)) fail(`missing bounded host behavior ${needle}`);
   for (const needle of ["./gpujs-runtime/gpu-browser.min.js", "mode: 'webgpu'", 'dispatchWorkgroups',
-    'GPUQueue.prototype', 'GPUBuffer.prototype', 'hardwareGainEligible: false'])
+    'GPUQueue.prototype', 'GPUBuffer.prototype', 'hardwareGainEligible: false', 'fallbackAdapterStatus', 'reported-fallback'])
     if (!worker.includes(needle)) fail(`missing worker runtime binding ${needle}`);
   for (const needle of ["['gansu-rhf-host.mjs', 'gpujs-matmul-host.mjs', 'gpujs-qh9-orbital-host.mjs'",
     'dataviewer/solvers/adapters/gpujs-runtime', '640175', '2d3f0ab784b8c667cab83854bd480a6ea950125d'])
@@ -98,6 +107,8 @@ export function verifyCafesQh9GpuPagesProfile(root = rootDefault) {
   for (const needle of ['qm9_000001:frame-000217', 'sourceIndex:1'])
     if (!registry.includes(needle))
       fail(`missing static workload selection ${needle}`);
+  if (!app.includes('qm9_000002:frame-000226') || !solverHtml.includes('cafes-gpu-two-sample'))
+    fail('missing explicit second-sample benchmark control');
   if (!storedQh9.includes("valueUnits: 'bohr^-3/2'")) fail('orbital amplitude units');
 
   const catalogue = JSON.parse(text('electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json'));

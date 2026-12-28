@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "dataviewer-pages-cafes-qh9-gpujs-static-closure",
-  "sourceBase": "4c69235eea73ebd054a8694eeb3d520d1d483e8a",
+  "sourceBase": "de5722a88dcb3578c42d003c8dee19dc46ea4a7d",
   "entryPath": "dataviewer/solvers/index.html",
   "runtimeInputs": [
     {
@@ -115,9 +115,9 @@
     },
     {
       "path": "dataviewer/orbitals/library.mjs",
-      "gitBlob": "248d50d8911cabdaa7903b203015c0b47db329eb",
-      "sha256": "48a9a8d10c8cf908eed9f951835d186be4f2c22c3d62b452d86abf6a1cfa3037",
-      "bytes": 27682
+      "gitBlob": "119fdd04b13ab33bfb0da02cd452cdc51fa39d08",
+      "sha256": "466fa0035792aa4b5e124ae1ca60a8e0e2e617f87bb5263df4ea691fd60685a9",
+      "bytes": 27811
     },
     {
       "path": "dataviewer/orbitals/stored-gaussian.mjs",
@@ -139,39 +139,45 @@
     },
     {
       "path": "dataviewer/solvers/adapter-contract.mjs",
-      "gitBlob": "accb33bde7bf569be35b2111b97a2b35a66cbdce",
-      "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640",
-      "bytes": 44950
+      "gitBlob": "fa199f8cfafd4c58cc6bb1dce187e1de8d97f1cc",
+      "sha256": "88c42d5fe2d1c4251093e2790f7c2a10693e790051222e51f561548185f6de90",
+      "bytes": 48044
+    },
+    {
+      "path": "dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs",
+      "gitBlob": "61cf1e4901da0abee404ef5433382aebfbcf06c4",
+      "sha256": "47629b1827f1c09316b95a95d1c790095076efc532f191922a68bc532f2b7079",
+      "bytes": 11618
     },
     {
       "path": "dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs",
-      "gitBlob": "55e3ef66901ec3b1e434c13f9a95c1cd9524a595",
-      "sha256": "fa70f034f911f4ec1f9e4ee4f2b341d8870b00fa7b3be4e93f29335c19579958",
-      "bytes": 4086
+      "gitBlob": "61c01c75df0c7ff6aaaa0584353cc3b606e746f6",
+      "sha256": "65cac44abb6d9950fbd3e115d89df630a5741709a37d0ca778363f5e33f7164a",
+      "bytes": 8748
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs",
-      "gitBlob": "76d16c23f6d7a15e4317b413f3d32f6e7f00b552",
-      "sha256": "21233e3f1a1215d1d259ee6b844f3087f45fe45d1bf5df5ffd4720b729604854",
-      "bytes": 8727
+      "gitBlob": "56416039b84e9db16fad1b7b3f732e0fcfa9b313",
+      "sha256": "0386e7edc88e898ed5573661101b657f65a925aaf23165a02d235e430563d61f",
+      "bytes": 9025
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js",
-      "gitBlob": "d685a33c67f89c8f6707646af146794204f1f96e",
-      "sha256": "6abad455be45d79100267b7599b01bbff835469c0fdc144c55542384581f79a9",
-      "bytes": 6719
+      "gitBlob": "3a36a9322a66669a5fe0f5aa1c4f342e7c1cc2b7",
+      "sha256": "b41e1774311282c81c1fd8bd451b570dc44883e839548398c7c47cf8266c10fc",
+      "bytes": 7041
     },
     {
       "path": "dataviewer/solvers/app.mjs",
-      "gitBlob": "d9649a877702d539587a3bace0b267e69c8b8e5e",
-      "sha256": "dcd62699705d63f3322ae6cca0ca138cb6023ce7d4a38d7e9ac788be7f8f7b29",
-      "bytes": 48460
+      "gitBlob": "424dc6f09ada4637418e484eaeddc719423c6fbf",
+      "sha256": "c405ffb3aa10b483cd1e97787831535d8b8de7b6ea93b93af0c192b88ef0c313",
+      "bytes": 49504
     },
     {
       "path": "dataviewer/solvers/index.html",
-      "gitBlob": "9e17c69fcced6639f7321d615260c40cf1856dd0",
-      "sha256": "23260f1f4d26e81c0bd5ef5624db27996d978c9e6ca580bff1a566e4f195afe7",
-      "bytes": 14202
+      "gitBlob": "bd187ebd6252a2770ef5a3d655f8cb79d432d5ee",
+      "sha256": "ee0ad313960fb6b90d8df0c6c27eae835a9851fc45283cbae7a8c0dab85eeacc",
+      "bytes": 14919
     },
     {
       "path": "dataviewer/solvers/public-runtime-availability.mjs",
@@ -181,9 +187,9 @@
     },
     {
       "path": "dataviewer/solvers/registry.mjs",
-      "gitBlob": "be10870a5c10b2c5e6cac1b420ffe85bbb20b719",
-      "sha256": "976c820e24c572379fd51f59aadd210f27b24dd0a98ef80614c62306a3608bec",
-      "bytes": 103402
+      "gitBlob": "e0ebd5ada2339e8f582d66c173aed4262b9f7f5b",
+      "sha256": "02bf08865752b72ecfbbfcdf0996e191b72eab785cfbd793774bfe687440a0b4",
+      "bytes": 103853
     },
     {
       "path": "electronic-pipeline/fixtures/cafes-qm9/NOTICE.md",

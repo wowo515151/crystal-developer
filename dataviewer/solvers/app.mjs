@@ -50,6 +50,7 @@ const el = {
   nmaModeControl: $('nmajs-mode-control'), nmaModeChoice: $('nmajs-mode-choice'),
   nmaModeHelp: $('nmajs-mode-help'),
   openMMForceControl: $('openmm-force-control'), openMMForceChoice: $('openmm-force-choice'),
+  cafesGpuBenchmarkControl: $('cafes-gpu-benchmark-control'), cafesGpuTwoSample: $('cafes-gpu-two-sample'),
   molstarViewControl: $('molstar-trace-view-control'), molstarViewChoice: $('molstar-trace-view-choice'),
   oclViewControl: $('openchemlib-view-control'), oclViewChoice: $('openchemlib-view-choice'),
   run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
@@ -686,6 +687,11 @@ function loadSelectedExample() {
 }
 
 async function runSolver(solverId, rawInput) {
+  if (solverId === 'cafes-qh9-rhf-mo-gpujs' && activeController) {
+    const error = Object.assign(Error('A CAFES field comparison is still running or completing cancellation cleanup.'), { code: 'RUN_ALREADY_ACTIVE' });
+    setStatus(error.message, 'error');
+    throw error;
+  }
   clearOutput('Starting a new calculation.');
   let entry, input;
   try {
@@ -709,7 +715,9 @@ async function runSolver(solverId, rawInput) {
   el.run.disabled = true; el.cancel.disabled = false;
   setStatus('Running in the browser…');
   try {
-    const result = validateSolverResult(await entry.run(input, { signal: controller.signal }));
+    const result = validateSolverResult(await entry.run(input, { signal: controller.signal }), {
+      allowCafesGpuPairedQualification: solverId === 'cafes-qh9-rhf-mo-gpujs'
+    });
     if (controller.signal.aborted) throw new DOMException('Run cancelled.', 'AbortError');
     if (generation !== runGeneration) return cloneSolverResult(result);
     showResult(result, solverId); setStatus('Run completed.', 'success');
@@ -738,6 +746,7 @@ function openSolver(entry) {
   el.input.value = JSON.stringify(entry.inputExample ?? {}, null, 2);
   el.gnmCorrelationControl.hidden = entry.id !== 'first-party-gnm';
   el.nmaModeControl.hidden = entry.id !== 'nmajs-gnm';
+  el.cafesGpuBenchmarkControl.hidden = entry.id !== 'cafes-qh9-rhf-mo-gpujs';
   if (entry.id === 'first-party-gnm') updateGnmCorrelationControl(entry.inputExample ?? {});
   if (entry.id === 'nmajs-gnm') updateNmaModeControl(entry.inputExample ?? {});
   const examples = publicSolverList({ enableHighsLP: selectedLP(entry.id), enableWebgpuMdLJ: selectedWebgpuMd(entry.id),
@@ -765,6 +774,14 @@ function openSolver(entry) {
 
 el.sample.addEventListener('click', () => {
   loadSelectedExample();
+});
+el.cafesGpuTwoSample.addEventListener('click', () => {
+  if (new URL(location.href).searchParams.get('solver') !== 'cafes-qh9-rhf-mo-gpujs') return;
+  clearOutput('Two retained sample selections loaded. Review them, then explicitly run the paired field comparison.');
+  el.input.value = JSON.stringify({ samples: [
+    { sampleId: 'qm9_000001:frame-000217', sourceIndex: 1, indices: [0, 1] },
+    { sampleId: 'qm9_000002:frame-000226', sourceIndex: 1, indices: [0, 1] }
+  ] }, null, 2);
 });
 el.input.addEventListener('input', () => {
   updateGnmCorrelationControl(); updateNmaModeControl();

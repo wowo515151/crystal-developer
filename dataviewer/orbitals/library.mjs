@@ -222,12 +222,12 @@ function remember(key, value) {
 }
 
 export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.fetch, baseUrl = './orbitals/', signal,
-  projectStoredQh9Mo } = {}) {
+  projectStoredQh9Mo, freshStoredPayload = false } = {}) {
   if (!dataset || !field || !Array.isArray(dataset.fields) || !dataset.fields.includes(field)) throw new Error('Choose a field belonging to the selected calculation.');
   if (projectStoredQh9Mo !== undefined && (projectStoredQh9Mo?.id !== 'cafes-qh9-gpujs-projector@1'
     || typeof projectStoredQh9Mo.project !== 'function')) throw new TypeError('Unsupported stored-QH9 projector.');
   const key = `${dataset.id}/${field.id}${projectStoredQh9Mo ? '/projector:' + projectStoredQh9Mo.id : ''}`;
-  if (!projectStoredQh9Mo && cache.has(key)) { const value = cache.get(key); cache.delete(key); cache.set(key, value); return value; }
+  if (!freshStoredPayload && !projectStoredQh9Mo && cache.has(key)) { const value = cache.get(key); cache.delete(key); cache.set(key, value); return value; }
   if (field.evaluator?.type === 'stored-gaussian-sp-mo' && field.runtimePayload) {
     const payload = field.runtimePayload;
     if (payload?.source?.itemId !== field.evaluator.sourceItemId
@@ -279,7 +279,7 @@ export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.
   if (storedGaussian || storedQh9Mo || storedQh9Density) {
     const sourceHash = storedGaussian ? field.evaluator.sourceOutputSHA256 : field.evaluator.sourceShardSHA256;
     const payloadKey = `${url.href}|${String(field.sha256).toLowerCase()}|${String(sourceHash).toLowerCase()}`;
-    let payload = storedCalculationCache.get(payloadKey);
+    let payload = freshStoredPayload ? undefined : storedCalculationCache.get(payloadKey);
     if (payload) { storedCalculationCache.delete(payloadKey); storedCalculationCache.set(payloadKey, payload); }
     else {
       const { response, bytes: compressedBytes } = await fetchBounded(fetchImpl, url.href, MAX_FIELD_BYTES, signal);
@@ -301,8 +301,10 @@ export async function loadOrbitalField(dataset, field, { fetchImpl = globalThis.
           && String(dataset.geometry.frameSHA256 || '').toLowerCase() === String(field.evaluator.geometryFrameSHA256).toLowerCase()
           && payload?.aoConvention === field.evaluator.aoConvention;
       if (!sourceIdentityMatches) throw new Error('Stored Gaussian payload source identity does not match the selected field.');
-      storedCalculationCache.set(payloadKey, payload);
-      while (storedCalculationCache.size > MAX_STORED_CALCULATION_CACHE) storedCalculationCache.delete(storedCalculationCache.keys().next().value);
+      if (!freshStoredPayload) {
+        storedCalculationCache.set(payloadKey, payload);
+        while (storedCalculationCache.size > MAX_STORED_CALCULATION_CACHE) storedCalculationCache.delete(storedCalculationCache.keys().next().value);
+      }
     }
     const evaluated = storedGaussian ? await evaluateStoredGaussianMo(payload, field.evaluator.sourceIndex, { ...field.evaluator.gridPolicy, signal })
       : storedQh9Mo ? projectStoredQh9Mo

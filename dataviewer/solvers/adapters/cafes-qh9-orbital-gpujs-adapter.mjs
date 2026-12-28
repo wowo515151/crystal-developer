@@ -1,49 +1,101 @@
 import { validateSolverResult } from '../adapter-contract.mjs';
 import { loadOrbitalField, loadOrbitalLibrary } from '../../orbitals/library.mjs';
 import { cafesQh9GpuJsProjector } from './gpujs-qh9-orbital-host.mjs';
+import { compareCafesQh9BenchmarkFields, loadCafesQh9DeploymentEvidence,
+  normalizeCafesQh9BenchmarkSelection, summarizeCafesGpuAdapterMetadata } from './cafes-qh9-benchmark-evidence.mjs';
 
-function denseIndices(value) {
-  return Array.isArray(value) && Reflect.ownKeys(value).length === value.length + 1 &&
-    Array.from({ length:value.length },(_,index)=>Object.hasOwn(value,index));
+function sameGrid(left,right) {
+  if(!left||!right||left.inputUnits!==right.inputUnits||left.units!==right.units||left.voxelCount!==right.voxelCount||
+    !Array.isArray(left.dimensions)||!Array.isArray(right.dimensions)||left.dimensions.length!==3||right.dimensions.length!==3||
+    !Array.isArray(left.origin)||!Array.isArray(right.origin)||left.origin.length!==3||right.origin.length!==3||
+    !Array.isArray(left.axes)||!Array.isArray(right.axes)||left.axes.length!==3||right.axes.length!==3) return false;
+  return JSON.stringify(left.dimensions)===JSON.stringify(right.dimensions)&&JSON.stringify(left.origin)===JSON.stringify(right.origin)&&
+    JSON.stringify(left.axes)===JSON.stringify(right.axes);
 }
 
 export async function runCafesQh9OrbitalGpuJs(input,{signal}={}) {
-  if(!input||typeof input!=='object'||Array.isArray(input)||Object.getPrototypeOf(input)!==Object.prototype||
-    Reflect.ownKeys(input).sort().join(',')!=='indices,sampleId,sourceIndex'||
-    typeof input.sampleId!=='string'||!/^qm9_\d{6}:frame-\d{6}$/.test(input.sampleId)||
-    !Number.isSafeInteger(input.sourceIndex)||input.sourceIndex<1||input.sourceIndex>256||
-    !denseIndices(input.indices)||input.indices.length<1||input.indices.length>32||
-    input.indices.some(index=>!Number.isSafeInteger(index)||index<0||index>=35000)||new Set(input.indices).size!==input.indices.length)
-    throw Object.assign(Error('GPUJS_INPUT'),{code:'GPUJS_INPUT'});
+  const controller=new AbortController();
+  const abort=()=>controller.abort();
+  if(signal?.aborted)controller.abort();
+  else signal?.addEventListener('abort',abort,{once:true});
+  const timer=setTimeout(abort,120000);
+  try { return await runCafesQh9OrbitalGpuJsBounded(input,controller.signal); }
+  finally { clearTimeout(timer); signal?.removeEventListener('abort',abort); }
+}
+
+async function runCafesQh9OrbitalGpuJsBounded(input,signal) {
+  const selections=normalizeCafesQh9BenchmarkSelection(input);
+  const deployment=await loadCafesQh9DeploymentEvidence({baseUrl:'../../',signal,moduleUrl:import.meta.url,
+    workerUrl:new URL('./gpujs-qh9-orbital-worker.js',import.meta.url)});
   const library=await loadOrbitalLibrary({manifestUrl:'../orbitals/library.json',signal});
-  const matches=library.datasets.flatMap(dataset=>dataset.fields.map(field=>({dataset,field}))).filter(({field})=>
-    field.evaluator?.type==='stored-qh9-rhf-mo'&&field.evaluator.sourceSampleId===input.sampleId&&
-    field.evaluator.sourceIndex===input.sourceIndex);
-  if(matches.length!==1)throw Object.assign(Error('COVERAGE_UNAVAILABLE'),{code:'COVERAGE_UNAVAILABLE'});
-  const {dataset,field}=matches[0];
-  const loaded=await loadOrbitalField(dataset,field,{baseUrl:'../orbitals/',signal,projectStoredQh9Mo:cafesQh9GpuJsProjector});
-  const projection=loaded.projection;
-  if(!projection)throw Object.assign(Error('GPUJS_RESULT'),{code:'GPUJS_RESULT'});
-  const values=loaded.grid.values;
-  const minimum=values.reduce((value,next)=>Math.min(value,next),Infinity);
-  const maximum=values.reduce((value,next)=>Math.max(value,next),-Infinity);
-  const source=dataset.source??{};
-  return validateSolverResult({summary:`Stored CAFES-QM9 source RHF spatial MO field; ${projection.backend}. Scientific accuracy is not qualified.`,
-    metrics:[{label:'Field voxels',value:loaded.grid.voxelCount,units:'voxels'},
-      {label:'Minimum amplitude',value:minimum,units:field.units},{label:'Maximum amplitude',value:maximum,units:field.units},
-      {label:'Maximum CPU parity error',value:projection.maxReferenceError,units:field.units},
-      {label:'Full grid elapsed',value:projection.gridElapsedMs,units:'ms'},
-      {label:'Projection batch elapsed sum',value:projection.projectionBatchElapsedMs,units:'ms'}],
-    provenance:{engine:'CAFES-QM9 retained stored-QH9 evaluator',sourceSampleId:field.evaluator.sourceSampleId,
-      sourceOrbitalIndex:field.evaluator.sourceIndex,sourceShardSHA256:field.evaluator.sourceShardSHA256,
-      geometryFrameSHA256:field.evaluator.geometryFrameSHA256,sourcePayloadSHA256:field.sha256,
-      decodedPayloadSHA256:field.textSHA256,sourceLicense:source.license,doi:source.doi,fieldUnits:field.units,
-      scientificAccuracy:'not-qualified',
-      backend:projection.backend,fallbackReason:projection.fallbackReason??null,deviceIdentitySHA256:projection.deviceIdentitySHA256,
-      adapterClass:projection.adapterClass,hardwareGainEligible:false,limits:projection.limits??null,
-      dispatches:projection.dispatches,submissions:projection.submissions,readbacks:projection.readbacks,
-      maxReferenceError:projection.maxReferenceError,projectionBatchElapsedMs:projection.projectionBatchElapsedMs,
-      gridElapsedMs:projection.gridElapsedMs,cleanup:projection.cleanup??'not-applicable-cpu-fallback',solverRun:false}});
+  const measurements=[];
+  let reportedAdapterMetadataSHA256=null;
+  for(const selection of selections) {
+    if(signal?.aborted)throw Object.assign(Error('CANCELLED'),{code:'CANCELLED'});
+    const matches=library.datasets.flatMap(dataset=>dataset.fields.map(field=>({dataset,field}))).filter(({field})=>
+      field.evaluator?.type==='stored-qh9-rhf-mo'&&field.evaluator.sourceSampleId===selection.sampleId&&
+      field.evaluator.sourceIndex===selection.sourceIndex);
+    if(matches.length!==1)throw Object.assign(Error('COVERAGE_UNAVAILABLE'),{code:'COVERAGE_UNAVAILABLE'});
+    const {dataset,field}=matches[0];
+    const startedCpu=performance.now();
+    const cpu=await loadOrbitalField(dataset,field,{baseUrl:'../orbitals/',signal,freshStoredPayload:true});
+    const cpuElapsedMs=performance.now()-startedCpu;
+    if(signal?.aborted)throw Object.assign(Error('CANCELLED'),{code:'CANCELLED'});
+    const startedGpu=performance.now();
+    const gpu=await loadOrbitalField(dataset,field,{baseUrl:'../orbitals/',signal,projectStoredQh9Mo:cafesQh9GpuJsProjector,freshStoredPayload:true});
+    const gpuElapsedMs=performance.now()-startedGpu;
+    const projection=gpu.projection;
+    if(!projection||!sameGrid(cpu.grid,gpu.grid)||selection.indices.some(index=>index>=cpu.grid.voxelCount))
+      throw Object.assign(Error('GPUJS_GRID_IDENTITY'),{code:'GPUJS_GRID_IDENTITY'});
+    const comparison=compareCafesQh9BenchmarkFields(cpu.grid.values,gpu.grid.values);
+    if(projection.backend==='webgpu') {
+      if(reportedAdapterMetadataSHA256&&reportedAdapterMetadataSHA256!==projection.deviceIdentitySHA256)
+        throw Object.assign(Error('GPUJS_ADAPTER_METADATA_CHANGED'),{code:'GPUJS_ADAPTER_METADATA_CHANGED'});
+      reportedAdapterMetadataSHA256=projection.deviceIdentitySHA256;
+    }
+    const selectedValues=selection.indices.map(index=>Object.freeze({index,cpuValue:cpu.grid.values[index],gpuValue:gpu.grid.values[index]}));
+    measurements.push(Object.freeze({sampleId:field.evaluator.sourceSampleId,sourceIndex:field.evaluator.sourceIndex,fieldUnits:field.units,
+      sourceShardSHA256:field.evaluator.sourceShardSHA256,geometryFrameSHA256:field.evaluator.geometryFrameSHA256,
+      payloadSHA256:field.sha256,decodedPayloadSHA256:field.textSHA256,voxelCount:cpu.grid.voxelCount,
+      grid:{dimensions:cpu.grid.dimensions,originAngstrom:cpu.grid.origin,axesAngstrom:cpu.grid.axes,
+        inputUnits:cpu.grid.inputUnits,units:cpu.grid.units},maximumSelectedIndex:Math.max(...selection.indices),
+      gpuProjectionBatchCount:projection.batches??null,maxGpuRowsPerBatch:2048,
+      gridSlabsAtWorkerBatchCap:Math.ceil(cpu.grid.voxelCount/2048),
+      selectedValues,comparisonBackends:projection.backend==='webgpu'?'cpu-retained-qh9 versus webgpu':'cpu-retained-qh9 versus cpu-fallback',
+      cpu:{backend:'cpu-retained-qh9',elapsedMs:cpuElapsedMs,cleanup:'not-applicable'},
+      gpu:{backend:projection.backend,elapsedMs:gpuElapsedMs,reportedAdapterMetadataSHA256:projection.deviceIdentitySHA256,
+        adapterClass:projection.adapterClass??'not-used',limits:projection.limits??null,
+        fallbackAdapterStatus:projection.fallbackAdapterStatus??'not-exposed',
+        fallbackReason:projection.fallbackReason??null,dispatches:projection.dispatches,submissions:projection.submissions,
+        readbacks:projection.readbacks,projectionBatchElapsedMs:projection.projectionBatchElapsedMs,
+        projectionGridElapsedMs:projection.gridElapsedMs??null,
+        cleanup:projection.cleanup??'not-applicable-cpu-fallback',
+        measurementGroup:projection.backend==='webgpu'?'webgpu-device-unqualified':'cpu-fallback-no-gpu-measurement'},comparison}));
+  }
+  const webgpuRows=measurements.filter(row=>row.gpu.backend==='webgpu');
+  const adapterEvidence=webgpuRows.length? summarizeCafesGpuAdapterMetadata(webgpuRows.map(row=>row.gpu)):null;
+  const source=library.datasets.find(dataset=>dataset.fields.some(field=>field.evaluator?.type==='stored-qh9-rhf-mo'))?.source??{};
+  return validateSolverResult({summary:`CPU and requested GPU-route field measurements for ${measurements.length} retained CAFES-QM9 sample(s). Scientific accuracy and hardware gain are not qualified.`,
+    metrics:measurements.flatMap((row,index)=>[
+      {label:`${index+1} CPU field elapsed`,value:row.cpu.elapsedMs,units:'ms'},
+      {label:`${index+1} ${row.gpu.backend==='webgpu'?'WebGPU field elapsed':'GPU route CPU fallback elapsed'}`,value:row.gpu.elapsedMs,units:'ms'},
+      {label:`${index+1} maximum ${row.gpu.backend==='webgpu'?'CPU/WebGPU':'CPU/fallback'} absolute error`,value:row.comparison.maxAbsoluteError,units:row.fieldUnits}]),
+    provenance:{cafesGpuPairedQualification:1,engine:'CAFES-QM9 retained stored-QH9 field comparison',deploymentEvidence:deployment,
+      sampleCount:measurements.length,samples:measurements,sourceLicense:source.license,doi:source.doi,
+      selectionScope:'Only the two source-profile-pinned sample/MO pairs are accepted; each sample is separately required to exist in the deployed orbital library. The deployment inventory and source-profile pin are distinct evidence.',
+      comparisonPolicy:'Per-voxel numerical screen only; not a scientific accuracy threshold.',
+      runTimeoutMs:120000,maxSamplesPerRun:2,maxVoxelsPerSample:35000,maxBasisFunctions:256,
+      sameReportedAdapterMetadataAcrossSamples:adapterEvidence?.sameReportedAdapterMetadata??false,
+      reportedAdapterMetadataSHA256:adapterEvidence?.reportedAdapterMetadataSHA256??null,
+      adapterClassification:adapterEvidence?.adapterClassification??'no-webgpu-backend',
+      reportedFallbackAdapter:adapterEvidence?.reportedFallbackAdapter??false,
+      physicalDeviceIdentityConfirmed:false,
+      deviceIdentityLimit:adapterEvidence?.identityLimit??'No WebGPU adapter metadata was returned; no physical device identity is established.',
+      hardwareGainEligible:false,scientificAccuracy:'not-qualified',
+      timingMeaning:'Each backend call re-fetches and re-verifies the same pinned stored payload; timings include payload read, decode, evaluation, projection and result parsing. Browser HTTP cache state is uncontrolled.',
+      timingOrder:'CPU then requested GPU route for each user-listed sample; no warm-up or order randomization is performed.',
+      fallbackTimingMeaning:'When the requested GPU path falls back, the second timing is another CPU fallback call and is not a GPU timing.',
+      solverRun:false}},{allowCafesGpuPairedQualification:true});
 }
 
 export function cafesQh9OrbitalGpuJsAvailability() {

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { validateGpuJsQh9OrbitalBatch, checkGpuJsQh9OrbitalReference } from '../dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs';
 import { runCafesQh9OrbitalGpuJs } from '../dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs';
@@ -8,6 +9,9 @@ import { dispatchCafesQh9GpuOrbitalAgent } from '../packages/sdk/src/cafes-qh9-g
 import { getSolver, publicSolverList } from '../dataviewer/solvers/registry.mjs';
 import { createCafesDerivedField } from '../packages/data/src/cafes-derived-field.mjs';
 import { verifyCafesQh9GpuPagesProfile } from '../scripts/verify-cafes-qh9-gpujs-pages-profile.mjs';
+import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
+import { compareCafesQh9BenchmarkFields, loadCafesQh9DeploymentEvidence, normalizeCafesQh9BenchmarkSelection,
+  summarizeCafesGpuAdapterMetadata } from '../dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs';
 
 const source = { aoConvention:'qh9', geometryFrameSHA256:'1'.repeat(64), moleculeId:'qm9_000001',
   sampleId:'qm9_000001:frame-000217', shardSHA256:'2'.repeat(64), sourceIndex:3 };
@@ -88,7 +92,7 @@ test('worker uses only the existing fixed same-origin GPU.js runtime and records
 
 test('full-grid GPU projections are not returned from a cached earlier device receipt', () => {
   const library=readFileSync(new URL('../dataviewer/orbitals/library.mjs',import.meta.url),'utf8');
-  assert.match(library,/if \(!projectStoredQh9Mo && cache\.has\(key\)\)/);
+  assert.match(library,/if \(!freshStoredPayload && !projectStoredQh9Mo && cache\.has\(key\)\)/);
   assert.match(library,/return projectStoredQh9Mo \? result : remember\(key,result\)/);
 });
 
@@ -96,8 +100,8 @@ test('DataViewer route resolves only a manifest-pinned stored RHF MO and require
   const adapter=readFileSync(new URL('../dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs',import.meta.url),'utf8');
   const app=readFileSync(new URL('../dataviewer/solvers/app.mjs',import.meta.url),'utf8');
   assert.match(adapter,/field\.evaluator\?\.type==='stored-qh9-rhf-mo'/);
-  assert.match(adapter,/field\.evaluator\.sourceSampleId===input\.sampleId/);
-  assert.match(adapter,/field\.evaluator\.sourceIndex===input\.sourceIndex/);
+  assert.match(adapter,/field\.evaluator\.sourceSampleId===selection\.sampleId/);
+  assert.match(adapter,/field\.evaluator\.sourceIndex===selection\.sourceIndex/);
   assert.match(adapter,/loadOrbitalField\(dataset,field/);
   assert.match(app,/optIn'\) === 'cafes-qh9-gpujs'/);
   assert.match(app,/enableCafesGpuOrbital: selectedCafesGpuOrbital\(id\)/);
@@ -110,6 +114,113 @@ test('DataViewer and shared field services reject sparse sample index lists befo
   const module=readFileSync(new URL('../packages/data/src/cafes-derived-field.mjs',import.meta.url),'utf8');
   assert.match(module,/const denseIndices = value => Array\.isArray\(value\)/);
   assert.match(module,/!denseIndices\(selection\.indices\)/);
+});
+
+test('paired benchmark selections are dense, unique, and capped at two retained records', () => {
+  const first={sampleId:'qm9_000001:frame-000217',sourceIndex:1,indices:[0,1]};
+  const second={sampleId:'qm9_000002:frame-000226',sourceIndex:1,indices:[0,1]};
+  assert.equal(normalizeCafesQh9BenchmarkSelection(first).length,1);
+  assert.deepEqual(normalizeCafesQh9BenchmarkSelection({samples:[first,second]}).map(row=>row.sampleId),[first.sampleId,second.sampleId]);
+  assert.throws(()=>normalizeCafesQh9BenchmarkSelection({samples:[first,first]}),{code:'GPUJS_INPUT'});
+  assert.throws(()=>normalizeCafesQh9BenchmarkSelection({samples:[first,second,{
+    sampleId:'qm9_000003:frame-000001',sourceIndex:1,indices:[0]
+  }]}),{code:'GPUJS_INPUT'});
+  const sparse={...first,indices:new Array(1)};
+  assert.throws(()=>normalizeCafesQh9BenchmarkSelection(sparse),{code:'GPUJS_INPUT'});
+  assert.throws(()=>normalizeCafesQh9BenchmarkSelection({...first,extra:true}),{code:'GPUJS_INPUT'});
+});
+
+test('full-grid paired comparison reports bounded numerical differences and rejects malformed or out-of-tolerance fields', () => {
+  const result=compareCafesQh9BenchmarkFields(new Float32Array([0,1,-2]),new Float32Array([0,1+1e-6,-2]));
+  assert.equal(result.voxels,3);
+  assert.ok(result.maxAbsoluteError<=1e-6);
+  assert.match(result.comparison,/not scientific accuracy/);
+  assert.throws(()=>compareCafesQh9BenchmarkFields([1],[1,2]),{code:'GPUJS_RESULT'});
+  assert.throws(()=>compareCafesQh9BenchmarkFields([1],[1.01]),{code:'GPUJS_FIELD_PARITY'});
+  assert.throws(()=>compareCafesQh9BenchmarkFields([NaN],[NaN]),{code:'GPUJS_RESULT'});
+});
+
+test('matching ambiguous adapter metadata never establishes physical device identity', () => {
+  const digest='a'.repeat(64);
+  const result=summarizeCafesGpuAdapterMetadata([
+    {reportedAdapterMetadataSHA256:digest,adapterClass:'unclassified',fallbackAdapterStatus:'not-exposed'},
+    {reportedAdapterMetadataSHA256:digest,adapterClass:'unclassified',fallbackAdapterStatus:'not-exposed'}
+  ]);
+  assert.equal(result.sameReportedAdapterMetadata,true);
+  assert.equal(result.adapterClassification,'unclassified');
+  assert.equal(result.physicalDeviceIdentityConfirmed,false);
+  assert.equal(result.reportedFallbackAdapter,false);
+  assert.throws(()=>summarizeCafesGpuAdapterMetadata([{reportedAdapterMetadataSHA256:digest,
+    adapterClass:'physical-candidate-unverified',fallbackAdapterStatus:'reported-fallback'}]),{code:'GPUJS_RESULT'});
+});
+
+test('nested qualification readback is opt-in and preserves unrelated flat provenance rejection', () => {
+  const ordinary={summary:'ordinary',metrics:[],provenance:{engine:'test',count:2}};
+  assert.equal(validateSolverResult(ordinary).provenance.engine,'test');
+  assert.throws(()=>validateSolverResult({...ordinary,provenance:{engine:'test',nested:{count:2}}}),/unsupported value/);
+  const qualified={summary:'qualified',metrics:[],provenance:{cafesGpuPairedQualification:1,
+    engine:'CAFES-QM9 retained stored-QH9 field comparison',samples:[{sampleId:'fixture',grid:{dimensions:[2,2,2]}}]}};
+  assert.deepEqual(validateSolverResult(qualified,{allowCafesGpuPairedQualification:true}).provenance.samples[0].grid.dimensions,[2,2,2]);
+  assert.throws(()=>validateSolverResult({...qualified,provenance:{...qualified.provenance,cafesGpuPairedQualification:2}},
+    {allowCafesGpuPairedQualification:true}),/exact CAFES paired qualification receipt/);
+  const cyclic={};cyclic.self=cyclic;
+  assert.throws(()=>validateSolverResult({...qualified,provenance:{...qualified.provenance,cycle:cyclic}},
+    {allowCafesGpuPairedQualification:true}),/cyclic/);
+});
+
+test('deployment receipt requires exact same-origin release, inventory, running adapter and worker bytes', async () => {
+  const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+  const root='https://example.invalid/crystal-developer/';
+  const contents=new Map([
+    ['dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs','export const adapterFixture = true;'],
+    ['dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js','self.onmessage = () => {};'],
+    ['dataviewer/solvers/app.mjs','export const appFixture = true;'],
+    ['dataviewer/solvers/index.html','<!doctype html><title>fixture</title>'],
+    ['dataviewer/orbitals/library.json','{"datasets":[]}']
+  ]);
+  const payloadBeforeSiteMetadata=[...contents].map(([path,text])=>{
+    const bytes=new TextEncoder().encode(text);
+    return {path,bytes:bytes.byteLength,sha256:digest(bytes)};
+  });
+  const releaseBytes=new TextEncoder().encode(JSON.stringify({schema:1,releaseId:'synthetic-release',
+    source:{commit:'a'.repeat(40)},payloadBeforeSiteMetadata}));
+  const inventoryBytes=new TextEncoder().encode(JSON.stringify({schema:1,release:'site-release.json',
+    source:{commit:'a'.repeat(40)},files:[{path:'site-release.json',bytes:releaseBytes.byteLength,sha256:digest(releaseBytes)},...payloadBeforeSiteMetadata]}));
+  const requests=new Map([[root+'site-release.json',releaseBytes],[root+'site-inventory.json',inventoryBytes],
+    ...[...contents].map(([path,text])=>[root+path,new TextEncoder().encode(text)])]);
+  const fetchImpl=async url=>new Response(requests.get(String(url))??new Uint8Array(),{status:requests.has(String(url))?200:404});
+  const evidence=await loadCafesQh9DeploymentEvidence({fetchImpl,baseUrl:root,
+    locationRef:{origin:'https://example.invalid',href:root+'dataviewer/solvers/?fixture'},
+    moduleUrl:root+'dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs',
+    workerUrl:root+'dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js'});
+  assert.equal(evidence.sourceCommit,'a'.repeat(40));
+  assert.equal(evidence.artifacts.length,5);
+  assert.equal(evidence.inventoryBindsRelease,true);
+  const badFetch=async url=>String(url).endsWith('gpujs-qh9-orbital-worker.js')
+    ? new Response(new TextEncoder().encode('wrong worker bytes'),{status:200}) : fetchImpl(url);
+  await assert.rejects(loadCafesQh9DeploymentEvidence({fetchImpl:badFetch,baseUrl:root,
+    locationRef:{origin:'https://example.invalid',href:root+'dataviewer/solvers/?fixture'},
+    moduleUrl:root+'dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs',
+    workerUrl:root+'dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js'}),{code:'DEPLOYMENT_ASSET_MISMATCH'});
+});
+
+test('physical route provides explicit two-sample control, pinned deployment evidence, and non-overlapping cancellation lifecycle', () => {
+  const html=readFileSync(new URL('../dataviewer/solvers/index.html',import.meta.url),'utf8');
+  const app=readFileSync(new URL('../dataviewer/solvers/app.mjs',import.meta.url),'utf8');
+  const evidence=readFileSync(new URL('../dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs',import.meta.url),'utf8');
+  const adapter=readFileSync(new URL('../dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs',import.meta.url),'utf8');
+  const library=readFileSync(new URL('../dataviewer/orbitals/library.mjs',import.meta.url),'utf8');
+  assert.match(html,/id="cafes-gpu-two-sample"/);
+  assert.match(app,/RUN_ALREADY_ACTIVE/);
+  assert.match(app,/qm9_000002:frame-000226/);
+  assert.match(app,/activeController\?\.abort\(\)/);
+  assert.match(evidence,/payloadBeforeSiteMetadata/);
+  assert.match(evidence,/gpujs-qh9-orbital-worker\.js/);
+  assert.match(adapter,/freshStoredPayload:true/);
+  assert.match(adapter,/sameGrid\(cpu\.grid,gpu\.grid\)/);
+  assert.match(adapter,/sameReportedAdapterMetadataAcrossSamples/);
+  assert.match(library,/freshStoredPayload = false/);
+  assert.match(library,/if \(!freshStoredPayload && !projectStoredQh9Mo && cache\.has\(key\)\)/);
 });
 
 test('Pages profile statically pins its exact route, two retained sample selections, notices, budgets and worker runtime', () => {

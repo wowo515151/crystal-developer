@@ -116,12 +116,15 @@ export async function projectGpuJsQh9OrbitalBatch(raw, { signal } = {}) {
       }
       try {
         if (data.backend !== 'webgpu' || !/^[a-f0-9]{64}$/.test(data.deviceIdentitySHA256) ||
+            !['reported-fallback','reported-not-fallback','not-exposed'].includes(data.fallbackAdapterStatus) ||
+            !['reported-fallback','software','physical-candidate-unverified','unclassified'].includes(data.adapterClass) ||
             ![data.dispatches, data.submissions, data.readbacks].every(v => Number.isSafeInteger(v) && v > 0)) fail('GPUJS_RESULT');
         const maxReferenceError = checkGpuJsQh9OrbitalReference(input.rows, input.coefficients, data.values);
         complete(null, { values: data.values, receipt: { backend: 'webgpu', deviceIdentitySHA256: data.deviceIdentitySHA256,
           limits: data.limits, dispatches: data.dispatches, submissions: data.submissions,
           readbacks: data.readbacks, maxReferenceError, cleanup: data.cleanup, inputSHA256: data.inputSHA256,
-          adapterClass: data.adapterClass, hardwareGainEligible: false, elapsedMs: performance.now() - started } });
+          adapterClass: data.adapterClass, fallbackAdapterStatus: data.fallbackAdapterStatus,
+          hardwareGainEligible: false, elapsedMs: performance.now() - started } });
       } catch (error) { complete(Object.assign(Error(error?.code ?? 'GPUJS_RESULT'), { code: error?.code ?? 'GPUJS_RESULT' })); }
     };
     try { worker.postMessage({ rows: input.rows, coefficients: input.coefficients, source: input.source }); }

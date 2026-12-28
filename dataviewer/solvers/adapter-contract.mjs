@@ -367,19 +367,71 @@ function validateSphereGeometry(value) {
     exposedSampleCounts: copiedCounts, estimatedAreasAngstrom2: copiedAreas };
 }
 
-function validateProvenance(value) {
+function validateProvenance(value, { allowCafesGpuPairedQualification = false } = {}) {
   if (value == null) return {};
-  if (typeof value !== 'object' || Array.isArray(value)) throw new TypeError('Result provenance must be a JSON object.');
-  const entries = Object.entries(value);
-  if (entries.length > 32) throw new TypeError('Result provenance may contain at most 32 fields.');
-  const provenance = {};
-  for (const [key, item] of entries) {
-    if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/u.test(key)) throw new TypeError('Result provenance contains an invalid field name.');
-    if (typeof item === 'string' && item.length <= 1000) provenance[key] = item;
-    else if (typeof item === 'number' && Number.isFinite(item)) provenance[key] = item;
-    else if (typeof item === 'boolean' || item === null) provenance[key] = item;
-    else throw new TypeError(`Result provenance field "${key}" has an unsupported value.`);
+  if (typeof value !== 'object' || Array.isArray(value) || (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null))
+    throw new TypeError('Result provenance must be a plain JSON object.');
+  if (!allowCafesGpuPairedQualification) {
+    const entries = Object.entries(value);
+    if (entries.length > 32) throw new TypeError('Result provenance may contain at most 32 fields.');
+    const provenance = {};
+    for (const [key, item] of entries) {
+      if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/u.test(key)) throw new TypeError('Result provenance contains an invalid field name.');
+      if (typeof item === 'string' && item.length <= 1000) provenance[key] = item;
+      else if (typeof item === 'number' && Number.isFinite(item)) provenance[key] = item;
+      else if (typeof item === 'boolean' || item === null) provenance[key] = item;
+      else throw new TypeError(`Result provenance field "${key}" has an unsupported value.`);
+    }
+    return provenance;
   }
+  if (allowCafesGpuPairedQualification && (value.cafesGpuPairedQualification !== 1
+    || value.engine !== 'CAFES-QM9 retained stored-QH9 field comparison'))
+    throw new TypeError('Nested provenance is limited to the exact CAFES paired qualification receipt.');
+  const seen = new Set();
+  let itemCount = 0;
+  const copy = (item, depth) => {
+    itemCount++;
+    if (itemCount > 512 || depth > 5) throw new RangeError('Result provenance exceeds its nested data limit.');
+    if (item === null || typeof item === 'boolean') return item;
+    if (typeof item === 'number' && Number.isFinite(item)) return item;
+    if (typeof item === 'string' && item.length <= 4000) return item;
+    if (!item || typeof item !== 'object' || seen.has(item)) throw new TypeError('Result provenance contains unsupported or cyclic data.');
+    const array = Array.isArray(item), prototype = Object.getPrototypeOf(item);
+    if (array ? prototype !== Array.prototype : prototype !== Object.prototype && prototype !== null)
+      throw new TypeError('Result provenance contains a non-plain object.');
+    const keys = Reflect.ownKeys(item);
+    if (array) {
+      const length = Object.getOwnPropertyDescriptor(item, 'length')?.value;
+      if (!Number.isSafeInteger(length) || length > 64 || keys.length !== length + 1)
+        throw new TypeError('Result provenance array is sparse or exceeds its item limit.');
+      seen.add(item);
+      const result = new Array(length);
+      for (let index = 0; index < length; index++) {
+        const descriptor = Object.getOwnPropertyDescriptor(item, String(index));
+        if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable)
+          throw new TypeError('Result provenance arrays must contain data properties only.');
+        result[index] = copy(descriptor.value, depth + 1);
+      }
+      seen.delete(item);
+      return result;
+    }
+    if (keys.length > 32) throw new TypeError('Result provenance object exceeds its field limit.');
+    seen.add(item);
+    const result = {};
+    for (const key of keys) {
+      if (typeof key !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/u.test(key))
+        throw new TypeError('Result provenance contains an invalid field name.');
+      const descriptor = Object.getOwnPropertyDescriptor(item, key);
+      if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable)
+        throw new TypeError('Result provenance objects must contain data properties only.');
+      result[key] = copy(descriptor.value, depth + 1);
+    }
+    seen.delete(item);
+    return result;
+  };
+  const provenance = copy(value, 0);
+  if (Object.keys(provenance).length > 32 || new TextEncoder().encode(JSON.stringify(provenance)).byteLength > 64 * 1024)
+    throw new RangeError('Result provenance exceeds its output byte limit.');
   return provenance;
 }
 
@@ -630,7 +682,7 @@ function validateShiftedLJResult(value, metrics, provenance, hasGeometry) {
   return v;
 }
 
-export function validateSolverResult(result) {
+export function validateSolverResult(result, options = {}) {
   if (!result || typeof result !== 'object' || Array.isArray(result)) throw new TypeError('Adapter returned no result object.');
   const pairMeasurementDescriptor = Object.getOwnPropertyDescriptor(result, 'pairMeasurement');
   if (pairMeasurementDescriptor && (!Object.hasOwn(pairMeasurementDescriptor, 'value') || !pairMeasurementDescriptor.enumerable)) {
@@ -660,7 +712,7 @@ export function validateSolverResult(result) {
   }
   const forceVectors = validateForceVectors(forceDescriptor?.value, network, structure, sphereGeometry);
   const summary = result.summary == null ? '' : cleanText(result.summary, 'Result summary', 1200);
-  const provenance = validateProvenance(result.provenance);
+  const provenance = validateProvenance(result.provenance, options);
   const normalized = { schema: 1, summary, metrics, structure, network, provenance };
   if (forceVectors) normalized.forceVectors = forceVectors;
   if (result.conformerViews !== undefined || result.selectedConformerKey !== undefined) {
