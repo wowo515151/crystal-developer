@@ -44,6 +44,7 @@ test('SDK accepts a saved inspection receipt and rejects a changed selection or 
   const pair=await inspectMaterialsProjectBandCustodyPair([saved,tampered]);
   assert.deepEqual(pair.phases.map(phase=>phase.status),['inspected','unavailable']);
   assert.equal(pair.pointAgreement,null);
+  assert.equal(pair.projectionAgreement,null);
   assert.equal(pair.phases[0].value.inspectionSHA256,baseline.inspectionSHA256);
   assert.equal(pair.phases[1].code,'STALE_SELECTION');
   const both=await inspectMaterialsProjectBandCustodyPair([saved,sibling]);
@@ -113,6 +114,7 @@ test('SDK custody pair compares raw requests and keeps sameSelection local to it
   assert.deepEqual(pair.phases.map(phase=>phase.status),['inspected','inspected']);
   assert.equal(pair.reuse.sameInspection,false);assert.equal(pair.reuse.sameSelection,true);
   assert.deepEqual(pair.pointAgreement,{status:'consistent',conflicts:[]});
+  assert.deepEqual(pair.projectionAgreement,{status:'different-projector',compared:0,conflicts:0});
   assert.equal(pair.reuse.sameMappedOccurrence,true);
   assert.equal(pair.phases[0].value.rightsVerified,false);assert.equal(pair.phases[1].value.modelAdmissionCount,0);
 });
@@ -141,6 +143,34 @@ test('same source occurrence exposes conflicting point claims without returning 
   assert.equal(other.pointAgreement,null);
 });
 
+test('pair aligns raw controls by original site and orbital even when both local axes reverse',async()=>{
+  const first=fixture(),second=fixture();
+  const data=JSON.parse(second.sourceText);
+  for(const axis of [data.siteIds,data.orbitals,data.sourceIndices.sites,data.sourceIndices.orbitals]) axis.reverse();
+  data.projections[1][0][0]=[[0.9,0.1],[0.75,0.25]];
+  second.expected.sourceChecks.reverse();
+  for(const row of second.expected.sourceChecks) {
+    row.siteIndex=1-row.siteIndex;
+    row.orbitalIndex=1;
+  }
+  async function compare() {
+    second.sourceText=JSON.stringify(data);
+    second.expected.exportSHA256=sha(second.sourceText);
+    return (await inspectMaterialsProjectBandCustodyPair([first,second])).projectionAgreement;
+  }
+  assert.deepEqual(await compare(),{status:'consistent',compared:2,conflicts:0});
+  data.projections[1][0][0][1][0]=second.expected.sourceChecks[0].rawValue=0.82;
+  assert.deepEqual(await compare(),{status:'conflict',compared:2,conflicts:1});
+  data.sourceIndices.sites[0]=second.expected.sourceChecks[0].sourceSiteIndex=27;
+  assert.deepEqual(await compare(),{status:'consistent',compared:1,conflicts:0});
+  data.sourceIndices.orbitals[1]=5;
+  for(const row of second.expected.sourceChecks) row.sourceOrbitalIndex=5;
+  assert.deepEqual(await compare(),{status:'no-overlap',compared:0,conflicts:0});
+  second.methodRecordText='separate synthetic method';
+  data.methodSHA256=second.expected.methodSHA256=sha(second.methodRecordText);
+  assert.deepEqual(await compare(),{status:'different-method',compared:0,conflicts:0});
+});
+
 test('SDK custody pair snapshots both requests before the first digest',async()=>{
   const first=fixture(),second=fixture();
   const pending=inspectMaterialsProjectBandCustodyPair([first,second]);
@@ -149,5 +179,6 @@ test('SDK custody pair snapshots both requests before the first digest',async()=
   const pair=await pending;
   assert.deepEqual(pair.phases.map(phase=>phase.status),['inspected','inspected']);
   assert.equal(pair.reuse.sameInspection,true);assert.equal(pair.reuse.sameSelection,true);
+  assert.deepEqual(pair.projectionAgreement,{status:'consistent',compared:2,conflicts:0});
   assert.equal(pair.reuse.sameMappedOccurrence,true);
 });

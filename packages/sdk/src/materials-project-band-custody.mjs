@@ -45,7 +45,24 @@ async function inspectWithPoint(request,signal) {
     originalPoint:inspected.matchedSourcePoint?'matched':'unavailable-not-supplied',
     sourceVerified:false,rightsVerified:false,modelAdmissionCount:0,
     custody:Object.freeze(pins),projection:fullRaw?'verified-two-mapped-entries-and-definition':'unavailable-not-supplied'});
-  return {receipt,point:inspected.matchedSourcePoint};
+  return {receipt,point:inspected.matchedSourcePoint,checks:inspected.matchedSourceChecks,
+    definition:inspected.identity.projectorDefinition};
+}
+
+function compareProjectionClaims([a,b]) {
+  if(!a.checks || !b.checks) return null;
+  if(a.receipt.custody.methodSHA256!==b.receipt.custody.methodSHA256)
+    return {status:'different-method',compared:0,conflicts:0};
+  if(a.definition!==b.definition) return {status:'different-projector',compared:0,conflicts:0};
+  let compared=0, conflicts=0;
+  for(const row of a.checks) {
+    const other=b.checks.find(item=>item.sourceSiteIndex===row.sourceSiteIndex &&
+      item.sourceOrbitalIndex===row.sourceOrbitalIndex);
+    if(!other) continue;
+    compared++;
+    if(row.rawValue!==other.rawValue) conflicts++;
+  }
+  return {status:conflicts?'conflict':compared?'consistent':'no-overlap',compared,conflicts};
 }
 
 function comparePointClaims([a,b]) {
@@ -99,18 +116,19 @@ export async function inspectMaterialsProjectBandCustodyPair(requests,signal) {
       pending.push({request:snapshot(value,['expected','selection','sourceText','sourceRecordText','methodRecordText','rightsRecordText'])});
     } catch(error) { pending.push({error:errorCode(error)}); }
   }
-  const phases=[], points=[];
+  const phases=[], readings=[];
   for(const phase of pending) {
     if(signal?.aborted||phase.cancelled) { phases.push({status:'unavailable',code:'CANCELLED'}); continue; }
     if(phase.error) { phases.push({status:'unavailable',code:phase.error}); continue; }
     try {
-      const {receipt,point}=await inspectWithPoint(phase.request,signal);
-      phases.push({status:'inspected',value:receipt});
-      points.push(point);
+      const reading=await inspectWithPoint(phase.request,signal);
+      phases.push({status:'inspected',value:reading.receipt});
+      readings.push(reading);
     }
     catch(error) { phases.push({status:'unavailable',code:signal?.aborted?'CANCELLED':errorCode(error)}); }
   }
   const reuse=reuseFor(phases);
-  const pointAgreement=reuse.sameMappedOccurrence===true ? comparePointClaims(points) : null;
-  return {phases,reuse,pointAgreement};
+  const pointAgreement=reuse.sameMappedOccurrence===true ? comparePointClaims(readings.map(row=>row.point)) : null;
+  const projectionAgreement=pointAgreement?.status==='consistent' ? compareProjectionClaims(readings) : null;
+  return {phases,reuse,pointAgreement,projectionAgreement};
 }

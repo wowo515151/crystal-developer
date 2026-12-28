@@ -503,9 +503,20 @@ two exports. A `conflict` lists which supplied fields disagree (`sampling`,
 `energyZero`, `energyEV`, or `kFractional`). Recheck those fields against the
 original calculation before using either value. Both receipts remain available
 for diagnosis. A `consistent` result means exact agreement on those four fields
-only. Projector definitions and weights need separate review. Distinct or
+only. Distinct or
 unresolved occurrences yield `null`. The private `--pair-summary` still emits
 only phase statuses and failure codes.
+
+When those fields agree and both slices have projections, `projectionAgreement`
+matches the two checked entries by original site and orbital indices. Local
+array order can differ. Review `compared` and `conflicts` together. For example,
+one consistent match leaves the other entry unchecked across exports. A
+`conflict` means at least one shared raw weight differs exactly. The report
+leaves the supplied weights unnormalized. A different method digest, different
+projector definition, or disjoint controls yield `different-method`,
+`different-projector`, or `no-overlap` respectively, with zero comparisons.
+Missing projections or a missing or conflicting point agreement yield `null`.
+The comparison covers only the supplied controls and cannot certify a basis.
 
 For example, two slices can both select local point 1 at the same fractional
 coordinates. If their maps and independently checked point receipts identify
