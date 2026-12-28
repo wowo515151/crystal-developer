@@ -317,8 +317,13 @@ record. This synthetic example addresses the last occurrence of the endpoint.
 
 The reader returns `matchedSourcePoint` only when spin, sampling, original
 indices, fractional coordinates, energy and energy reference agree exactly.
-Use the original reference label. The reader applies no fitted offset. Reusing point 12
-for point 58 fails even at the same energy. Without a map the reader reports
+Use the original reference label. The reader applies no fitted offset. Selecting point 58 while supplying
+`sourcePoint.kIndex` 12 fails even at the same energy. The two projection rows
+carry no point index. If both occurrences have identical weights and energy,
+rows copied from point 12 can still match point 58. Transcribe both rows
+from point 58 and retain the original occurrence with your records. With
+`sourcePoint` omitted, `check-order` can distinguish the axes while offline
+custody rejects the projected selection. Without a map the reader reports
 slice indices only and rejects a request for this comparison.
 
 ## Compare two original entries
