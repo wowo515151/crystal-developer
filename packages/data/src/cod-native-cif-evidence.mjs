@@ -1,20 +1,9 @@
+import { inspectCifScalars } from '../../../dataviewer/crystal/lattice.mjs';
 import { inspectCifText } from '../../../dataviewer/cif-inspection.mjs';
 import { parseFormula, sameFormula } from '../../../dataviewer/clients/query.mjs';
 
 const validCodId = value => typeof value === 'string' && /^\d{5,9}$/u.test(value);
 const parseCifFormula = value => typeof value === 'string' ? parseFormula(value.replace(/\s+/gu, '')) : null;
-
-function scalarToken(text, tag) {
-  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-  const line = text.split(/\r\n|\n|\r/u).find(value => new RegExp('^\\s*' + escaped + '\\s+', 'iu').test(value));
-  if (!line) return null;
-  const match = line.match(new RegExp('^\\s*' + escaped + '\\s+(.+?)\\s*(?:#.*)?$', 'iu'));
-  if (!match) return null;
-  const token = match[1].trim();
-  if (token.length >= 2 && ((token[0] === "'" && token.at(-1) === "'")
-    || (token[0] === '"' && token.at(-1) === '"'))) return token.slice(1, -1);
-  return token;
-}
 
 /**
  * Retain a locally supplied CIF beside an explicitly selected COD record.
@@ -36,8 +25,12 @@ export async function inspectCodNativeCifEvidence({ id, formula, fileName, text,
   const sourceText = sourceRecord.data;
 
   const inspected = await inspectCifText(sourceText, { fileName });
-  const declaredCodId = scalarToken(sourceText, '_database_code_cod');
-  const declaredFormula = scalarToken(sourceText, '_chemical_formula_sum');
+  const [codIdToken, formulaToken] = inspectCifScalars(sourceText, ['_database_code_cod', '_chemical_formula_sum']);
+  if (['duplicate', 'looped'].includes(codIdToken.status) || ['duplicate', 'looped'].includes(formulaToken.status)) {
+    throw new TypeError('CIF source identity scalars are duplicated or appear in a loop.');
+  }
+  const declaredCodId = codIdToken.status === 'unique' ? codIdToken.value : null;
+  const declaredFormula = formulaToken.status === 'unique' ? formulaToken.value : null;
   if (declaredCodId && declaredCodId !== id) throw new TypeError('CIF declared COD ID differs from the selected record.');
   const parsedDeclaredFormula = parseCifFormula(declaredFormula);
   if (parsedDeclaredFormula && !sameFormula(parsedDeclaredFormula, parseFormula(formula))) {
@@ -51,9 +44,11 @@ export async function inspectCodNativeCifEvidence({ id, formula, fileName, text,
       sourceUrl: typeof sourceRecord.sourceUrl === 'string' ? sourceRecord.sourceUrl : null,
       provenanceStatus: sourceRecord.source === 'cod' ? 'caller-supplied-cod-client-record-unverified' : 'user-provided-unverified',
       rightsStatus: 'unassessed',
-      identityStatus: sourceRecord.source === 'cod' && sourceRecord.id === id ? 'caller-labelled-cod-id-matches-selection'
-        : declaredCodId ? 'declared-id-matches-selection' : 'user-asserted-id-not-authenticated',
+      identityStatus: sourceRecord.source === 'cod' && sourceRecord.id === id ? 'caller-labelled-cod-id-matches-selection-unverified'
+        : declaredCodId ? 'declared-id-assertion-matches-selection-unverified' : 'user-asserted-id-not-authenticated',
+      declaredCodIdStatus: codIdToken.status,
       formulaStatus: declaredFormula ? (parsedDeclaredFormula ? 'declared-formula-matches-selection' : 'declared-formula-not-normalized') : 'not-supplied',
+      declaredFormulaStatus: formulaToken.status,
       declaredCodId, declaredFormula,
       sourceSHA256: inspected.sourceSHA256, sourceBytes: inspected.sourceBytes,
       sourceText: inspected.sourceText, cellTokenLines: inspected.cellTokenLines,

@@ -1,4 +1,4 @@
-import { fractionalToCartesian, parseCIF } from './crystal/lattice.mjs';
+import { fractionalToCartesian, inspectCifScalars, parseCIF } from './crystal/lattice.mjs';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const PAGE_SIZE = 200;
@@ -13,13 +13,15 @@ function inspectDecodedCif({ fileName, text, bytes }) {
   if (bytes.byteLength < 1 || bytes.byteLength > MAX_FILE_BYTES) {
     throw new Error('CIF input must be nonempty and no larger than 2 MiB.');
   }
-  const structure = parseCIF(text.replace(/^\uFEFF/u, ''));
-  const cellTags = new Set(['_cell_length_a', '_cell_length_b', '_cell_length_c',
-    '_cell_angle_alpha', '_cell_angle_beta', '_cell_angle_gamma']);
-  const cellTokenLines = text.split(/\r\n|\n|\r/u).filter(line => {
-    const match = line.match(/^\s*(_cell_(?:length_[abc]|angle_(?:alpha|beta|gamma)))\b/iu);
-    return match && cellTags.has(match[1].toLowerCase());
-  });
+  const parseText = text.replace(/^\uFEFF/u, '');
+  const cellTags = ['_cell_length_a', '_cell_length_b', '_cell_length_c',
+    '_cell_angle_alpha', '_cell_angle_beta', '_cell_angle_gamma'];
+  const cellTokens = inspectCifScalars(parseText, cellTags);
+  if (cellTokens.some(item => ['duplicate', 'looped'].includes(item.status))) {
+    throw new Error('CIF cell scalars are duplicated or appear in a loop.');
+  }
+  const structure = parseCIF(parseText);
+  const cellTokenLines = cellTokens.filter(item => item.status === 'unique').map(item => item.tag + ' ' + item.value);
   return Promise.resolve(sourceDigest(bytes)).then(sourceSHA256 => ({
     provenance: { kind: 'user-provided', fileName, rights: 'unassessed' },
     sourceText: text,
@@ -33,9 +35,22 @@ function inspectDecodedCif({ fileName, text, bytes }) {
   }));
 }
 
+function hasUnpairedSurrogate(text) {
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(index + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      index++;
+    } else if (code >= 0xdc00 && code <= 0xdfff) return true;
+  }
+  return false;
+}
+
 /** Inspect bounded CIF text while retaining its exact UTF-8 source and site order. */
 export async function inspectCifText(text, { fileName = 'provided.cif' } = {}) {
   if (typeof text !== 'string') throw new Error('CIF input must be text.');
+  if (hasUnpairedSurrogate(text)) throw new Error('CIF text contains an unpaired UTF-16 surrogate.');
   const bytes = new TextEncoder().encode(text);
   return inspectDecodedCif({ fileName, text, bytes });
 }

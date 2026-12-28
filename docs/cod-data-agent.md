@@ -43,8 +43,8 @@ The agent exposes the corresponding bounded method:
 ```
 
 `text` is limited to 2 MiB of UTF-8 data. The response keeps the exact source
-text, source byte count and SHA-256, original cell-token lines (including
-uncertainty notation), and parsed asymmetric atom-site rows in source order.
+text, source byte count and SHA-256, shared-tokenizer cell scalar values
+(including uncertainty notation), and parsed asymmetric atom-site rows in source order.
 The parsed rows are retained before any XYZ conversion. A declared COD ID or
 formula that contradicts the selected record is rejected. Missing declarations
 leave the supplied file unauthenticated; the file remains separate from the

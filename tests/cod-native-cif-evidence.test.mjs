@@ -39,7 +39,7 @@ test('local native CIF preserves exact text, uncertainty tokens, source digest, 
   ]);
   assert.deepEqual(evidence.nativeSource.orderedSites.map(site => [site.sourceIndex, site.element]), [[0, 'Mg'], [1, 'O']]);
   assert.equal(evidence.nativeSource.rights, 'unassessed');
-  assert.equal(evidence.nativeSource.identityStatus, 'declared-id-matches-selection');
+  assert.equal(evidence.nativeSource.identityStatus, 'declared-id-assertion-matches-selection-unverified');
   assert.equal(evidence.nativeSource.sourceUrl, null);
   assert.match(evidence.limitations.join(' '), /not authenticated/u);
 });
@@ -66,6 +66,32 @@ test('declared ID, declared formula, and selected record mismatches are rejected
   assert.equal(spaced.nativeSource.formulaStatus, 'declared-formula-matches-selection');
 });
 
+test('identity scalars use CIF tokens, reject duplicates, and ignore multiline embedded tags', async () => {
+  const deferred = cif.replace('_database_code_cod 1000001', '_database_code_cod\n1000001');
+  assert.equal((await inspectCodNativeCifEvidence({ id: '1000001', formula: 'MgO', fileName: 'deferred.cif', text: deferred }))
+    .nativeSource.declaredCodId, '1000001');
+  const duplicate = cif.replace('_database_code_cod 1000001', '_database_code_cod 1000001\n_database_code_cod 1000002');
+  await assert.rejects(() => inspectCodNativeCifEvidence({ id: '1000001', formula: 'MgO', fileName: 'duplicate.cif', text: duplicate }), /duplicated or appear in a loop/u);
+  const embedded = cif.replace('_database_code_cod 1000001', "_audit_creation_method\n;\n_database_code_cod 1000001\n;\n_database_code_cod 1000002");
+  await assert.rejects(() => inspectCodNativeCifEvidence({ id: '1000001', formula: 'MgO', fileName: 'embedded.cif', text: embedded }), /declared COD ID differs/u);
+  const embeddedOnly = cif.replace('_database_code_cod 1000001', "_audit_creation_method\n;\n_database_code_cod 1000002\n;");
+  assert.equal((await inspectCodNativeCifEvidence({ id: '1000001', formula: 'MgO', fileName: 'embedded-only.cif', text: embeddedOnly }))
+    .nativeSource.declaredCodId, null);
+  const unknown = cif.replace('_database_code_cod 1000001', '_database_code_cod ?');
+  const unknownEvidence = await inspectCodNativeCifEvidence({ id: '1000001', formula: 'MgO', fileName: 'unknown.cif', text: unknown });
+  assert.equal(unknownEvidence.nativeSource.declaredCodIdStatus, 'unknown');
+  const fakeCell = cif.replace('_cell_length_a 4.213(2)',
+    "_audit_creation_method\n;\n_cell_length_a 99.9(9)\n;\n_cell_length_a 4.213(2)");
+  const cellEvidence = await inspectCodNativeCifEvidence({ id: '1000001', formula: 'MgO', fileName: 'fake-cell.cif', text: fakeCell });
+  assert.equal(cellEvidence.nativeSource.cellTokenLines[0], '_cell_length_a 4.213(2)');
+  const duplicateCell = cif.replace('_cell_length_a 4.213(2)', '_cell_length_a 5.0\n_cell_length_a 4.213(2)');
+  await assert.rejects(() => inspectCodNativeCifEvidence({ id: '1000001', formula: 'MgO', fileName: 'duplicate-cell.cif', text: duplicateCell }), /cell scalars are duplicated/u);
+  const preData = cif.replace('data_1000001\n', '_database_code_cod 1000002\n_cell_length_a 99.9\ndata_1000001\n');
+  const scoped = await inspectCodNativeCifEvidence({ id: '1000001', formula: 'MgO', fileName: 'scoped.cif', text: preData });
+  assert.equal(scoped.nativeSource.declaredCodId, '1000001');
+  assert.equal(scoped.nativeSource.cellTokenLines[0], '_cell_length_a 4.213(2)');
+});
+
 test('changed local bytes and partial occupancy cannot enter retained evidence', async () => {
   const changed = { name: 'changed.cif', size: Buffer.byteLength(cif) + 1,
     arrayBuffer: async () => new TextEncoder().encode(cif).buffer };
@@ -73,6 +99,10 @@ test('changed local bytes and partial occupancy cannot enter retained evidence',
   const partial = cif.replace('Mg 0 0 0', 'Mg 0 0 0 0.5').replace('O 0.5 0.5 0.5', 'O 0.5 0.5 0.5 1')
     .replace('_atom_site.fract_z\n', '_atom_site.fract_z\n_atom_site.occupancy\n');
   await assert.rejects(() => inspectCodNativeCifEvidence({ id: '1000001', formula: 'MgO', fileName: 'partial.cif', text: partial }), /partial occupancy/u);
+  await assert.rejects(() => inspectCodNativeCifEvidence({ id: '1000001', formula: 'MgO', fileName: 'surrogate.cif', text: cif + '\ud800' }), /unpaired UTF-16 surrogate/u);
+  const replacement = cif + "\n_audit_creation_method '�'\n";
+  const validReplacement = await inspectCodNativeCifEvidence({ id: '1000001', formula: 'MgO', fileName: 'replacement.cif', text: replacement });
+  assert.equal(validReplacement.nativeSource.sourceSHA256, createHash('sha256').update(replacement).digest('hex'));
 });
 
 test('COD client CIF result shape can be inspected without another fetch', async () => {
@@ -87,7 +117,7 @@ test('COD client CIF result shape can be inspected without another fetch', async
     fileName: '1000001.cif', record });
   assert.equal(requests, 1);
   assert.equal(evidence.nativeSource.kind, 'cod');
-  assert.equal(evidence.nativeSource.identityStatus, 'caller-labelled-cod-id-matches-selection');
+  assert.equal(evidence.nativeSource.identityStatus, 'caller-labelled-cod-id-matches-selection-unverified');
   assert.equal(evidence.nativeSource.provenanceStatus, 'caller-supplied-cod-client-record-unverified');
   assert.equal(evidence.nativeSource.sourceUrl, record.sourceUrl);
   assert.match(evidence.nativeSource.rights, /verify record-level rights/u);
@@ -102,7 +132,7 @@ test('SDK and agent preserve native CIF as a separate bounded inspection method'
   assert.equal(response.method, 'cod.data.inspect-native-cif');
   assert.deepEqual(response.value, direct);
   assert.equal(response.value.nativeSource.sourceText, cif);
-  assert.equal(response.value.nativeSource.identityStatus, 'declared-id-matches-selection');
+  assert.equal(response.value.nativeSource.identityStatus, 'declared-id-assertion-matches-selection-unverified');
   assert.equal(response.value.nativeSource.orderedSites[1].element, 'O');
 
   const bad = { ...command, requestId: 'native-cif-2', arguments: [{ ...command.arguments[0], id: '1000002' }] };

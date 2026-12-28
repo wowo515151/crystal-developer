@@ -121,13 +121,19 @@ function normalizeTag(value) {
 
 function cifDocument(tokens) {
   const scalar = new Map();
+  const scalarCounts = new Map();
   const loops = [];
+  const scopedScalar = new Map();
+  const scopedScalarCounts = new Map();
+  const scopedLoops = [];
   let index = 0;
   let dataBlocks = 0;
+  let insideDataBlock = false;
   while (index < tokens.length) {
     const token = tokens[index];
     if (/^data_/iu.test(token)) {
       if (++dataBlocks > 1) throw new Error('CIF has multiple data blocks; select one structure block before importing.');
+      insideDataBlock = true;
       index++;
     } else if (/^loop_$/iu.test(token)) {
       index++;
@@ -140,14 +146,38 @@ function cifDocument(tokens) {
       const rows = [];
       for (let offset = 0; offset < values.length; offset += headers.length) rows.push(values.slice(offset, offset + headers.length));
       loops.push({ headers, rows });
+      if (insideDataBlock) scopedLoops.push({ headers, rows });
       if (/^stop_$/iu.test(tokens[index] || '')) index++;
     } else if (/^_[^\s]+$/u.test(token)) {
       if (index + 1 >= tokens.length) throw new Error(`CIF tag ${token} has no value.`);
-      scalar.set(normalizeTag(token), tokens[index + 1]);
+      const name = normalizeTag(token);
+      scalarCounts.set(name, (scalarCounts.get(name) ?? 0) + 1);
+      scalar.set(name, tokens[index + 1]);
+      if (insideDataBlock) {
+        scopedScalarCounts.set(name, (scopedScalarCounts.get(name) ?? 0) + 1);
+        scopedScalar.set(name, tokens[index + 1]);
+      }
       index += 2;
     } else index++;
   }
-  return { scalar, loops };
+  return { scalar, scalarCounts, loops, scopedScalar, scopedScalarCounts, scopedLoops, dataBlocks };
+}
+
+/** Read only uniquely bound scalar values from the same CIF tokenization used by parseCIF. */
+export function inspectCifScalars(source, names) {
+  if (!Array.isArray(names) || names.some(name => typeof name !== 'string' || !/^_[A-Za-z0-9_.-]+$/u.test(name))) {
+    throw new TypeError('CIF scalar names must be a list of tag names.');
+  }
+  const { scopedScalar, scopedScalarCounts, scopedLoops, dataBlocks } = cifDocument(tokenizeCIF(source));
+  return names.map(name => {
+    const tag = normalizeTag(name), count = dataBlocks ? scopedScalarCounts.get(tag) ?? 0 : 0;
+    const loopCount = dataBlocks ? scopedLoops.reduce((sum, loop) => sum + loop.headers.filter(header => header === tag).length, 0) : 0;
+    const value = dataBlocks ? scopedScalar.get(tag) ?? null : null;
+    const status = count > 1 || (count > 0 && loopCount > 0) ? 'duplicate'
+      : loopCount > 0 ? 'looped' : count === 0 ? 'absent'
+        : value === '[CIF multiline metadata]' ? 'multiline' : value === '?' || value === '.' ? 'unknown' : 'unique';
+    return { tag, status, occurrenceCount: count + loopCount, value: status === 'unique' ? value : null };
+  });
 }
 
 function requiredScalar(scalar, name) {

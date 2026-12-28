@@ -983,7 +983,7 @@
     },
     {
       "path": "dataviewer/crystal/lattice.mjs",
-      "sha256": "b0c758233b63407c287e6fbafbd5559c152d51ed03f225591219d211f3b6c4d0"
+      "sha256": "8689766ad9d9f6a3604d5ab9e7246a798e9dd5582171b57d3efccdeaeb52dd86"
     },
     {
       "path": "dataviewer/crystal/saved-study-scene.mjs",
@@ -1691,11 +1691,11 @@
     },
     {
       "path": "dataviewer/cif-inspection.mjs",
-      "sha256": "4c0e400d3ef8c36250d80064db7c7e561556c75b156736f467130d225dd278f3"
+      "sha256": "65ecd3dae22cec723e46798bf21e74639e698aa0cd85e0a1a1a8117bb9bc9544"
     },
     {
       "path": "packages/data/src/cod-native-cif-evidence.mjs",
-      "sha256": "109576792511624f94ff61c05d7bbc4f3da5aca28b7146881cccd63064d05026"
+      "sha256": "aa6403351e14c80e8f768ab2d499c6a83cd0884ee1859f8f1d4d1a9007f9191d"
     }
   ],
   "assets": [
