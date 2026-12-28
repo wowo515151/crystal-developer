@@ -4,9 +4,25 @@ import { compareStudyHistory } from '../src/compare-study-attempts.mjs';
 // One independently held selection line, then the complete bounded package.
 // No file paths, platform callbacks, capabilities or URL resolution.
 const controller=new AbortController();
+function supportCounts({rows,paired,before,after}) {
+  const unchanged = rows.filter(row => row.sameArtifactDigest === true).length;
+  const changed = rows.filter(row => row.sameArtifactDigest === false).length;
+  if (unchanged + changed !== paired) throw Error();
+  return {
+    schema: 'typed-study-history-counts@1',
+    pairedSuccessfulBoth: paired,
+    unchangedArtifact: unchanged,
+    changedDigest: changed,
+    unpaired: rows.length - paired,
+    beforeCancelled: Number(before.cancelled),
+    afterCancelled: Number(after.cancelled)
+  };
+}
+
 const timer=setTimeout(()=>{ controller.abort(); process.stdin.destroy(); },15000);
 try {
-  if (process.argv.length!==2) throw Error();
+  const countsOnly=process.argv.length===3 && process.argv[2]==='--counts-only';
+  if (process.argv.length!==2 && !countsOnly) throw Error();
   const chunks=[];
   let bytes=0;
   for await (const chunk of process.stdin) {
@@ -22,7 +38,7 @@ try {
   const selection=parseJSON(decode(data.subarray(0,index)));
   const report=await compareStudyHistory(decode(data.subarray(index+1)),selection,controller.signal);
   controller.signal.throwIfAborted();
-  process.stdout.write(JSON.stringify(report)+'\n');
+  process.stdout.write(JSON.stringify(countsOnly ? supportCounts(report) : report)+'\n');
 } catch (error) {
   const code=controller.signal.aborted ? 'CANCELLED' :
     ['RESOURCE_LIMIT','STALE_STUDY','STALE_SETTLEMENT'].includes(error?.code) ? error.code : 'VALIDATION_FAILED';
