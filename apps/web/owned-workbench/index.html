@@ -232,20 +232,19 @@
       </div>
     </section>
     <section id="molecular-compatibility" aria-labelledby="molecular-compatibility-heading">
-      <h2 id="molecular-compatibility-heading">Retained molecular compatibility</h2>
-      <p>This read-only planner checks one explicit local receipt against ordered record or method requests. It uses no provider, structure parser, solver, network request or execution method.</p>
-      <label>Retained receipt text <textarea data-molecular="receipt-text" rows="5" spellcheck="false" autocomplete="off"></textarea></label>
-      <label>Or choose the receipt file (up to 512 KiB) <input data-molecular="receipt-file" type="file" accept=".json,application/json"></label>
-      <label>Inspection direction <select data-molecular="direction"><option value="record-first">Record first</option><option value="method-first">Method first</option></select></label>
-      <label>Ordered record CIDs or method IDs (one per line, up to 16) <textarea data-molecular="selectors" rows="5" spellcheck="false" autocomplete="off" placeholder="9250&#10;145068&#10;does-not-exist"></textarea></label>
-      <button type="button" data-molecular="inspect">Inspect compatibility</button>
-      <button type="button" data-molecular="cancel" disabled>Cancel</button>
-      <button type="button" data-molecular="clear">Clear receipt and result</button>
-      <p role="status" aria-live="polite" data-molecular="status">Supply the pinned retained receipt and ordered selectors.</p>
+      <h2 id="molecular-compatibility-heading">Molecular compatibility choices</h2>
+      <p>Filter the pinned, read-only challenge summary by cohort, challenge class, method and navigation direction. Queries and source identifiers stay private and are not shown here. Held rows preserve misses, repeated challenge positions and missing followups.</p>
+      <label>Challenge cohort <select data-molecular="group"><option value="">Both cohorts</option><option value="discovery">Observed discovery</option><option value="holdout">Unsearched holdout</option></select></label>
+      <label>Challenge class <select data-molecular="challenge"><option value="">All classes</option><option value="ring">Ring</option><option value="candidate-isomer">Candidate isomer</option><option value="heteroatom">Heteroatom</option><option value="heteroatom-ring">Heteroatom ring</option><option value="charged">Charged</option><option value="open-shell-candidate">Open-shell candidate</option><option value="element-coverage-candidate">Element coverage candidate</option><option value="mixture-query">Mixture query</option></select></label>
+      <label>Requested output <select data-molecular="method"><option value="">All methods</option><option value="pair-distance-histogram@1">Pair-distance histogram</option><option value="openchemlib-mmff94">MMFF94 geometry</option></select></label>
+      <label>Navigation direction <select data-molecular="direction"><option value="record-first">Record first</option><option value="method-first">Method first</option></select></label>
+      <button type="button" data-molecular="inspect">Inspect choices</button>
+      <button type="button" data-molecular="clear">Clear filters and results</button>
+      <p role="status" aria-live="polite" data-molecular="status">Choose fixed filters or inspect all challenge rows.</p>
       <div data-molecular="output" hidden>
         <p data-molecular="summary"></p>
-        <p data-molecular="limits"></p>
-        <table><thead><tr><th>Request</th><th>Selector</th><th>Disposition</th><th>First failure</th><th>Ordered pair checks</th></tr></thead><tbody data-molecular="rows"></tbody></table>
+        <table><thead><tr><th>Cohort</th><th>Position</th><th>Challenge class</th><th>Search state</th><th>Candidate</th><th>Followup</th><th>Dimension</th><th>Compatibility state</th><th>Method checks</th><th>Details</th></tr></thead><tbody data-molecular="rows"></tbody></table>
+        <p>Rights permission remains zero for the retained PubChem items. The stored CAFES molecular cohort is a separate positive data control and is not merged into PubChem rights or method counts.</p>
       </div>
     </section>
     <section id="cafes-workbench-panel" hidden></section>

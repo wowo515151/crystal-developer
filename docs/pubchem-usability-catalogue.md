@@ -1,0 +1,11 @@
+# PubChem compatibility choices
+
+The owned workbench and native SDK use `packages/data/src/pubchem-usability-catalogue.json`, a digest-pinned, non-identifying projection of the retained PubChem challenge evidence. `scripts/build-pubchem-usability-catalogue.mjs` recreates it by calling the existing pinned query-coverage review, which checks the original inventory and both retained receipts before projecting any rows.
+
+The projection retains the original 16 observed challenge positions, the separate 16-row unsearched holdout, challenge classes, misses, candidate and followup states, dimension, item rights status and method failures. It records all 15 observed candidates and 8 retained followups. The 16 record-method pairs across those eight followups remain withheld at `SOURCE_RIGHTS_UNASSESSED`; item-specific permission and method eligibility are both zero. The no-candidate mixture row, seven candidates without retained followup, repeated challenge classes, and every holdout position remain visible by ordered position. No query strings, source identifiers, license text or provider bodies are included.
+
+`createPubChemUsabilityCatalogue` accepts only fixed group, challenge-class, method, direction and position selections. It verifies the exact catalogue digest and shape on every request. Caller-supplied fields cannot grant rights, claim a candidate, or replace a missing row. `list` supports record-first or method-first views over the same pinned pair outcomes; `inspect` returns a concise hold reason for one challenge position.
+
+The bounded serialized agent method is `molecular.compatibility.choices`. Its argument is `{ "operation": "list", "query": { "group": "discovery", "challengeTag": "ring", "direction": "record-first" } }`; use `{ "operation": "inspect", "query": { "group": "discovery", "position": 7 } }` for one held row. The headless entry is `node apps/headless/commands/pubchem-usability.mjs choices`. No provider request, parser, solver, execution method, or acquisition action is reachable from this service.
+
+The positive stored CAFES molecular cohort remains separate. It demonstrates stored-field compatibility under its own source, rights and controls; it does not change PubChem's rights counts or method eligibility. These results do not establish scientific qualification or permit reuse of the PubChem records.

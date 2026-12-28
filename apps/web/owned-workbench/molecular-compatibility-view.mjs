@@ -1,154 +1,96 @@
-import { planMolecularCompatibility } from '../../../packages/chains/src/molecular-compatibility.mjs';
+import catalogueText from '../../../packages/data/src/pubchem-usability-catalogue.json' with { type: 'json' };
+import { createPubChemUsabilityCatalogue } from '../../../packages/sdk/src/pubchem-usability-catalogue.mjs';
 
-const failures = Object.freeze({
-  SOURCE_RECORD_UNAVAILABLE: 'No matching record exists in the pinned receipt.',
-  SOURCE_IDENTITY_UNMATCHED: 'The retained record identity did not match; verify source provenance before any use.',
-  SOURCE_RIGHTS_UNASSESSED: 'The receipt has only aggregate rights evidence. Obtain item-specific terms and permission before reuse or execution.',
-  SOURCE_DATA_UNAVAILABLE: 'The retained source body is unavailable; no acquisition is attempted here.',
-  REQUIRED_DIMENSION_UNAVAILABLE: 'This method requires a 3D source record; obtain an authorized item with that dimension.',
-  RETAINED_SDF_BODY_ABSENT: 'The receipt does not retain the SDF body required by this method.',
-  RETAINED_ISOMERIC_SMILES_ABSENT: 'The receipt does not retain the isomeric SMILES required by this method.',
-  DUPLICATE_REQUEST: 'This selector repeats an earlier ordered request.',
-  CANCELLED: 'Inspection was cancelled before this row was checked.',
-  NO_COMPATIBLE_RECORD: 'No source record satisfies the method requirements.'
+const service = createPubChemUsabilityCatalogue({ readCatalogueText: async () => JSON.stringify(catalogueText, null, 2) + '\n' });
+const labels = Object.freeze({
+  QUERY_HELD_OUT: 'Held out; not searched or scored.',
+  NO_CANDIDATE: 'Search returned no candidate.',
+  NO_RETAINED_FOLLOWUP: 'Candidate observed; no retained item followup.',
+  SOURCE_RIGHTS_UNASSESSED: 'Item-specific rights evidence is absent; reuse remains withheld.',
+  REQUIRED_DIMENSION_UNAVAILABLE: 'Required source dimension is unavailable.',
+  RETAINED_SDF_BODY_ABSENT: 'Retained SDF body is unavailable.',
+  RETAINED_ISOMERIC_SMILES_ABSENT: 'Retained isomeric SMILES is unavailable.',
+  SOURCE_RECORD_UNAVAILABLE: 'No matching source summary is retained.'
 });
 
-const explain = code => failures[code] ?? 'Resolve the listed source or method prerequisite before proceeding.';
-
-/** Local, explicit receipt inspection only; no receipt is embedded or retained by the view. */
 export function mountMolecularCompatibility(host) {
   const field = key => host.querySelector('[data-molecular="' + key + '"]');
-  let pending = null;
-
-  function clearOutput() {
+  let generation = 0;
+  function clear(message = 'Filters changed. Inspect choices again.') {
+    generation++;
     field('output').hidden = true;
     field('summary').textContent = '';
-    field('limits').textContent = '';
     field('rows').replaceChildren();
-  }
-
-  function invalidate(message = 'Inputs changed. Inspect again.') {
-    const old = pending;
-    pending = null;
-    field('cancel').disabled = true;
-    clearOutput();
     field('status').textContent = message;
-    old?.abort();
   }
-
-  async function receiptText() {
-    const pasted = field('receipt-text').value;
-    if (pasted.length) {
-      if (new TextEncoder().encode(pasted).length > 524288) throw Object.assign(Error(), { code: 'RECEIPT_SIZE' });
-      return pasted;
+  function currentFilter() {
+    const group = field('group').value;
+    const challengeTag = field('challenge').value;
+    const methodId = field('method').value;
+    const direction = field('direction').value;
+    return { ...(group ? { group } : {}), ...(challengeTag ? { challengeTag } : {}),
+      ...(methodId ? { methodId } : {}), direction };
+  }
+  function displayRow(row, group, ticket) {
+    const tr = host.ownerDocument.createElement('tr');
+    const values = [row.group ?? group, String(row.position), row.challengeTag,
+      row.searched ? 'searched' : 'not searched', row.candidate ? 'candidate' : 'no candidate',
+      row.followedUp ? 'followed up' : 'no followup', row.dimension === null ? 'unknown' : String(row.dimension) + 'D',
+      labels[row.firstFailure] ?? 'No blocking prerequisite reported.',
+      row.methodChecks.length ? row.methodChecks.map(check => check.methodId + ': ' +
+        (check.firstFailure === null ? 'eligible' : check.firstFailure)).join(' · ') : 'No item followup; methods not inspected.'];
+    for (const value of values) {
+      const td = host.ownerDocument.createElement('td'); td.textContent = value; tr.append(td);
     }
-    const file = field('receipt-file').files?.[0];
-    if (!file || file.size > 524288) throw Object.assign(Error(), { code: file ? 'RECEIPT_SIZE' : 'RECEIPT_REQUIRED' });
-    const text = await file.text();
-    if (new TextEncoder().encode(text).length !== file.size || new TextEncoder().encode(text).length > 524288)
-      throw Object.assign(Error(), { code: 'RECEIPT_SIZE' });
-    return text;
+    const detailCell = host.ownerDocument.createElement('td');
+    const button = host.ownerDocument.createElement('button');
+    button.type = 'button'; button.textContent = 'Explain hold';
+    button.addEventListener('click', async () => {
+      if (ticket !== generation) return;
+      button.disabled = true;
+      try {
+        const detail = await service.inspect({ group, position: row.position });
+        if (ticket !== generation) return;
+        let output = tr.querySelector('output');
+        if (!output) { output = host.ownerDocument.createElement('output'); tr.append(output); }
+        output.textContent = detail.holdDetails.explanation;
+      } catch {
+        if (ticket === generation) field('status').textContent = 'Hold details unavailable; refresh the filtered choice list.';
+      } finally { if (ticket === generation) button.disabled = false; }
+    });
+    detailCell.append(button); tr.append(detailCell);
+    return tr;
   }
-
-  function render(value) {
-    const counts = value.accounting;
-    field('summary').textContent = value.direction + ' · ' + counts.requested + ' ordered requests · ' +
-      counts.dispositions.duplicate + ' duplicates · ' + counts.retrieved + ' retrieved · ' +
-      counts.uniqueSourceRecordCount + ' distinct source records · ' + counts.methodEligible +
-      ' eligible · ' + counts.attempted + ' attempted · ' + counts.completed + ' completed.';
-    field('limits').textContent = 'Pinned receipt SHA-256 ' + value.evidence.receiptSHA256 + ' · ' +
-      value.evidence.providerRecordsReturned + ' retained summary rows · ' + value.evidence.rawSdfBodiesRetained +
-      ' SDF bodies retained · ' + value.evidence.itemSpecificRightsPermitted +
-      ' rows with item-specific permission · execution not run. Aggregate rights notice does not grant reuse permission.';
-
-    const body = field('rows');
-    const fragment = host.ownerDocument.createDocumentFragment();
-    for (const row of value.rows) {
-      const tr = host.ownerDocument.createElement('tr');
-      for (const content of [row.requestId, row.selector, row.disposition,
-        row.firstFailure ? row.firstFailure + ': ' + explain(row.firstFailure) : 'No blocking prerequisite reported.']) {
-        const td = host.ownerDocument.createElement('td');
-        td.textContent = String(content);
-        tr.append(td);
-      }
-      const checks = host.ownerDocument.createElement('td');
-      const list = host.ownerDocument.createElement('ul');
-      const pairs = row.methods ?? row.records ?? [];
-      for (const pair of pairs) {
-        const item = host.ownerDocument.createElement('li');
-        const key = value.direction === 'record-first' ? pair.methodId : 'record ' + pair.recordCid;
-        item.textContent = key + ': ' + (pair.firstFailure ?? 'eligible');
-        list.append(item);
-      }
-      if (row.duplicateOf) {
-        const item = host.ownerDocument.createElement('li');
-        item.textContent = 'Duplicate of ' + row.duplicateOf;
-        list.append(item);
-      }
-      if (!pairs.length && !row.duplicateOf) {
-        const item = host.ownerDocument.createElement('li');
-        item.textContent = explain(row.firstFailure);
-        list.append(item);
-      }
-      checks.append(list);
-      tr.append(checks);
-      fragment.append(tr);
-    }
-    body.replaceChildren(fragment);
-    field('output').hidden = false;
-  }
-
   async function inspect() {
-    const operation = new AbortController();
-    pending = operation;
-    clearOutput();
-    field('cancel').disabled = false;
-    field('status').textContent = 'Checking the supplied receipt and ordered selectors locally…';
-    const sourceDirection = field('direction').value;
-    const selectorText = field('selectors').value;
+    const ticket = ++generation;
+    field('output').hidden = true;
+    field('rows').replaceChildren();
+    field('status').textContent = 'Checking pinned, non-identifying compatibility choices.';
     try {
-      const selectors = selectorText.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
-      if (selectors.length < 1 || selectors.length > 16) throw Object.assign(Error(), { code: 'REQUESTS' });
-      const text = await receiptText();
-      if (pending !== operation) return;
-      const requests = selectors.map((selector, index) => ({ requestId: 'request-' + (index + 1),
-        [sourceDirection === 'record-first' ? 'recordCid' : 'methodId']: selector }));
-      const result = await planMolecularCompatibility(text, { direction: sourceDirection, requests, signal: operation.signal });
-      if (pending !== operation) return;
-      render(result);
-      field('status').textContent = result.accounting.requested + ' ordered rows inspected. No provider, parser, solver or method ran.';
+      const result = await service.list(currentFilter());
+      if (ticket !== generation) return;
+      const body = host.ownerDocument.createDocumentFragment();
+      const selectedGroup = field('group').value;
+      for (const row of result.rows) body.append(displayRow(row, row.group, ticket));
+      field('rows').replaceChildren(body);
+      const counts = result.accounting;
+      field('summary').textContent = result.direction + ' · ' + counts.requestedRows + ' rows · ' +
+        counts.candidateRows + ' candidates · ' + counts.followedUpRows + ' followups · ' +
+        counts.rightsPermittedRows + ' with rights permission · ' + counts.methodEligibleRows + ' method eligible. No provider, parser, solver or execution method ran.';
+      field('output').hidden = false;
+      field('status').textContent = 'Pinned choices inspected. Query text and source identifiers are not displayed.';
     } catch (error) {
-      if (pending !== operation) return;
-      const messages = {
-        RECEIPT_REQUIRED: 'Choose or paste the exact retained receipt text.',
-        RECEIPT_SIZE: 'Receipt exceeds the 512 KiB limit.',
-        RECEIPT_DIGEST: 'Receipt bytes do not match the pinned retained receipt.',
-        RECEIPT_JSON: 'Receipt is not valid JSON.',
-        RECEIPT_IDENTITY: 'Receipt does not match the pinned retained sample identity.',
-        RECEIPT_RECORD: 'Receipt record fields do not match the retained summary contract.',
-        REQUESTS: 'Supply between 1 and 16 ordered selectors.',
-        METHOD: 'Use a supported method ID from the documented list.',
-        CANCELLED: 'Inspection cancelled.'
-      };
-      field('status').textContent = messages[error?.code] ?? 'Inspection unavailable. Check the receipt, selectors and browser WebCrypto support.';
-    } finally {
-      if (pending === operation) {
-        pending = null;
-        field('cancel').disabled = true;
-      }
+      if (ticket === generation) field('status').textContent = error?.code === 'DATA_DIGEST'
+        ? 'Pinned choice data failed its digest check.' : 'Compatibility choices unavailable.';
     }
   }
-
-  for (const key of ['receipt-text', 'receipt-file', 'direction', 'selectors']) {
-    field(key).addEventListener(key === 'receipt-text' || key === 'selectors' ? 'input' : 'change', () => invalidate());
-  }
+  for (const key of ['group', 'challenge', 'method', 'direction'])
+    field(key).addEventListener('change', () => clear());
   field('inspect').addEventListener('click', inspect);
-  field('cancel').addEventListener('click', () => invalidate('Inspection cancelled.'));
   field('clear').addEventListener('click', () => {
-    field('receipt-text').value = '';
-    field('receipt-file').value = '';
-    field('selectors').value = '';
-    invalidate('Receipt and result cleared.');
+    for (const key of ['group', 'challenge', 'method']) field(key).value = '';
+    field('direction').value = 'record-first';
+    clear('Filters and results cleared.');
   });
-  return { invalidate: () => invalidate('View cleared.') };
+  return Object.freeze({ clear: () => clear('View cleared.') });
 }

@@ -1,0 +1,595 @@
+{
+  "schema": "crystaldeveloper.pubchem-usability-catalogue@1",
+  "sourcePins": {
+    "inventorySHA256": "bd89b69ee2473b01d1d279f81872e967ad4f669e28f59b3d3382514adfb9d4f3",
+    "discoveryReceiptSHA256": "68797fd0585706cd568ff24d7d14338947ac4aa0275799ae4eb83f7e58bc9e7e",
+    "retainedReceiptSHA256": "8c32dd81e4c0e1167a03fe6f4ce6ebcf7192476ae732b3da013745fe8da64b4e",
+    "trustRegistrySHA256": "1174feb0c7c578a5ffdc1895b950e7537f4079d4fddcc9c1c47b735c4cf90142"
+  },
+  "methods": [
+    "pair-distance-histogram@1",
+    "openchemlib-mmff94"
+  ],
+  "groups": [
+    {
+      "id": "discovery",
+      "rows": [
+        {
+          "position": 1,
+          "challengeTag": "ring",
+          "searched": true,
+          "candidate": true,
+          "followedUp": true,
+          "dimension": 3,
+          "identityMatched": true,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "SOURCE_RIGHTS_UNASSESSED",
+          "methodFailures": [
+            {
+              "methodId": "pair-distance-histogram@1",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            },
+            {
+              "methodId": "openchemlib-mmff94",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            }
+          ]
+        },
+        {
+          "position": 2,
+          "challengeTag": "ring",
+          "searched": true,
+          "candidate": true,
+          "followedUp": true,
+          "dimension": 3,
+          "identityMatched": true,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "SOURCE_RIGHTS_UNASSESSED",
+          "methodFailures": [
+            {
+              "methodId": "pair-distance-histogram@1",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            },
+            {
+              "methodId": "openchemlib-mmff94",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            }
+          ]
+        },
+        {
+          "position": 3,
+          "challengeTag": "candidate-isomer",
+          "searched": true,
+          "candidate": true,
+          "followedUp": true,
+          "dimension": 3,
+          "identityMatched": true,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "SOURCE_RIGHTS_UNASSESSED",
+          "methodFailures": [
+            {
+              "methodId": "pair-distance-histogram@1",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            },
+            {
+              "methodId": "openchemlib-mmff94",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            }
+          ]
+        },
+        {
+          "position": 4,
+          "challengeTag": "candidate-isomer",
+          "searched": true,
+          "candidate": true,
+          "followedUp": true,
+          "dimension": 3,
+          "identityMatched": true,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "SOURCE_RIGHTS_UNASSESSED",
+          "methodFailures": [
+            {
+              "methodId": "pair-distance-histogram@1",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            },
+            {
+              "methodId": "openchemlib-mmff94",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            }
+          ]
+        },
+        {
+          "position": 5,
+          "challengeTag": "heteroatom",
+          "searched": true,
+          "candidate": true,
+          "followedUp": true,
+          "dimension": 3,
+          "identityMatched": true,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "SOURCE_RIGHTS_UNASSESSED",
+          "methodFailures": [
+            {
+              "methodId": "pair-distance-histogram@1",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            },
+            {
+              "methodId": "openchemlib-mmff94",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            }
+          ]
+        },
+        {
+          "position": 6,
+          "challengeTag": "heteroatom-ring",
+          "searched": true,
+          "candidate": true,
+          "followedUp": true,
+          "dimension": 3,
+          "identityMatched": true,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "SOURCE_RIGHTS_UNASSESSED",
+          "methodFailures": [
+            {
+              "methodId": "pair-distance-histogram@1",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            },
+            {
+              "methodId": "openchemlib-mmff94",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            }
+          ]
+        },
+        {
+          "position": 7,
+          "challengeTag": "charged",
+          "searched": true,
+          "candidate": true,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "NO_RETAINED_FOLLOWUP",
+          "methodFailures": null
+        },
+        {
+          "position": 8,
+          "challengeTag": "charged",
+          "searched": true,
+          "candidate": true,
+          "followedUp": true,
+          "dimension": 3,
+          "identityMatched": true,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "SOURCE_RIGHTS_UNASSESSED",
+          "methodFailures": [
+            {
+              "methodId": "pair-distance-histogram@1",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            },
+            {
+              "methodId": "openchemlib-mmff94",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            }
+          ]
+        },
+        {
+          "position": 9,
+          "challengeTag": "heteroatom-ring",
+          "searched": true,
+          "candidate": true,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "NO_RETAINED_FOLLOWUP",
+          "methodFailures": null
+        },
+        {
+          "position": 10,
+          "challengeTag": "open-shell-candidate",
+          "searched": true,
+          "candidate": true,
+          "followedUp": true,
+          "dimension": 2,
+          "identityMatched": true,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "SOURCE_RIGHTS_UNASSESSED",
+          "methodFailures": [
+            {
+              "methodId": "pair-distance-histogram@1",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            },
+            {
+              "methodId": "openchemlib-mmff94",
+              "firstFailure": "SOURCE_RIGHTS_UNASSESSED"
+            }
+          ]
+        },
+        {
+          "position": 11,
+          "challengeTag": "open-shell-candidate",
+          "searched": true,
+          "candidate": true,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "NO_RETAINED_FOLLOWUP",
+          "methodFailures": null
+        },
+        {
+          "position": 12,
+          "challengeTag": "open-shell-candidate",
+          "searched": true,
+          "candidate": true,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "NO_RETAINED_FOLLOWUP",
+          "methodFailures": null
+        },
+        {
+          "position": 13,
+          "challengeTag": "element-coverage-candidate",
+          "searched": true,
+          "candidate": true,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "NO_RETAINED_FOLLOWUP",
+          "methodFailures": null
+        },
+        {
+          "position": 14,
+          "challengeTag": "mixture-query",
+          "searched": true,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "NO_CANDIDATE",
+          "methodFailures": null
+        },
+        {
+          "position": 15,
+          "challengeTag": "ring",
+          "searched": true,
+          "candidate": true,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "NO_RETAINED_FOLLOWUP",
+          "methodFailures": null
+        },
+        {
+          "position": 16,
+          "challengeTag": "element-coverage-candidate",
+          "searched": true,
+          "candidate": true,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "NO_RETAINED_FOLLOWUP",
+          "methodFailures": null
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "rows": [
+        {
+          "position": 1,
+          "challengeTag": "ring",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 2,
+          "challengeTag": "ring",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 3,
+          "challengeTag": "candidate-isomer",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 4,
+          "challengeTag": "candidate-isomer",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 5,
+          "challengeTag": "heteroatom-ring",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 6,
+          "challengeTag": "heteroatom-ring",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 7,
+          "challengeTag": "charged",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 8,
+          "challengeTag": "charged",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 9,
+          "challengeTag": "heteroatom-ring",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 10,
+          "challengeTag": "open-shell-candidate",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 11,
+          "challengeTag": "open-shell-candidate",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 12,
+          "challengeTag": "open-shell-candidate",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 13,
+          "challengeTag": "element-coverage-candidate",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 14,
+          "challengeTag": "mixture-query",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 15,
+          "challengeTag": "heteroatom-ring",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        },
+        {
+          "position": 16,
+          "challengeTag": "element-coverage-candidate",
+          "searched": false,
+          "candidate": false,
+          "followedUp": false,
+          "dimension": null,
+          "identityMatched": false,
+          "rightsPermitted": false,
+          "methodEligible": false,
+          "attempted": false,
+          "completed": false,
+          "firstFailure": "QUERY_HELD_OUT",
+          "methodFailures": null
+        }
+      ]
+    }
+  ],
+  "accounting": {
+    "challengeRows": 16,
+    "searchedRows": 16,
+    "candidateRows": 15,
+    "followedUpRows": 8,
+    "distinctCandidates": 15,
+    "distinctFollowups": 8,
+    "rightsPermittedPairs": 0,
+    "inspectedRecordMethodPairs": 16,
+    "holdoutRows": 16,
+    "holdoutSearchedRows": 0
+  },
+  "controls": {
+    "scientificAdmission": false,
+    "execution": "not-run",
+    "providerAction": "none",
+    "publicIdentifiers": false
+  }
+}
