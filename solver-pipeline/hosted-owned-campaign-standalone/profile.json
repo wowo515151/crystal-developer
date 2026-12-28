@@ -572,7 +572,7 @@
     },
     {
       "path": "apps/web/owned-workbench/research-campaign-custody-view.mjs",
-      "sha256": "04dde4b86a399846d16471b4699f9be00c510e967cee8af2a2b29f3d058b340c"
+      "sha256": "06002ab180226c4d48dbf1be5b02b6e11931611d7e08e86f89c7b079f205464d"
     },
     {
       "path": "apps/web/owned-workbench/retained-electronic-invalidation.mjs",
@@ -2352,8 +2352,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "00440ea76b205e2a7fac352571861c190fc23c09",
-      "sha256": "b5d32db26b68f475fa2d96d2c3a2f895776d4ae006d0493dd0be31a15cd45d95",
+      "gitBlob": "3a67f1005be4bdbe65c50caf49a3134d2351ca66",
+      "sha256": "557589faf8dbf2273a548d13a8443f06362fcdc404d2808cc449026855398fd6",
       "bytes": 79457
     },
     {

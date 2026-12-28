@@ -136,7 +136,7 @@ export function mountResearchCampaignCustody(root) {
   q('load-index').addEventListener('click', loadIndex);
   q('verify-receipt').addEventListener('click', verifyReceipt);
   q('verify-part').addEventListener('click', verifyPart);
-  q('cancel').addEventListener('click', () => { cancelOperation('Review cancelled; no part was added.'); progress(); });
+  q('cancel').addEventListener('click', () => cancelOperation('Review cancelled; no part was added.'));
   q('clear').addEventListener('click', () => clearAll());
   q('index').addEventListener('change', () => {
     const file = q('index').files?.[0];
