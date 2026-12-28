@@ -30,6 +30,13 @@ material still takes `mp-` and the [task ID](https://materialsproject.github.io/
 uses bare letters. The reader accepts one to eight lowercase letters
 representing a nonzero ID. It checks syntax only. Replacing a pinned
 spelling with an equivalent shorter one requires a new receipt.
+Keep the original receipt for comparison. Changing only its task label fails
+against the original export. Editing the export too and recomputing its hash
+can pass both checks even when the source note says nothing about the task.
+Verify the exact task and source version against the provider record before
+pinning them. A changed timestamp in that note changes its bytes. Offline
+custody detects the change against the old digest, while the projection
+order check never reads the note.
 
 ```js
 const result = await inspectMaterialsProjectBands({
