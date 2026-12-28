@@ -39,6 +39,21 @@ function spectralBand(band, quantity) {
     positive(band.min) && positive(band.max) && band.min < band.max,'SPECTRAL_PROFILE');
 }
 
+function finiteBandPower(result) {
+  const maximum=result?.maximumPower;
+  if (!maximum || typeof maximum!=='object' || Array.isArray(maximum) ||
+      Object.keys(maximum).length!==3 || !['voltageV','currentAPerM2','powerWPerM2'].every(key=>Object.hasOwn(maximum,key)) ||
+      !positive(result.incidentPowerWPerM2) || !positive(maximum.voltageV) ||
+      !positive(maximum.currentAPerM2) || !positive(maximum.powerWPerM2) ||
+      !fraction(result.efficiencyFraction)) return null;
+  const ratio=maximum.powerWPerM2/result.incidentPowerWPerM2, product=maximum.voltageV*maximum.currentAPerM2;
+  if (!Number.isFinite(ratio) || !Number.isFinite(product) ||
+      Math.abs(ratio-result.efficiencyFraction)>Math.max(1e-12,Math.abs(ratio)*1e-10) ||
+      Math.abs(product-maximum.powerWPerM2)>Math.max(1e-12,Math.abs(maximum.powerWPerM2)*1e-10)) return null;
+  return {status:'pinned-finite-band-power',unit:'W/m2',incidentPowerWPerM2:result.incidentPowerWPerM2,
+    maximumPowerWPerM2:maximum.powerWPerM2,efficiencyFraction:result.efficiencyFraction};
+}
+
 function finitePoint(record) {
   const { binding, reference, absorption, result, thicknessM } = record;
   spectralBand(absorption,'absorption');
@@ -82,7 +97,7 @@ function finitePoint(record) {
       .every(x => Number.isFinite(x) && x >= 0),'VALUE_OR_REFINEMENT');
   return {scope:result.scope,fraction:result.efficiencyFraction,thermalBandEV:thermal,solarBandEV:solar,
     referenceBand:result.referenceBand,absorptionSHA256:absorption.source.sha256,
-    uncertainty:'numerical-refinement-only-experimental-unknown',refinement};
+    finiteBandPower:finiteBandPower(result),uncertainty:'numerical-refinement-only-experimental-unknown',refinement};
 }
 
 function validateSplit(split) {

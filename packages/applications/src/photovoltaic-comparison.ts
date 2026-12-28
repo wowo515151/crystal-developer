@@ -43,8 +43,7 @@ export interface PVComparisonRow {
   readonly qualification: { readonly status: 'not-established'; readonly gaps: readonly string[] };
   readonly activeLayerCostPerAcceptedM2: ProductCostBasis | null;
   readonly activeLayerCostReason: string | null;
-  readonly inspectedFilmLot: Pick<InspectedAbsorberFilmLot, 'lotId' | 'targetId' | 'compositionId' | 'phaseId' | 'structureId' |
-    'routeOperationIds' | 'evaluationId' | 'priceDate' | 'inspectionRef' | 'acceptedAreaM2'> | null;
+  readonly inspectedFilmLot: InspectedAbsorberFilmLot | null;
   readonly activeLayerCostPerSLMEScreeningWatt: {
     readonly status: 'unavailable';
     readonly value: null;
@@ -144,7 +143,8 @@ function deriveAreaCost(candidate: PVComparisonCandidateInput, services: PVCompa
   return { basis: cost.basis, reason: null, filmLot: { lotId: lot.lotId, targetId: lot.targetId,
     compositionId: lot.compositionId, phaseId: lot.phaseId, structureId: lot.structureId,
     routeOperationIds: [...lot.routeOperationIds], evaluationId: lot.evaluationId, priceDate: lot.priceDate,
-    inspectionRef: lot.inspectionRef, acceptedAreaM2: lot.acceptedAreaM2 } };
+    inspectionRef: lot.inspectionRef, inspectedAreaM2: lot.inspectedAreaM2, acceptedAreaM2: lot.acceptedAreaM2,
+    rejectedAreaM2: lot.rejectedAreaM2, openReworkAreaM2: lot.openReworkAreaM2 } };
 }
 
 /**

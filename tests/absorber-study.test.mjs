@@ -23,7 +23,8 @@ const scenario = {schemaVersion:1,id:'stub',version:'v1',fundamentalGapEV:1,dire
 function finite() {
   return structuredClone({recordId:'f',route:'finite-band',binding,reference,absorption,thicknessM,result:{
     method:'finite-band-yu-zunger-slme-v1',scope:'finite-band-screening-only',scenario,
-    status:'calculated-finite-band',efficiencyFraction:.13,incidentPowerWPerM2:1,
+    status:'calculated-finite-band',efficiencyFraction:.13,incidentPowerWPerM2:1000,
+    maximumPower:{voltageV:1,currentAPerM2:130,powerWPerM2:130},
     referenceSource:reference.source,absorptionSource:absorption.source,
     referenceBand:{axis:'nm',min:400,max:800},solarBandEV:{min:1.55,max:3.1},
     interpolation:{reference:{axis:'nm',kind:'linear',maxGap:30},absorption:{axis:'eV',kind:'linear',maxGap:.1}},
@@ -228,4 +229,83 @@ test('bounded requests snapshot inputs before asynchronous fingerprints',async()
   assert.throws(()=>api.inspect({selections:Array(129).fill(null)}));
   assert.throws(()=>api.inspect({selections:[{...selection(),thicknessesM:[NaN]}]}));
   assert.equal(JSON.parse(api.dispatch(wire(args).replace('"requestId"', '"requestId":"b","requestId"'))).ok,false);
+});
+
+test('per-watt output needs one exact retained finite-band record and its integrated power',async()=>{
+  const a=fixed(),b=fixed();
+  b.recordId='inc'; b.binding.candidateId=b.result.candidateId='fixture-B'; b.binding.phaseId='phase-B';
+  b.binding.inputSHA256=b.result.inputSHA256=b.result.outputs.performance.inputSHA256=h(77);
+  const fa=finite(),fb=finite(); fa.recordId='finite-A'; fb.recordId='finite-B';
+  fb.binding={...binding,candidateId:'fixture-B',phaseId:'phase-B',inputSHA256:h(77)};
+  const records=[a,b,fa,fb];
+  const areaCost=(n)=>({status:'known',kind:'m2-accepted',value:'130',unit:'CAD/m2',batchCost:null,
+    consumedMaterialValue:null,purchaseCashOutlay:null,acceptedMassKg:{status:'known',value:'5'},currency:'CAD',
+    priceDate:'2026-12-28',scope:'process-scenario-cost-basis',targetId:'target:'+n,productForm:'film',
+    basisEvidence:{kind:'m2-accepted',density:{value:'1000',unit:'kg/m3',basis:'inspection:lot:'+n,context:{},
+      evidence:{status:'supported-model',references:['inspection:lot:'+n],limitations:['Synthetic conformance only'],provenance:{}}},
+      thickness:{value:'0.001',unit:'m',basis:'inspection:lot:'+n,context:{},
+        evidence:{status:'supported-model',references:['inspection:lot:'+n],limitations:['Synthetic conformance only'],provenance:{}}}},
+    scenarioId:'scenario:'+n,scenarioHash:h(40),costEvaluationId:'evaluation:'+n,outputHash:h(41),reasons:[],
+    limitations:['Synthetic software fixture only']});
+  const row=(record,n)=>({id:record.binding.candidateId,subjectBinding:{kind:'structure',id:record.binding.candidateId,
+    compositionId:'composition:'+n,phaseId:record.binding.phaseId,structureId:record.binding.candidateId,
+    inputSHA256:record.binding.inputSHA256},assessment:record.result,qualification:{status:'not-established',gaps:[]},
+    activeLayerCostPerAcceptedM2:areaCost(n),activeLayerCostReason:null,inspectedFilmLot:{lotId:'lot:'+n,targetId:'target:'+n,
+      compositionId:'composition:'+n,phaseId:record.binding.phaseId,structureId:record.binding.candidateId,
+      routeOperationIds:['op:growth:'+n,'op:inspect:'+n],evaluationId:'evaluation:'+n,priceDate:'2026-12-28',
+      inspectionRef:'inspection:lot:'+n,inspectedAreaM2:'6',acceptedAreaM2:'5',rejectedAreaM2:'1',openReworkAreaM2:'0'},
+    activeLayerCostPerSLMEScreeningWatt:{status:'unavailable',value:null,unit:null,
+      costBoundary:'process-scenario-cost-basis',efficiencyAssumption:'not-applied',reason:boundary.modeledWatt.reason}});
+  const comparison={schemaVersion:1,comparisonId:'conditional-power-fixture',status:'matched-screening-comparison',
+    screeningConditions:'matched',conditions:{temperatureK:303,thicknessM,spectrumSHA256:h(2),orientation},
+    interpretation:boundary,limitations:['Synthetic only'],reasons:[],rows:[row(a,'A'),row(b,'B')],
+    pairwise:[{leftId:a.binding.candidateId,rightId:b.binding.candidateId,unit:'1',nominalScreeningDifference:0}]};
+  const seal=async value=>({...value,sha256:await sha256Text(canonical(value))});
+  const receipt=await seal({comparison,recordIds:['m','inc']});
+  const inventory={records,retention:await retain(records)};
+  const api=await createAbsorberComparison(inventory,[receipt]);
+  const agent=await createAbsorberComparisonAgent(inventory,[receipt]);
+  const args={incumbent:selection('fixed-model',b.binding),selections:[selection('fixed-model',a.binding)]};
+  const output=api.compare(args);
+  assert.equal(output.modeledWattCost.length,2,JSON.stringify(output.acceptedFilmAreaCost));
+  assert.deepEqual(output.modeledWattCost.map(item=>item.value),['1','1']);
+  assert.deepEqual(output.modeledWattCost.map(item=>item.role),['incumbent','challenger']);
+  assert.ok(output.modeledWattCost.every(item=>item.unit==='CAD/W'&&item.power.maximumPowerWPerM2===130&&
+    item.power.incidentPowerWPerM2===1000&&item.fixtureOnly===true&&item.scientificAdmission===false));
+  const request=JSON.stringify({protocolVersion:1,method:'catalogue.absorber-comparison',requestId:'positive',arguments:[args]});
+  assert.deepEqual(JSON.parse(agent.dispatch(request)),JSON.parse(api.dispatch(request)));
+  const noRetainedPower=await createAbsorberComparison({records:[a,b],retention:await retain([a,b])},[receipt]);
+  const noPower=noRetainedPower.compare(args);
+  assert.equal(noPower.acceptedFilmAreaCost.length,1);
+  assert.equal(noPower.modeledWattCost,null);
+  assert.equal(noPower.modeledWattReason,boundary.modeledWatt.reason);
+
+  const rehashed=async mutate=>{const changed=structuredClone(inventory);const one=changed.records.find(record=>record.recordId==='finite-A');mutate(one);
+    changed.retention=await retain(changed.records);return createAbsorberComparison(changed,[receipt]);};
+  const noPowerForA=reader=>{const result=reader.compare(args);assert.equal((result.modeledWattCost??[]).some(item=>item.candidateId==='fixture-A'),false);
+    assert.ok(result.modeledWattWithheld.some(item=>item.candidateId==='fixture-A'));};
+  const stale=await rehashed(record=>{record.binding.inputSHA256=h(88);record.result.scenario.thicknessM=record.thicknessM;});
+  noPowerForA(stale);
+  const wrongMethod=await rehashed(record=>{record.binding.methodSHA256=h(89);});
+  noPowerForA(wrongMethod);
+  const wrongPhase=await rehashed(record=>{record.binding.phaseId='phase:wrong';});
+  noPowerForA(wrongPhase);
+  const wrongSource=await rehashed(record=>{record.reference.source.sha256=h(90);record.binding.spectrumSHA256=h(90);
+    record.result.referenceSource=record.reference.source;});
+  noPowerForA(wrongSource);
+  const wrongGrid=await rehashed(record=>{record.reference.axis='eV';record.reference.unit='W/(m2*eV)';
+    record.result.referenceBand.axis='eV';});
+  noPowerForA(wrongGrid);
+  const wrongThickness=await rehashed(record=>{record.thicknessM=2e-6;record.result.scenario.thicknessM=2e-6;});
+  noPowerForA(wrongThickness);
+  const inconsistent=await rehashed(record=>{record.result.maximumPower.powerWPerM2=131;});
+  noPowerForA(inconsistent);
+  const historicalNoPower=await rehashed(record=>{delete record.result.maximumPower;});
+  noPowerForA(historicalNoPower);
+  const wrongArea=structuredClone(comparison);
+  wrongArea.rows[0].activeLayerCostPerAcceptedM2.basisEvidence.density.value='2000';
+  await assert.rejects(createAbsorberComparison(inventory,[await seal({comparison:wrongArea,recordIds:['m','inc']})]));
+  const duplicate=structuredClone(inventory), copy=structuredClone(fa); copy.recordId='finite-A-copy';
+  duplicate.records.push(copy); duplicate.retention=await retain(duplicate.records);
+  noPowerForA(await createAbsorberComparison(duplicate,[receipt]));
 });

@@ -43,10 +43,23 @@ a host-supplied process estimate for accepted absorber film. It does not price a
 encapsulation, module or energy output. The structures and costs in software controls are synthetic and
 do not establish a real material, quote, process capability or manufacturing acceptance.
 
-Cost per modeled watt remains unavailable. It needs a bound incident-power denominator from the exact
-same retained integration and spectrum, with matching candidate, temperature, thickness and area. Never
-substitute a separately integrated reference, nominal irradiance, standard test condition or a fraction of
-peak power. The [shared interpretation](../packages/applications/src/photovoltaic-comparison-boundary.mjs)
+The application row still leaves cost per modeled watt unavailable. The SDK can add a separate
+`modeledWattCost` entry only when that exact application receipt has a conditional accepted-film area basis
+and the retained inventory has exactly one independently pinned finite-band record with the same full
+candidate/phase/input/method/spectrum binding, thickness and reference descriptor. The existing inert
+absorber-study review must accept it; its finite-band method and scope, full reference coverage, reference
+and absorption source digests, incident power, maximum power and their efficiency ratio are checked before
+the SDK computes `CAD/W` (or the retained currency per watt). Each output carries the exact retained record
+and review/rights receipt digests, source identities, and the accepted-lot basis. Duplicate, missing or
+inconsistent records remain withheld. The agent adapter uses the same reader.
+
+Two retained paired-AM0 reports (`.runtime/goal-20261214-1140/source-bound-cost-cases/candidate-v1` and
+`candidate-v5`) and hosted diagnostic summaries do include incident power and maximum power. Their per-case
+summary rows do not carry candidate, phase, structure-input digest, selected method binding or accepted-film
+lot; they therefore cannot be joined to CD-060 accepted-area costs. They receive no cost-per-watt credit.
+Never substitute a separately integrated reference, nominal irradiance, standard test condition or a
+fraction of peak power. This remains finite-band screening, not a measured module result or qualified
+device cost. The [shared interpretation](../packages/applications/src/photovoltaic-comparison-boundary.mjs)
 keeps modeled screening, measured module efficiency and accepted-film area cost separate. The reported
 intervals do not bound a paired difference. Device and measured module gains, rankings and manufacturing
 approval remain unavailable.
