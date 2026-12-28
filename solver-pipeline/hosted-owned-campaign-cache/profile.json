@@ -329,6 +329,26 @@
       "sha256": "0ee63d2d2448d273726f247e719760f1b6670ea86e5404ed323e729a59ca8820"
     },
     {
+      "path": "apps/web/generated-discovery/condition-history.mjs",
+      "sha256": "1d51c8d048aeeded0962dbd3b37196764b5020676f2c64ea67476b93fa3c3d8d",
+      "bytes": 5264
+    },
+    {
+      "path": "apps/web/generated-discovery/condition-outcomes.mjs",
+      "sha256": "f75b350cd383861715a2dbaab1cc8063304a9e45da299e9f36f58c92aebe6b88",
+      "bytes": 2131
+    },
+    {
+      "path": "apps/web/generated-discovery/condition-study.mjs",
+      "sha256": "8ea820ca22c3ac6ba52cec02223444fb8d0b01a5520551a2a50fb739f9545294",
+      "bytes": 8823
+    },
+    {
+      "path": "apps/web/generated-discovery/condition-table.mjs",
+      "sha256": "dfb7e46ebd9525371e4116f543aa6bbfe0b960d49489192ee616c2434d7883cf",
+      "bytes": 11536
+    },
+    {
       "path": "apps/web/generated-discovery/view.mjs",
       "gitBlob": "dfdc989dc031be73234ce5c5c717fa875e67afb7",
       "sha256": "2d153c3c7eb3887b8465a8220ecc40302e73413c4b2a011b96bf2406f8071b4f"
@@ -354,6 +374,11 @@
       "sha256": "bc068b2d2aebbd56e42fd4285d57bd7410507ecfe7e3eca9c580684e998f03e1"
     },
     {
+      "path": "apps/web/owned-workbench/band-slice-view.mjs",
+      "sha256": "20560409047374f9473dfcd4ed63ec5573d57a5da396d031172e39913fb3a1f1",
+      "bytes": 27068
+    },
+    {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
       "gitBlob": "1632ab5d2270b7d06f9cea936aa201f70364fbee",
       "sha256": "d85f57b0cc4133dbe02a8c1bb9f9b151d806abc7e80737d6178a5e5f3b62da88"
@@ -369,9 +394,24 @@
       "sha256": "024460d2d8e7d214db23b8b0baba1093c3a8b9aeb973789b81ae7cb35c8c1076"
     },
     {
+      "path": "apps/web/owned-workbench/dftb-review-panel.mjs",
+      "sha256": "abd53c099ea75189f122ce8fa06272b0e2473bd29a6c1c7095209222bee46e6d",
+      "bytes": 11163
+    },
+    {
+      "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",
+      "sha256": "e2046cf99661329e988b3030fdb2a5f8eaecb3d70de3253e894efa9d9d58b620",
+      "bytes": 14077
+    },
+    {
       "path": "apps/web/owned-workbench/entry.mjs",
       "gitBlob": "5911f2179d8654756a43d53002492f950bd39d67",
       "sha256": "faf86719830fb2982d8e1fda17627a6371338f46157cd89b089a7222c468e1f8"
+    },
+    {
+      "path": "apps/web/owned-workbench/fixtures/retained-spinor-projection-v2.json",
+      "sha256": "3885a98b769c6c017eb4f880abf9ecdcd0125470d1b3ec4858a3915537c110a4",
+      "bytes": 1273
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-project.ts",
@@ -445,6 +485,21 @@
       "sha256": "2a25b6de8aa93388f5e4f00c7104dc2ac887a049877ac9d455667cff9c7f5024"
     },
     {
+      "path": "apps/web/owned-workbench/molecular-compatibility-view.mjs",
+      "sha256": "392e987e32709c01ec0270725aebdf6b35a7ab0bf760958f7322dea50eb944cc",
+      "bytes": 7817
+    },
+    {
+      "path": "apps/web/owned-workbench/molecular-levels-view.mjs",
+      "sha256": "bbcfd6ff416dd7a1cf60912f539d063ac201e755e753213e433c661a36a559a1",
+      "bytes": 9456
+    },
+    {
+      "path": "apps/web/owned-workbench/motion-inversion-panel.mjs",
+      "sha256": "32721b5a1a8dfc42f878f2fc2997bc22006ec41da34eda6af8427261271603dd",
+      "bytes": 4181
+    },
+    {
       "path": "apps/web/owned-workbench/munro-ceramic-view.mjs",
       "gitBlob": "1cca536b2a940f9e0b007de981dc49a66b65d701",
       "sha256": "6a0375545218aecaa61af9b61ad24df109d9f04d893c28c21e3cc9fe747b4d0e"
@@ -463,6 +518,11 @@
       "path": "apps/web/owned-workbench/nist-srm3452-view.mjs",
       "gitBlob": "5189e031df8de6e15b2b02b1b3e37fe28ffc3895",
       "sha256": "97d65b11affd53483a680b5543af964b57c14ed79c6a02219d75233cbc4f7e47"
+    },
+    {
+      "path": "apps/web/owned-workbench/periodic-transport-report.mjs",
+      "sha256": "cefda3b57cfb29ce102973ba17fe27f76ecc06d7425065de0c1ef84ad5a3a38b",
+      "bytes": 3521
     },
     {
       "path": "apps/web/owned-workbench/preview-examples.mjs",
@@ -490,10 +550,25 @@
       "sha256": "1b22f723dfb9b4ed556e93c5f18f85004b3514391a257ecedb5d414232dc7ed3"
     },
     {
+      "path": "apps/web/owned-workbench/qe-projwfc-view.mjs",
+      "sha256": "6229a67213a55e42fdb3090e725ec695259f95e60cfddfb60f966870724e45d0",
+      "bytes": 1896
+    },
+    {
+      "path": "apps/web/owned-workbench/retained-electronic-invalidation.mjs",
+      "sha256": "38ec5ec6907e2d968c54f9e4fcb4f9a204f221bee4809c4606a6f3b5a9a4a9fb",
+      "bytes": 9259
+    },
+    {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
       "gitBlob": "78dcae6ab00cf810feb6c008c43595539cdf0c78",
       "sha256": "ce70e65f5b92735845ad84bdd406d89debcc58c4944aeb7b9ae79cc414ac08a3",
       "bytes": 148380
+    },
+    {
+      "path": "apps/web/owned-workbench/retained-selection-controls.mjs",
+      "sha256": "1e025c8d971a7b03031522096aa126b5f442b6961c8f03e9b19d0902856933d6",
+      "bytes": 447
     },
     {
       "path": "apps/web/owned-workbench/sapphire-absorption-example.mjs",
@@ -574,6 +649,11 @@
       "path": "apps/web/src/console-json.ts",
       "gitBlob": "1e1cd980e3ecaa7c2e776cc9cebf7415119dc524",
       "sha256": "aabc1f20f54f9eb144d1bb864d6680e26ed3d3ffa438382b3e965c02144b9ebc"
+    },
+    {
+      "path": "dataviewer/cif-inspection.mjs",
+      "sha256": "65ecd3dae22cec723e46798bf21e74639e698aa0cd85e0a1a1a8117bb9bc9544",
+      "bytes": 6528
     },
     {
       "path": "dataviewer/clients/cafes-spatial-catalogue.mjs",
@@ -659,6 +739,11 @@
       "path": "dataviewer/solvers/adapter-contract.mjs",
       "gitBlob": "accb33bde7bf569be35b2111b97a2b35a66cbdce",
       "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/browser-worker-capacity.mjs",
+      "sha256": "7cd9d8ea3d9fc3309193725f889181553b8438bad55abbd3d55c817115e70895",
+      "bytes": 3236
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
@@ -1006,6 +1091,11 @@
       "sha256": "789ddc0b298d936e52b31add55e9b48e980b9bec333b168aaeba3eb5b0c9eb3a"
     },
     {
+      "path": "packages/chains/src/chain-b-failure-integrity.mjs",
+      "sha256": "dfc60d21514439a7b58005fdfea5e862050583debe186875e269ac389f365793",
+      "bytes": 4087
+    },
+    {
       "path": "packages/chains/src/chain-b-replay.ts",
       "gitBlob": "fd6c24db4e44b4c5d6a93b11f51a771217a899de",
       "sha256": "fe7b2889f327c5f2cd9e86fbf0988844d9c32d301ddc9e0f462090d10c1e07cf"
@@ -1101,6 +1191,11 @@
       "sha256": "15185de0c195469afbf8ae1d94b4d5321d256ac1a8ae9f1cbf0f271b8ca6cce4"
     },
     {
+      "path": "packages/chains/src/chain-invalidation.ts",
+      "sha256": "ee9cd6b503609445c7122c0dc0bfe88c5b961c296d0f55e599f7e91f73b25263",
+      "bytes": 8079
+    },
+    {
       "path": "packages/chains/src/chain-outcome.ts",
       "gitBlob": "dd6babe04de25a4a66d6d4e012c8925fa263e129",
       "sha256": "303a0650f10a58ef12701d4119bd070ef6d2e11a705a0d110ffdc83f46778522"
@@ -1156,6 +1251,11 @@
       "sha256": "044bc8b6c843babd4cccd2d7836b264f491a5999353cc37279bac70255fcde63"
     },
     {
+      "path": "packages/chains/src/discovery-attrition.mjs",
+      "sha256": "1000be081bbe2d549bec363d19ff0e98f6db0e1d378bbea3c7e752654742f474",
+      "bytes": 27335
+    },
+    {
       "path": "packages/chains/src/generated-discovery-campaign.ts",
       "gitBlob": "7fcf93a6f35e2b7133234b1eb2af74692afc4b96",
       "sha256": "6b6c69836fa29718d19aebf7561d0915f9dfbf3848c8e253ea6069324a1ce9b7"
@@ -1169,6 +1269,11 @@
       "path": "packages/chains/src/gpujs-matmul-study.ts",
       "gitBlob": "12c2a66e1dc6f7a0c4e62de096764ec6986448a8",
       "sha256": "89bbb86aa9fc39fa0ff80dd97f77f51b73a411b3c60c39835e9201b1530c574c"
+    },
+    {
+      "path": "packages/chains/src/graph-study-observation.ts",
+      "sha256": "6ffac004d546ed23ead0fe07584b962fb576e81111535bb7098c0f5b32dce6e5",
+      "bytes": 3822
     },
     {
       "path": "packages/chains/src/lithium-niobate-screen.ts",
@@ -1209,6 +1314,16 @@
       "path": "packages/chains/src/mgo-recovery-projection.ts",
       "gitBlob": "c065459afe76f3353047ce276f44a931838d2e4a",
       "sha256": "fa53e4f2182d27f3d65f34f627e14040d6204db47322e3f5ad4a6bb3398b39b6"
+    },
+    {
+      "path": "packages/chains/src/molecular-cohort-accounting.mjs",
+      "sha256": "593c2aaac95abe1b044102b67509fb2ae17145232a2c6bb15cc68ea2b52702d5",
+      "bytes": 6318
+    },
+    {
+      "path": "packages/chains/src/molecular-compatibility.mjs",
+      "sha256": "d2b32dd5e288c8332ccf86f7f8c6cf65c711db658370447949bd24c4d5c9681a",
+      "bytes": 9261
     },
     {
       "path": "packages/chains/src/munro-ceramic-service.ts",
@@ -1326,9 +1441,29 @@
       "sha256": "3269ea15e05e4a27fcdc2837f6b9372474c609e638f5e1e6c5d0b2f113eea7d7"
     },
     {
+      "path": "packages/chains/src/study-attempt-history.mjs",
+      "sha256": "7dc7a317baa2eab98b15b393f7cd939f0a073c615c541d1518ae783821e3878d",
+      "bytes": 8264
+    },
+    {
+      "path": "packages/chains/src/study-settlement.ts",
+      "sha256": "214447b5a3c3503cda5e8c0cdacc3945a4201219e696d3cc71bb243787ce8856",
+      "bytes": 8480
+    },
+    {
       "path": "packages/chains/src/webgpu-md-lj-study.ts",
       "gitBlob": "77deb27fd24edd179a5af31caa4aa5070a74d670",
       "sha256": "23e55364888576463154ea3984a2de2d7ef43bf60a15c7bf14dbc377c706e8dd"
+    },
+    {
+      "path": "packages/compiler/src/compiler-service.ts",
+      "sha256": "c6c8248fa47623af892c7c5a7e9442d3c6e83a3af0ba856042724b7a6d960e55",
+      "bytes": 1012
+    },
+    {
+      "path": "packages/compiler/src/research-policy.ts",
+      "sha256": "bbb14ea61d0939d77c3c16b60475c9eb56299b36d84ea8dd60e8a47048ffcecc",
+      "bytes": 16292
     },
     {
       "path": "packages/contracts/registry.json",
@@ -1349,6 +1484,11 @@
       "path": "packages/contracts/schemas/v1/Diagnostic.schema.json",
       "gitBlob": "45e2b60574915105ebfea3bfe1e421b5446fd590",
       "sha256": "f688e233bda2203bd49e78ede2a7b5232d52aaf91528bf2a356049b5bf21bc5d"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/Element.schema.json",
+      "sha256": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+      "bytes": 1432
     },
     {
       "path": "packages/contracts/schemas/v1/GetApiReferenceRequest.schema.json",
@@ -1486,6 +1626,21 @@
       "sha256": "2b0ff7280dda7079b5d1aaff60e233747e63f4ded9b83a83bc5278853b1a2178"
     },
     {
+      "path": "packages/data/src/cafes-frontier-groups.mjs",
+      "sha256": "e7faec89bbaa85026a1e5341753509b33ecd9d6a6413838bf1b11b84fbd829d3",
+      "bytes": 2551
+    },
+    {
+      "path": "packages/data/src/cafes-grid-evidence.mjs",
+      "sha256": "60c59c29e3e85a1bf8dd384b12f2d6e833737d9b338204bacbf8e47589369b3a",
+      "bytes": 6336
+    },
+    {
+      "path": "packages/data/src/cafes-parity-reduction.mjs",
+      "sha256": "57f4f6a2928ff8a4b8ae91fa351ce5602218690f0f32538e736847903100a0b1",
+      "bytes": 11671
+    },
+    {
       "path": "packages/data/src/catalogue.ts",
       "gitBlob": "49577d7e2919a3a708954c797253b128e21837d7",
       "sha256": "464e298d010c83e040c60311ea91d83bf8c9e69f43c686ea80dd4d4c2b203779"
@@ -1496,9 +1651,19 @@
       "sha256": "2556f6dd3171a0ca6acad0047e544efca729a61c8e585eeb9d47e2c726e2283a"
     },
     {
+      "path": "packages/data/src/cod-native-cif-evidence.mjs",
+      "sha256": "aa6403351e14c80e8f768ab2d499c6a83cd0884ee1859f8f1d4d1a9007f9191d",
+      "bytes": 4044
+    },
+    {
       "path": "packages/data/src/documentary-evidence/nist-jv1002-transport-observation-v1.json",
       "gitBlob": "d5e2ac8a963c8556151b06f65da840b7529fb7d1",
       "sha256": "ed2c71c895b412a1ba3e405fe6f5e089831bbf8440869700c3e4a7859abd9a04"
+    },
+    {
+      "path": "packages/data/src/electron-motion-claim-metadata.ts",
+      "sha256": "ff14ecdae35bb820c49e24368b07551ebafe50c7cb5fc3452cb8d18ca66a6c96",
+      "bytes": 18279
     },
     {
       "path": "packages/data/src/external-periodic-structure.ts",
@@ -1571,6 +1736,11 @@
       "sha256": "ad2dedf6c58f5d924808549123a5055f27ff8a1ebca5c96c6cd83f57fb488e96"
     },
     {
+      "path": "packages/data/src/qe-projwfc-printed.mjs",
+      "sha256": "6637342fc36489461ea58814ce3830227af579e9e0186ca1a41ea283947b4f2a",
+      "bytes": 9592
+    },
+    {
       "path": "packages/data/src/query.ts",
       "gitBlob": "d8b916daf444242f430a6e1ec024e426eb151375",
       "sha256": "fe2163e5af2aed4cef7aa8cf8b7591b6a71e5855e4b6c7c046dcebd7bde5d914"
@@ -1591,9 +1761,24 @@
       "sha256": "b3a570e658ac67d173057b38c7255f46b103751c341b1ba00816df6c99f5237a"
     },
     {
+      "path": "packages/data/src/retained-electronic-chooser.ts",
+      "sha256": "e99b6e7f5297ae5b83f22e8015f3eed094546eccac8b4eecb1c4b78b588057bf",
+      "bytes": 11756
+    },
+    {
       "path": "packages/data/src/retained-electronic-eligibility.ts",
       "gitBlob": "812182c5d97114ea46c6db1d253e54ecb8b8d663",
       "sha256": "06daadc9a9f3bbf16727522153d10c54ff186761e1ce0b80dc9d005811435074"
+    },
+    {
+      "path": "packages/data/src/retained-spectral-density-metadata.ts",
+      "sha256": "8c44b73f67cc1f4607865199d65cd009900385eab8910dce5fbe67be56b02819",
+      "bytes": 11795
+    },
+    {
+      "path": "packages/data/src/retained-state-density-metadata.ts",
+      "sha256": "81627d979ff11f4f331b177a7ce8b0bcfd2f233db2134a66a8a8557c677d8420",
+      "bytes": 15047
     },
     {
       "path": "packages/data/src/retained-structure.ts",
@@ -1624,6 +1809,11 @@
       "path": "packages/data/src/te-zhou-snse-reference.mjs",
       "gitBlob": "b772c5d8a27efe7bfbd2e6fb476d3ebaa564bc6e",
       "sha256": "890666563663fbc10a7ad2fff7610cc776f327f0d48367ec2bb8ef1c7a409678"
+    },
+    {
+      "path": "packages/data/src/transport-comparison-metadata.ts",
+      "sha256": "8c55909e851ce2f8f223be236db804bd99948319aacf69e4b2e9954c6f298954",
+      "bytes": 13603
     },
     {
       "path": "packages/detectors/src/context.ts",
@@ -1786,9 +1976,59 @@
       "sha256": "1d7c068ef67b3938dd69d7da1564a916776adaa624a91f73327bac089e6eaf8a"
     },
     {
+      "path": "packages/runner/src/run-budget.ts",
+      "sha256": "8fea6805ea77b03cf13f0f7e7195023abead885dc592d7ab28ad0cebdb7660d8",
+      "bytes": 418
+    },
+    {
+      "path": "packages/runner/src/run-controller.ts",
+      "sha256": "56dd7f1e75679aaa6992d6bca69f4e4b6e1d72006cfb851a1c3c7df5010a9612",
+      "bytes": 24029
+    },
+    {
+      "path": "packages/runner/src/runtime-client.ts",
+      "sha256": "27fe82f2a60a0d9790ee63bad7d5cdfc5cc63770f6378572bf578ee8098e8ea6",
+      "bytes": 8133
+    },
+    {
+      "path": "packages/runner/src/runtime-core.ts",
+      "sha256": "03ee34397fc513d887416545bc63d5e4b9bed9ffc16c6b8bd116d704f809d10c",
+      "bytes": 19910
+    },
+    {
       "path": "packages/runner/src/scheduler.ts",
       "gitBlob": "b523bf25d69d26e6561078832b2420c24c10bcf3",
       "sha256": "ef234a8fb77fa9c3cd4ad8511c4a4ea29adb3017b2213baa04fc0c41e44ca6f0"
+    },
+    {
+      "path": "packages/runner/src/types.ts",
+      "sha256": "2598ae49df3cec77a65a26e391ab9e65acec8f2933e889fd57e5575f9400ed7c",
+      "bytes": 3055
+    },
+    {
+      "path": "packages/sdk/src/absorber-study.mjs",
+      "sha256": "fc689216d196ad6c46b0532abfd4154e0d343fc7dd437d15d8a6421c0138672c",
+      "bytes": 14434
+    },
+    {
+      "path": "packages/sdk/src/chain-invalidation-browser.mjs",
+      "sha256": "bbe17fa75e659be9f546e5f6de5bf5400a9f5504c61bfbf1e4d82701aeaaeb5e",
+      "bytes": 217
+    },
+    {
+      "path": "packages/sdk/src/chain-invalidation-native.mjs",
+      "sha256": "05487004f30846d2c37bcb49b12d721b57921260f84a75d24bd51713fb9d2c45",
+      "bytes": 376
+    },
+    {
+      "path": "packages/sdk/src/dftb-parameter-preflight.mjs",
+      "sha256": "137f3ea9ed3e2ffa764e221216bd6118f8d61e5fa9a51ccdc898749ec7356a18",
+      "bytes": 13308
+    },
+    {
+      "path": "packages/sdk/src/discovery-attrition-native.mjs",
+      "sha256": "b23c7e63e53e58347c152b64f874d2aa267a872710d4268f77a54434a51bbe16",
+      "bytes": 824
     },
     {
       "path": "packages/sdk/src/gpujs-matmul-agent.mjs",
@@ -1801,6 +2041,61 @@
       "sha256": "eff4e27920bb46217b747a35faaf9294c46273dfc45fb01d82adc5b4093cfeed"
     },
     {
+      "path": "packages/sdk/src/materials-cloud-product-inventory.mjs",
+      "sha256": "b3f0d777b8deb166cbbb268d6fce6e3fe8ecdc9d90f4ce30f44e19c03e3806d7",
+      "bytes": 14908
+    },
+    {
+      "path": "packages/sdk/src/materials-project-band-custody.mjs",
+      "sha256": "11ba07e4d6b5144ffe1716d7729ecfc0f281f7ccc01da7b2c6c5820d33b3fe6b",
+      "bytes": 16879
+    },
+    {
+      "path": "packages/sdk/src/materials-project-band-pair.mjs",
+      "sha256": "7ab1f2e93458d708689908b075801554366c141a7a2da45a52aff7b3903f71ab",
+      "bytes": 6417
+    },
+    {
+      "path": "packages/sdk/src/materials-project-bands.mjs",
+      "sha256": "06bbee8022e3d16466b10069bf3d1e4ec0c2bc859c17bee11352f9289775bf76",
+      "bytes": 14490
+    },
+    {
+      "path": "packages/sdk/src/materials-project-energy-only-band-velocity.mjs",
+      "sha256": "cf0ecc41290e946861cb654d2677b08bda001e2fec3d814962a8a1399986f892",
+      "bytes": 16522
+    },
+    {
+      "path": "packages/sdk/src/materials-project-projection-order.mjs",
+      "sha256": "a4873fa2dc6643ace6aea99cef191c475e2324657324f5563e57235171f78842",
+      "bytes": 2949
+    },
+    {
+      "path": "packages/sdk/src/molecular-levels-native.mjs",
+      "sha256": "b45bf94cf4a83f3f7fe3f3cb5c2ab4577f020c6cb9db02bb31582a6779fabd77",
+      "bytes": 7117
+    },
+    {
+      "path": "packages/sdk/src/motion-inversion-review.mjs",
+      "sha256": "f89faf21bdb6667e37dca75cbf72be1b28fbad17c8523644b8b265852b330201",
+      "bytes": 10762
+    },
+    {
+      "path": "packages/sdk/src/periodic-orbital-coverage.mjs",
+      "sha256": "4ca02790486261f659093f765175717e1b431d48978f2ee08264f4e1d79c9a59",
+      "bytes": 16400
+    },
+    {
+      "path": "packages/sdk/src/periodic-subspace-review.mjs",
+      "sha256": "efdee0b95a526c2cf6e6d5b04bc2505171d42dadafa1285465bb4eebd30721e5",
+      "bytes": 9422
+    },
+    {
+      "path": "packages/sdk/src/periodic-transport-review.mjs",
+      "sha256": "413cc588b5a7c36282342cbaae13084de05e9d0271a946a0b12e14826ac0a489",
+      "bytes": 19549
+    },
+    {
       "path": "packages/sdk/src/pubchem-identity-agent.mjs",
       "gitBlob": "76fbf5831b2f0980ce609c7d82e304394fd3e6b3",
       "sha256": "1b4984b9c95334e4b70b8879e3e5a3c443d0d21bd90aa8d482f6e54d83bfcd32"
@@ -1811,9 +2106,24 @@
       "sha256": "f8e613f934e5daf4c21dfd6081e523d6e214309f8d2f1581ac0c44091521fbe6"
     },
     {
+      "path": "packages/sdk/src/quantum-espresso-projwfc.mjs",
+      "sha256": "a10c5003d5f2c0c0161698c502260c59175193021bb6cb74ec84da7c619c46e0",
+      "bytes": 1404
+    },
+    {
+      "path": "packages/sdk/src/refined-band-velocity.mjs",
+      "sha256": "098ba12b083a5a0845dd1fb1dd759127e41dab8427beb75cfe5950a1ef7c8852",
+      "bytes": 7426
+    },
+    {
       "path": "packages/sdk/src/silicon-transport-agent.mjs",
       "gitBlob": "9f00a11835a3a9fbc6b85ecf033624a9059d487d",
       "sha256": "453d00148f6b491bb9829c4432d5e16bb0a43e0e2bd5c77ea1ccff11a3243560"
+    },
+    {
+      "path": "packages/sdk/src/thermoelectric-screen.mjs",
+      "sha256": "d7efb3605a32cb37240919e4175b72c0fb5797b2934cc7025fff9b651566560e",
+      "bytes": 12794
     },
     {
       "path": "packages/solar/src/illumination.ts",
@@ -1915,6 +2225,11 @@
       "gitBlob": "e2e94be1fc5c22b5370fbc02557c90bdcaf97f35",
       "sha256": "4517d37532b8fca800910ed9e5adfa32a7244f2f97f9e6dcf76bf22fccd4dae7",
       "bytes": 75252
+    },
+    {
+      "path": "scripts/pdwf-metadata-screen.mjs",
+      "sha256": "5b61ad8362e3e2f167984613490729aa0e23cf32f2e083462ed3e7ed0d4329b6",
+      "bytes": 15479
     },
     {
       "path": "scripts/verify-campaign-cache-browser.mjs",
