@@ -110,8 +110,8 @@ content. A split record whose `fileSHA256` equals that digest is reported as
 `held-out-payload-leak`, even when its declared filename, ID or composition is
 different. A target file digest match remains `held-out-identity-leak`.
 During preflight, a matching locked observation also exposes its standalone
-energy table. A split file matching the canonical array or its single-field
-`{pointEnergies}` wrapper withholds all 39 requests with
+energy table. A split file matching the canonical array or either single-field
+wrapper (`{pointEnergies}` or `{points}`) withholds all 39 requests with
 `held-out-energy-table-leak`. The reader checks the original source frame
 and the signed retained frame in supplied row order. This check needs the
 observation bytes. The earlier freeze alone cannot expose a stripped table.
@@ -231,6 +231,13 @@ separately before review. Each prediction entry has exactly these fields:
   the retained coordinates and fixed band order. Only the reference
   receives the signed axis mapping. Leave a missing point out. A duplicate
   prediction or out-of-study point rejects the submission.
+
+Pairing checks the supplied prediction batch, each record and each ordered
+energy table against the declared split files and reference pins. Supplying
+the same table as a bare array, `{points}` or `{pointEnergies}` triggers the
+same check. A matching digest rejects the comparison before any residuals
+are returned. Matching energies at one coordinate alone do not establish
+reuse. These checks cover declared canonical bytes only.
 
 ### Check independently supplied band edges
 

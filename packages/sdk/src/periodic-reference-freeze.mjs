@@ -375,6 +375,12 @@ function inspectMaterial(item,observation,lock,splitReasons,points,wrongCommitme
     reasons:[...new Set(reasons)], status:reviewable===rows.length?'supplied-for-review':'withheld',rows };
 }
 
+// Both wire formats use the same row schema. Changing just the envelope
+// cannot separate a fitted energy table from the study that consumes it.
+function matchesEnergyTable(files, rows) {
+  return files.has(pin(rows)) || files.has(pin({pointEnergies:rows})) || files.has(pin({points:rows}));
+}
+
 /** Verify the same frozen point and state identities before a separate future evaluator can see them. */
 export function preflightBandReference(input,signal) {
   stop(signal);
@@ -401,8 +407,7 @@ export function preflightBandReference(input,signal) {
     if (!trainingFiles.size || !observation?.pointEnergies.length) continue;
     const {pointEnergies,edgeEvidence}=observation;
     if (pin({pointEnergies,edgeEvidence})!==lock.payloadSHA256) continue;
-    const leaked=rows=>trainingFiles.has(pin(rows)) || trainingFiles.has(pin({pointEnergies:rows}));
-    if (leaked(pointEnergies)) {
+    if (matchesEnergyTable(trainingFiles,pointEnergies)) {
       splitReasons.push('held-out-energy-table-leak');
       break;
     }
@@ -410,7 +415,7 @@ export function preflightBandReference(input,signal) {
         coordinate(row.fractionalReciprocal))) continue;
     const retained=pointEnergies.map(row=>({...row,
       fractionalReciprocal:mapPoint(lock.axes,row.fractionalReciprocal)}));
-    if (leaked(retained)) {
+    if (matchesEnergyTable(trainingFiles,retained)) {
       splitReasons.push('held-out-energy-table-leak');
       break;
     }
@@ -535,16 +540,18 @@ export function compareBandDeclarations(input,signal) {
   const predictions=new Map();
   const files=new Set(reference.protocol.locks.flatMap(lock=>[lock.fileSHA256,lock.payloadSHA256]));
   for (const row of reference.protocol.split?.records ?? []) files.add(row.fileSHA256);
+  if (input.predictions.length && files.has(predictionsSHA256)) fail();
   for (const record of input.predictions) {
     const fields=Object.hasOwn(record??{},'edgeEvidence')
       ? 'edgeEvidence,fileSHA256,lockSHA256,materialId,points,runSHA256,states'
       : 'fileSHA256,lockSHA256,materialId,points,runSHA256,states';
     if (!exact(record,fields) ||
-        !hashOK(record.fileSHA256) || files.has(record.fileSHA256) || files.has(pin(record.points)) ||
+        !hashOK(record.fileSHA256) || files.has(record.fileSHA256) ||
         record.runSHA256!==runSHA256 ||
         !Array.isArray(record.points) || predictions.has(record.materialId) ||
         !report.materials.some(m=>m.materialId===record.materialId && m.lockSHA256 && m.lockSHA256===record.lockSHA256))
       fail();
+    if (files.has(pin(record)) || matchesEnergyTable(files,record.points)) fail();
     files.add(record.fileSHA256);
     predictions.set(record.materialId,record);
   }

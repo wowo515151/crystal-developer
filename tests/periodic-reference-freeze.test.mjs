@@ -238,7 +238,7 @@ replay('compares by frozen coordinate without fitting and keeps unpaired positio
 
 test('standalone held-out energy tables are excluded in both frames across all split roles',async()=>{
   for(const role of ['fit','model-selection','tolerance-selection']) {
-    for(const wrapped of [false,true]) {
+    for(const field of [null,'pointEnergies','points']) {
       const input=control(physicalManifestText), lock=input.protocol.locks[0];
       const source=input.observations[0];
       const retained=structuredClone(source.pointEnergies);
@@ -248,7 +248,7 @@ test('standalone held-out energy tables are excluded in both frames across all s
         const [x,y,z]=row.fractionalReciprocal;
         row.fractionalReciprocal=[y===-0.5 ? -0.5 : -y,x,z];
       }
-      const digest=rows=>bandEvidenceSHA256(wrapped ? {pointEnergies:rows} : rows);
+      const digest=rows=>bandEvidenceSHA256(field ? {[field]:rows} : rows);
       assert.notEqual(digest(retained),digest(source.pointEnergies));
       const record={id:'other',role,atomCounts:{Na:1,Cl:1},fileSHA256:mockHash('different table')};
       input.protocol.split.records.push(record);
@@ -262,7 +262,7 @@ test('standalone held-out energy tables are excluded in both frames across all s
         assert.equal(report.reviewable,0);
         assert.ok(report.materials.every(m=>m.rows.every(row=>row.exclusions.includes('held-out-energy-table-leak'))));
         assert.equal(report.scoreComputed,false);
-        if(role==='fit' && !wrapped) {
+        if(role==='fit') {
           const reply=await wire({operation:'preflight',request:input});
           assert.deepEqual(reply.value,report);
         }
@@ -271,6 +271,28 @@ test('standalone held-out energy tables are excluded in both frames across all s
       const changed=preflightBandReference(input);
       assert.ok(changed.materials[0].reasons.includes('reference-payload-mismatch'));
       assert.ok(!changed.materials[0].reasons.includes('held-out-energy-table-leak'));
+    }
+  }
+});
+
+test('selection files cannot reuse prediction tables, records or the committed prediction batch',async()=>{
+  for (const role of ['fit','model-selection','tolerance-selection']) {
+    for (const field of ['array','points','pointEnergies','record','batch']) {
+      const request=predictionControl(physicalManifestText);
+      const {points}=request.predictions[0];
+      const record={id:'other',role,atomCounts:{Na:1,Cl:1},fileSHA256:mockHash('independent control')};
+      request.reference.protocol.split.records.push(record);
+      reseal(request.reference);
+      assert.equal(compareBandDeclarations(request).paired,13);
+      const copies={array:points,points:{points},pointEnergies:{pointEnergies:points},
+        record:request.predictions[0],batch:request.predictions};
+      record.fileSHA256=bandEvidenceSHA256(copies[field]);
+      reseal(request.reference);
+      assert.equal(preflightBandReference(request.reference).reviewable,13);
+      assert.throws(()=>compareBandDeclarations(request),{code:'VALIDATION_FAILED'});
+      const reply=await wire({operation:'compare-declarations',request});
+      assert.equal(reply.ok,false);
+      assert.equal(Object.hasOwn(reply,'value'),false);
     }
   }
 });
