@@ -95,17 +95,26 @@ export class NativeIndexedDbProjectBackend implements ProjectBackend {
     return (await this.#read(await this.#open(), id))?.text;
   }
 
-  async compareAndSwap(id: string, expected: number | null, text: string): Promise<boolean> {
+  async compareAndSwap(id: string, expected: number | null, text: string, signal?: AbortSignal): Promise<boolean> {
+    const cancelled = () => Object.assign(new Error('Project import cancelled.'), { code: 'CANCELLED' });
+    if (signal?.aborted) throw cancelled();
     if (expected !== null && !validRevision(expected)) throw new TypeError('Invalid expected project revision');
     const revision = envelopeRevision(text, id);
     if (expected !== null && revision !== expected && revision !== expected + 1) throw new TypeError('Invalid transactional project revision');
     const db = await this.#open();
+    if (signal?.aborted) throw cancelled();
     // Validate the old envelope outside the write transaction. Recheck its exact row inside CAS.
     const prior = await this.#read(db, id);
+    if (signal?.aborted) throw cancelled();
     if ((prior?.revision ?? null) !== expected) return false;
     return new Promise<boolean>((resolve, reject) => {
       const tx = db.transaction(storeName, 'readwrite'), store = tx.objectStore(storeName), request = store.get(id);
       let matched = false, failure: unknown;
+      const stop = () => {
+        try { tx.abort(); failure = cancelled(); }
+        catch { /* The transaction already finished. Its completion event owns the result. */ }
+      };
+      const detach = () => signal?.removeEventListener('abort', stop);
       request.onsuccess = () => {
         const value: unknown = request.result;
         if (prior === undefined) {
@@ -120,10 +129,12 @@ export class NativeIndexedDbProjectBackend implements ProjectBackend {
         try { store.put({ id, revision, text }); matched = true; }
         catch (error) { failure = error; tx.abort(); }
       };
-      tx.oncomplete = () => resolve(matched);
+      tx.oncomplete = () => { detach(); resolve(matched); };
       // A request error can bubble before the transaction exposes its abort error.
       tx.onerror = event => { failure ??= (event.target as IDBRequest | null)?.error ?? tx.error; };
-      tx.onabort = () => reject(failure ?? tx.error ?? new Error('Project transaction failed'));
+      tx.onabort = () => { detach(); reject(failure ?? tx.error ?? new Error('Project transaction failed')); };
+      signal?.addEventListener('abort', stop, { once: true });
+      if (signal?.aborted) stop();
     });
   }
 

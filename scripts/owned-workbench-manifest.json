@@ -499,7 +499,7 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "sha256": "a84a3409bd3ad07dcb7e827825e9299ce07cc54d795443eb5634177b35c90240"
+      "sha256": "3634ac3cdcdf82a5a1c0660a6bd527828d6a92839ba03a13a370c45421b991e9"
     },
     {
       "path": "apps/headless/src/project-import-compat.ts",
@@ -903,7 +903,7 @@
     },
     {
       "path": "packages/projects/src/native-indexeddb.ts",
-      "sha256": "e74967f7517ca8814c0b54ec88f44a346e42b96b5bc7a6eb99ca4b28ef82ccf6"
+      "sha256": "034577917d9d5f85426c9bcedac8cde8afad13b05e680a6020bf1b14c2021ea7"
     },
     {
       "path": "packages/projects/src/owned-project-contracts.ts",
@@ -911,7 +911,7 @@
     },
     {
       "path": "packages/projects/src/store.ts",
-      "sha256": "306e94849f0a6dcc0b766d9dddf87495a87ce7d5165c238e1c21351c6d87d7cb"
+      "sha256": "95ba46174490e5ed1ea5c8bed36b7f94c345aadc552baefa37835c875226ad21"
     },
     {
       "path": "recipe-pipeline/semantic-review.ts",

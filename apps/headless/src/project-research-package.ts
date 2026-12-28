@@ -647,7 +647,7 @@ async function restoreProjectResearchPackage(store: ProjectStore, text: string,
       const compatible = purpose === 'r1' ? assertProjectImportCompatible : assertOwnedProjectImportCompatible;
       compatible(candidate, capturedOptions.packs, capturedOptions.input, signal);
       missingDependencies = missingNativeDependencies(candidate, manifest);
-    });
+    }, signal);
   let replayReadiness = assessNativeHistoryBindings(state.project, manifest, capturedInventory, manifestReadiness);
   if (artifacts.missing || Object.values(inventories).includes('legacy-unavailable')) {
     const blockers = new Set(replayReadiness.blockers);

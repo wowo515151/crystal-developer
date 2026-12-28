@@ -26,15 +26,16 @@ export interface ProjectEnvelope { schema: 1; id: string; title: string; revisio
 export interface ProjectBackend {
   readonly durability: 'memory' | 'indexeddb';
   get(id: string): Promise<string | undefined>;
-  /** Compare and replace atomically. A revision conflict must not change storage. */
-  compareAndSwap(id: string, expected: number | null, text: string): Promise<boolean>;
+  /** Compare and replace atomically. A revision conflict must not change storage.
+   * Honour import cancellation until commit and report a completed commit even on late abort. */
+  compareAndSwap(id: string, expected: number | null, text: string, signal?: AbortSignal): Promise<boolean>;
   close?(): Promise<void>;
 }
 export interface ProjectContracts { [name: string]: ((value: unknown) => boolean) | undefined }
 export interface ProjectServices { hash(text: string): Promise<string>; timestamp(): string; contracts: ProjectContracts }
 export interface ProjectState { project: ProjectEnvelope; durability: 'memory' | 'indexeddb'; unsaved: boolean; warning?: string }
 export class ProjectError extends Error {
-  readonly code: 'VALIDATION_FAILED' | 'REVISION_CONFLICT' | 'RESOURCE_LIMIT' | 'NOT_FOUND' | 'DATA_CORRUPT' | 'STORAGE_UNAVAILABLE';
+  readonly code: 'CANCELLED' | 'VALIDATION_FAILED' | 'REVISION_CONFLICT' | 'RESOURCE_LIMIT' | 'NOT_FOUND' | 'DATA_CORRUPT' | 'STORAGE_UNAVAILABLE';
   constructor(code: ProjectError['code'], message: string) { super(message); this.code = code; this.name = 'ProjectError'; }
 }
 const limit = 8 * 1024 * 1024, digest = /^[a-f0-9]{64}$/, identifier = /^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,199}$/;
@@ -161,7 +162,8 @@ export async function validatePortableProject(text: string, services: ProjectSer
 export class MemoryProjectBackend implements ProjectBackend {
   readonly durability = 'memory' as const; #rows = new Map<string, string>();
   async get(id: string): Promise<string | undefined> { return this.#rows.get(id); }
-  async compareAndSwap(id: string, expected: number | null, text: string): Promise<boolean> {
+  async compareAndSwap(id: string, expected: number | null, text: string, signal?: AbortSignal): Promise<boolean> {
+    if (signal?.aborted) fail('CANCELLED', 'Project import cancelled');
     const old = this.#rows.get(id); if ((old === undefined ? null : (JSON.parse(old) as ProjectEnvelope).revision) !== expected) return false;
     const next = JSON.parse(text) as ProjectEnvelope;
     if (next.id !== id || !Number.isSafeInteger(next.revision) || next.revision < 1 || (expected !== null && next.revision !== expected && next.revision !== expected + 1)) throw new TypeError('Invalid transactional project revision');
@@ -188,16 +190,19 @@ export class ProjectStore {
       ...(this.backend.durability === 'memory' ? { warning: 'Project changes are in memory. Export a portable copy before closing.' } : {}) };
   }
   #write(project: ProjectEnvelope, expected: number | null,
-    beforeCommit?: (validated: Readonly<ProjectEnvelope>) => void | Promise<void>): Promise<ProjectState> {
+    beforeCommit?: (validated: Readonly<ProjectEnvelope>) => void | Promise<void>, signal?: AbortSignal): Promise<ProjectState> {
     return (async () => {
       await validate(project, this.services);
       if (beforeCommit) await beforeCommit(freeze(clone(project)));
+      if (signal?.aborted) fail('CANCELLED', 'Project import cancelled');
       const text = json(project);
       const memory = this.#fallback.get(project.id);
       if (memory) { if (memory.revision !== expected) fail('REVISION_CONFLICT', 'Project changed since the expected revision'); this.#fallback.set(project.id, clone(project)); return this.open(project.id); }
       let committed: boolean;
-      try { committed = await this.backend.compareAndSwap(project.id, expected, text); }
-      catch {
+      try { committed = await this.backend.compareAndSwap(project.id, expected, text, signal); }
+      catch (error) {
+        if (signal?.aborted && (error as { code?: unknown })?.code === 'CANCELLED')
+          fail('CANCELLED', 'Project import cancelled before commit');
         // An unavailable create/import CAS cannot establish that this ID is
         // absent. Never shadow a possibly existing durable project in memory.
         if (expected === null) fail('STORAGE_UNAVAILABLE', 'Project storage is unavailable; creation or import was not confirmed');
@@ -249,8 +254,8 @@ export class ProjectStore {
   }
   async export(id: string): Promise<string> { return json((await this.open(id)).project); }
   import(text: string, newId: string,
-    beforeCommit?: (validated: Readonly<ProjectEnvelope>) => void | Promise<void>): Promise<ProjectState> {
+    beforeCommit?: (validated: Readonly<ProjectEnvelope>) => void | Promise<void>, signal?: AbortSignal): Promise<ProjectState> {
     const parsed = parsePortableText(text);
-    return this.#serial(async () => { const next = clone(await validate(parsed, this.services)); next.id = newId; return this.#write(next, null, beforeCommit); });
+    return this.#serial(async () => { const next = clone(await validate(parsed, this.services)); next.id = newId; return this.#write(next, null, beforeCommit, signal); });
   }
 }

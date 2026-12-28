@@ -141,9 +141,9 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "gitBlob": "0b0c446681e5180c6fc7874cb946132b0105c64b",
-      "sha256": "a84a3409bd3ad07dcb7e827825e9299ce07cc54d795443eb5634177b35c90240",
-      "bytes": 50596
+      "gitBlob": "cae8a0f59a17c03fe463bbe9263376c1b6e9ce82",
+      "sha256": "3634ac3cdcdf82a5a1c0660a6bd527828d6a92839ba03a13a370c45421b991e9",
+      "bytes": 50604
     },
     {
       "path": "apps/headless/src/project-session.ts",
@@ -2409,9 +2409,9 @@
     },
     {
       "path": "packages/projects/src/native-indexeddb.ts",
-      "gitBlob": "978113037373d3af11b3fc4b3588db722a149629",
-      "sha256": "e74967f7517ca8814c0b54ec88f44a346e42b96b5bc7a6eb99ca4b28ef82ccf6",
-      "bytes": 7125
+      "gitBlob": "6ffc818ea6da344be1cf47eb4645573689af7776",
+      "sha256": "034577917d9d5f85426c9bcedac8cde8afad13b05e680a6020bf1b14c2021ea7",
+      "bytes": 7767
     },
     {
       "path": "packages/projects/src/owned-project-contracts.ts",
@@ -2439,9 +2439,9 @@
     },
     {
       "path": "packages/projects/src/store.ts",
-      "gitBlob": "dceaed9597c42ad61ff68b30d1f34a64cbb1760e",
-      "sha256": "306e94849f0a6dcc0b766d9dddf87495a87ce7d5165c238e1c21351c6d87d7cb",
-      "bytes": 24187
+      "gitBlob": "1ae5fad76288634f21fd1ce6d74a3a6c8d306c6e",
+      "sha256": "95ba46174490e5ed1ea5c8bed36b7f94c345aadc552baefa37835c875226ad21",
+      "bytes": 24709
     },
     {
       "path": "packages/ranking/src/ranking.ts",
@@ -2787,8 +2787,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "0ff655d93892ff56f75ae1d2b740189d4c049c35",
-      "sha256": "938246e3291c82b222cde8ed6dffdeba4c0c66d728e06ee96e9ac1e1aa48edab",
+      "gitBlob": "f76a7502d42dabb85fbb40cd1bfadee82c1004e3",
+      "sha256": "e03525e688f6b86ef68cdcc38899d8f9b9e73f2b38384685558ded338dfbe7cf",
       "bytes": 73171
     },
     {
