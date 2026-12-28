@@ -16,9 +16,10 @@ export async function pinQeProjwfcSelection(sourceText, binding, selection) {
 function parseTerms(body, band, states, allowTrailingPlus = false) {
   const term = termPattern(); let match, count = 0;
   while ((match = term.exec(body))) {
-    const coefficient = Number(match[1]), stateNumber = Number(match[2]);
-    if (!Number.isFinite(coefficient) || Math.abs(coefficient) > 1 || !states.has(stateNumber) || band.terms.some(row => row.stateNumber === stateNumber)) fail('INVALID_PSI_TERMS');
-    band.terms.push({ stateNumber, coefficientText: match[1], coefficient, printedWeight: coefficient * coefficient });
+    const printedWeight = Number(match[1]), stateNumber = Number(match[2]);
+    if (!Number.isFinite(printedWeight) || printedWeight < 0 || match[1].startsWith('-') || printedWeight > 1 ||
+        !states.has(stateNumber) || band.terms.some(row => row.stateNumber === stateNumber)) fail('INVALID_PSI_TERMS');
+    band.terms.push({ stateNumber, printedWeightText: match[1], printedWeight });
     count++;
   }
   const expression = body.replace(termPattern(), '#').trim();
@@ -120,8 +121,9 @@ export async function inspectQeProjwfcPrinted(sourceText, binding, selection, si
     parentInputSHA256: binding.parentInputSHA256, pseudopotentialSHA256: binding.pseudopotentialSHA256,
     projectorDefinition: binding.projectorDefinition || 'unresolved; retain QE state/wfc/l/m only', kConvention: 'raw printed coordinates; convention not inferred',
     occurrence: { kIndex: selection.kIndex, kRaw: point.kRaw, bandNumber: chosen.bandIndex, energyEV: chosen.energyEV,
-      stateNumber: state.stateNumber, state, coefficient: term?.coefficient ?? null, coefficientText: term?.coefficientText ?? null,
-      printedWeight: term?.printedWeight ?? null, printedNorm: chosen.norm, printedNormText: chosen.normText,
+      stateNumber: state.stateNumber, state,
+      printedWeight: term?.printedWeight ?? null, printedWeightText: term?.printedWeightText ?? null,
+      printedNorm: chosen.norm, printedNormText: chosen.normText,
       projectionStatus: term ? 'printed-rounded-term' : 'unknown-omitted-sparse-term' },
     scope: 'Read-only supplied scalar output. Printed weights are rounded, are not renormalized, and omitted terms are unknown, not zero.' });
 }
