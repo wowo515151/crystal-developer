@@ -240,11 +240,25 @@ test('independent original row catches a mutually repinned slice and selection',
   save();
   assert.equal(JSON.parse(compare().stderr).error.code,'VALIDATION_FAILED');
   table.weights[3].push(0);
+  // Both witnesses use s. A separately repinned px mapping must still agree.
+  slice.sourceIndices.orbitals[1]=2;
+  rejectRepinned();
+  slice.sourceIndices.orbitals[1]=3;
+  slice.siteIds.push('c');
+  slice.sourceIndices.sites.push(1);
+  for(const weights of slice.projections[1][0][0]) weights.push(0);
+  rejectRepinned();
+  slice.sourceIndices.sites[2]=0;
+  save();
+  assert.equal(compare().status,0);
   slice.projections=null;slice.orbitals=null;slice.sourceIndices.orbitals=null;
   delete slice.projectorDefinition;delete receipt.expected.projectorDefinition;delete receipt.expected.sourceChecks;
   receipt.selection.siteId=null;receipt.selection.orbital=null;
   save();
   assert.equal(JSON.parse(compare().stdout).sourceRow.projection,'omitted-from-slice');
+  slice.sourceIndices.sites[2]=1;
+  rejectRepinned();
+  slice.sourceIndices.sites[2]=0;
   original.projection=null;
   save();
   assert.deepEqual(JSON.parse(compare().stdout).sourceRow,{point:'matched',projection:'absent-in-record',compared:0});

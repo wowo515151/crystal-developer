@@ -660,6 +660,13 @@ Replace those placeholders with the 64-character lowercase SHA-256 values.
 ```
 
 The reader requires a matched original point even for energy-only slices.
+When the original row contains a projection table, the reader checks every
+exported site and orbital label at its mapped original index. This includes
+sites in an energy-only slice. A reordered subset is valid if the labels
+follow the map. A mismatch returns `STALE_SELECTION` even when both controls
+use a different orbital. This checks the axis labels. Only the two control
+weights receive independent numerical comparisons.
+
 For a projected slice it looks up both independent controls directly in
 `weights[sourceOrbitalIndex][sourceSiteIndex]`. Original positions are zero-based.
 A conflict withholds the result. A match returns `sourceRow.compared: 2`

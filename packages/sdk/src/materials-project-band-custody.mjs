@@ -24,7 +24,7 @@ export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
 
 // The original table is indexed directly. Never reconstruct it from slice labels or inverse maps.
 export async function compareMaterialsProjectSourceRow(request,signal) {
-  const {receipt,point,checks,definition,sourceRecordText}=await inspectWithPoint(request,signal);
+  const {receipt,point,checks,definition,sourceRecordText,sourceText}=await inspectWithPoint(request,signal);
   if(!point) fail('STALE_SELECTION');
   const row=object(parseJSON(sourceRecordText),['schema','release','collection','materialId','taskId',
     'structureSHA256','methodSHA256','coordinateConvention','energyUnit','point','projection']);
@@ -48,6 +48,12 @@ export async function compareMaterialsProjectSourceRow(request,signal) {
       weights.length!==orbitals.length || !weights.every(values=>Array.isArray(values) &&
         values.length===siteIds.length && values.every(Number.isFinite)) ||
       typeof projectorDefinition!=='string' || !projectorDefinition.trim() || projectorDefinition.length>512) fail();
+    // Check the whole exported axis even when both witnesses use one orbital.
+    // Use the pinned snapshot, never a second read of the caller's request.
+    const slice=parseJSON(sourceText);
+    if(slice.siteIds.some((id,i)=>siteIds[slice.sourceIndices.sites[i]]!==id) ||
+      slice.orbitals?.some((name,i)=>orbitals[slice.sourceIndices.orbitals[i]]!==name))
+      fail('STALE_SELECTION');
     if(checks) {
       if(projectorDefinition!==definition) fail('STALE_SELECTION');
       for(const check of checks) {
@@ -87,7 +93,7 @@ async function inspectWithPoint(request,signal) {
     ...(inspected.sourceGroup ? { groupReview:inspected.sourceGroup.status } : {}),
     sourceVerified:false,rightsVerified:false,modelAdmissionCount:0,
     custody:Object.freeze(pins),projection:fullRaw?'verified-two-mapped-entries-and-definition':'unavailable-not-supplied'});
-  return {receipt,sourceRecordText,point:inspected.matchedSourcePoint,checks:inspected.matchedSourceChecks,
+  return {receipt,sourceRecordText,sourceText,point:inspected.matchedSourcePoint,checks:inspected.matchedSourceChecks,
     definition:inspected.identity.projectorDefinition};
 }
 
