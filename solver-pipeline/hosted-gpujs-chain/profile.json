@@ -435,9 +435,9 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "gitBlob": "ce8cffb0661fc4c69ff1fa8f1e8bc98b5cbe15d9",
-      "sha256": "89bace21ec219d9b3d541ff2b88aef8d5f8ed027e61f72011c1d5585cf5f37b8",
-      "bytes": 12270
+      "gitBlob": "534df514c3b16daaca76ab5ee69d0eca45b7fea8",
+      "sha256": "6e3bc4b3824742cfccc6b1320b37f550a17b9bb28c4ac713c5b7491fcc94c240",
+      "bytes": 13489
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -549,9 +549,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "701204626acff9d314d4fa8c436a0004b576aa07",
-      "sha256": "0f9abbe700b14289ff2af0b6e0576b45f7c682ee094d0a9a62d936e70c4b762b",
-      "bytes": 68486
+      "gitBlob": "c2372f09a2bc4efaff481646b81104657963386c",
+      "sha256": "f797c312a73926a0449d4582cc96ee144371c611f8abab06052de78dffe86b2c",
+      "bytes": 68480
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -2541,9 +2541,9 @@
     },
     {
       "path": "packages/sdk/src/materials-project-band-pair.mjs",
-      "gitBlob": "53a772a84cc100597ed4bd5f5d3f4e9eec3a8193",
-      "sha256": "c9a27563e1653e2da8df8c02a4586671df9b26955d6502bce3f00be3c98d50d9",
-      "bytes": 3285
+      "gitBlob": "abf8a45ef1823bfef54690b30dde662d88d32611",
+      "sha256": "7b0bdb045cf29a15ea0d9d8558aded571dfa090dd6336df031cc2452ec382f90",
+      "bytes": 5607
     },
     {
       "path": "packages/sdk/src/materials-project-bands.mjs",
@@ -2781,8 +2781,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "ccc8e7f5e599b7c023d6174b02dd82d74be81058",
-      "sha256": "1aae43f211362f95a7a7287085a0dbbc2b99489b932ab1fc59eb9a87092af640",
+      "gitBlob": "bcaa7ae1256fe02d80ae4f4a5590055070a1e9a3",
+      "sha256": "d7b094477b8e8c30b9cb0518dd91f12cc275f9c602e5f68c07a2b5f87fcdef3c",
       "bytes": 73006
     },
     {

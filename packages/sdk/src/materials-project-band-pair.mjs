@@ -1,5 +1,5 @@
 import { inspectMaterialsProjectBands } from './materials-project-bands.mjs';
-import { inspectProjectionOrder } from './materials-project-projection-order.mjs';
+import { inspectProjectionOrder, reviewProjectionOrder } from './materials-project-projection-order.mjs';
 import { inspectJson } from '../../contracts/src/json.ts';
 
 const limits = {maxBytes:1048576,maxDepth:14,maxNodes:50000,maxArrayLength:1024,maxProperties:64};
@@ -23,7 +23,7 @@ function snapshotPhase(phase) {
   return {snapshot:JSON.parse(JSON.stringify(phase))};
 }
 
-// Both modes snapshot all inputs before starting any asynchronous inspection.
+// Snapshot both inputs before starting any asynchronous inspection.
 async function inspectPhases(phases, signal, inspect) {
   if(!Array.isArray(phases)||phases.length!==2) throw Object.assign(Error('Two phase inputs are required.'),{code:'VALIDATION_FAILED'});
   const requested=[];
@@ -54,6 +54,48 @@ export async function inspectMaterialsProjectBandPair(phases,signal) {
     reuse.structure=left.structureSHA256===right.structureSHA256;
   }
   return {phases:results,reuse};
+}
+
+/** Compare two reader results in their supplied frame, without converting units or aligning phases. */
+export function compareInspectedBandPoints(left, right) {
+  const unavailable = reason => Object.freeze({ reason, energyAgreement: null });
+  if (!left || !right) return unavailable('MISSING_BRANCH');
+  if (!left.matchedSourcePoint || !right.matchedSourcePoint || !left.sourcePosition || !right.sourcePosition)
+    return unavailable('MISSING_SOURCE_POINT');
+  for (const key of ['materialId','taskId','structureSHA256','methodSHA256','sourceSHA256']) {
+    if (left.identity[key] !== right.identity[key]) return unavailable('DIFFERENT_CALCULATION');
+  }
+  for (const key of ['spin','bandIndex','kIndex']) {
+    if (left.sourcePosition[key] !== right.sourcePosition[key]) return unavailable('DIFFERENT_OCCURRENCE');
+  }
+  if (left.identity.sampling !== right.identity.sampling ||
+      left.identity.coordinateConvention !== right.identity.coordinateConvention ||
+      left.kFractional.some((value,index) => value !== right.kFractional[index]))
+    return unavailable('DIFFERENT_SAMPLING');
+  if (left.identity.energyZero !== right.identity.energyZero || left.identity.energyUnit !== right.identity.energyUnit)
+    return unavailable('DIFFERENT_ENERGY_REFERENCE');
+  return Object.freeze({ reason: 'SAME_SUPPLIED_POINT', energyAgreement: left.energyEV === right.energyEV });
+}
+
+/** Local two-reading trace. Do not return either raw slice, receipt, table or digest. */
+export async function inspectBandPointPair(phases,signal) {
+  const rows = await inspectPhases(phases,signal,async (request,active)=>{
+    const reading = await inspectMaterialsProjectBands(request,active);
+    return {reading,orderCheck:reviewProjectionOrder(reading,request.sourceText)};
+  });
+  const [left,right] = rows.map(row=>row.value?.reading);
+  return {
+    phases:rows.map(row=>{
+      if(row.status!=='inspected') return row;
+      const {reading,orderCheck}=row.value;
+      const point=reading.matchedSourcePoint;
+      return {status:'inspected',value:{
+        orderCheck,energyEV:reading.energyEV,energyZero:reading.identity.energyZero,
+        originalPoint:point ? {spin:point.spin,bandIndex:point.bandIndex,kIndex:point.kIndex} : null
+      }};
+    }),
+    comparison:compareInspectedBandPoints(left,right)
+  };
 }
 
 // Report only order diagnostics. Do not attach the detailed sibling or reuse flags.

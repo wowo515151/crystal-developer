@@ -80,7 +80,6 @@ test('isolated band reader statically serves the complete exact module closure',
     }
   }
   traverse('/start.mjs');
-  assert.equal(reached.size, 8);
   assert.deepEqual([...reached].sort(), [
     '/start.mjs', ...bandSliceModules.map(path => '/' + path),
   ].sort());
@@ -130,8 +129,7 @@ test('isolated band reader serves only the slice graph and rejects network submi
     }
   }
   await traverse('/start.mjs');
-  assert.equal(reached.size,6);
-  assert(reached.has('/packages/sdk/src/materials-project-bands.mjs'));
+  assert.deepEqual(reached,new Set(['/start.mjs',...bandSliceModules.map(path=>'/'+path)]));
   for(const path of ['/LICENSE','/THIRD_PARTY_NOTICES','/apps/web/owned-workbench/workbench.css'])
     assert.equal((await read(path)).code,200);
   for(const path of ['/workbench-build.json','/apps/web/owned-workbench/entry.mjs',

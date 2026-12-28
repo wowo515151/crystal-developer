@@ -1,6 +1,6 @@
 import { inspectMaterialsProjectBands } from '../../../packages/sdk/src/materials-project-bands.mjs';
 import { reviewProjectionOrder } from '../../../packages/sdk/src/materials-project-projection-order.mjs';
-import { inspectProjectionOrderPair } from '../../../packages/sdk/src/materials-project-band-pair.mjs';
+import { inspectBandPointPair } from '../../../packages/sdk/src/materials-project-band-pair.mjs';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 
 async function readFile(file, limit) {
@@ -48,6 +48,21 @@ function render(read, value) {
     includedInJarvisReference:value.includedInJarvisReference, scope:value.scope
   }, null, 2);
   read('result').hidden = false;
+}
+
+function explainAgreement({reason,energyAgreement}) {
+  switch (reason) {
+    case 'SAME_SUPPLIED_POINT':
+      return energyAgreement ? 'Same original occurrence. The supplied energies match exactly.'
+        : 'Same original occurrence. The supplied energies disagree. Check the source entries.';
+    case 'MISSING_BRANCH': return 'Correct the unavailable selection before comparing energies.';
+    case 'MISSING_SOURCE_POINT': return 'Both receipts need a matched original point to compare energies.';
+    case 'DIFFERENT_CALCULATION': return 'Calculation records differ. Check the material, task, structure, method and source.';
+    case 'DIFFERENT_OCCURRENCE': return 'Different original occurrences. Check the spin, band and point indices, even at repeated coordinates.';
+    case 'DIFFERENT_SAMPLING': return 'Sampling or fractional coordinates differ.';
+    case 'DIFFERENT_ENERGY_REFERENCE': return 'Energy references differ. Check both supplied energy zeros.';
+    default: return 'Energy comparison unavailable.';
+  }
 }
 
 export function mountBandSlice(root) {
@@ -202,21 +217,24 @@ export function mountBandSlice(root) {
     read('compare').disabled = true;
     read('pair').textContent = 'Checking both phase selections…';
     try {
-      const result = await inspectProjectionOrderPair([firstPhase,lastInput],request.signal);
+      const result = await inspectBandPointPair([firstPhase,lastInput],request.signal);
       if (request.signal.aborted || pairPending!==request) return;
       const describe = (name,phase,input) => {
         if (phase.status!=='inspected') return name + ': unavailable (' + phase.code + ').';
-        const point=input.expected.sourcePoint;
+        const point=phase.value.originalPoint;
         const original=point ? point.spin + ' · band ' + point.bandIndex + ' · point ' + point.kIndex
           : 'not independently pinned';
         return name + ' (' + input.expected.materialId + ' · task ' + input.expected.taskId +
           ', original point ' + original + ', ' +
           (name==='Kept first phase'?'kept inspected selection ':'current local selection ') +
-          JSON.stringify(input.selection) + '): ' + phase.value.orderCheck;
+          JSON.stringify(input.selection) + '): ' + phase.value.energyEV + ' eV (' +
+          phase.value.energyZero + ') · ' + phase.value.orderCheck + '.';
       };
       read('pair').textContent = describe('Kept first phase',result.phases[0],firstPhase) + ' · ' +
         describe('Current phase',result.phases[1],lastInput) +
-        ' Projection-order diagnostics only; they do not establish independent calculations, source authenticity, reuse rights, phase identity, or physical value agreement.';
+        ' ' + (result.comparison.energyAgreement===null ? 'Energy comparison withheld. ' : '') +
+        explainAgreement(result.comparison) +
+        ' These checks do not establish independent calculations, source authenticity, reuse rights, phase identity, or physical value agreement.';
     } catch {
       if (!request.signal.aborted) read('pair').textContent = 'Pair inspection could not be completed.';
     } finally {

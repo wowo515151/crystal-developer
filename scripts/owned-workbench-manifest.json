@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "0f9abbe700b14289ff2af0b6e0576b45f7c682ee094d0a9a62d936e70c4b762b"
+    "sha256": "f797c312a73926a0449d4582cc96ee144371c611f8abab06052de78dffe86b2c"
   },
   "modules": [
     {
@@ -1639,7 +1639,7 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "sha256": "89bace21ec219d9b3d541ff2b88aef8d5f8ed027e61f72011c1d5585cf5f37b8"
+      "sha256": "6e3bc4b3824742cfccc6b1320b37f550a17b9bb28c4ac713c5b7491fcc94c240"
     },
     {
       "path": "packages/sdk/src/materials-project-bands.mjs",
@@ -1651,7 +1651,7 @@
     },
     {
       "path": "packages/sdk/src/materials-project-band-pair.mjs",
-      "sha256": "c9a27563e1653e2da8df8c02a4586671df9b26955d6502bce3f00be3c98d50d9"
+      "sha256": "7b0bdb045cf29a15ea0d9d8558aded571dfa090dd6336df031cc2452ec382f90"
     },
     {
       "path": "apps/web/owned-workbench/molecular-compatibility-view.mjs",

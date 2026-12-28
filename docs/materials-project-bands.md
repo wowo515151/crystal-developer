@@ -92,11 +92,17 @@ continues to constrain every edit. A conflicting selection clears the value.
 Select the original entry again or load another independently prepared receipt.
 To compare two phases, choose **Keep this inspected phase in page memory**
 before selecting the second slice and receipt. Choose **Inspect slice**, then
-**Compare projection order with current phase**. If the current phase is
+**Compare energies and projection order**. If the current phase is
 unavailable, correct its receipt against the original record and inspect
 again. The panel keeps the first phase through that retry. Check the original
-point indices even when the coordinates and energies agree. The comparison
-reports projection order only. **Remove kept first phase** leaves the current
+point indices even when the coordinates and energies agree. Both readings
+show the supplied eV value, energy reference and projection-order diagnostic.
+The panel compares energies only when both point receipts match and the
+calculation, original occurrence, sampling, coordinates and energy reference
+agree. A repeated endpoint can have identical coordinates and a different
+original position. The panel explains the difference and withholds agreement.
+An exact numerical match checks the two supplied entries only.
+**Remove kept first phase** leaves the current
 reading available. **Clear files and result** discards both phases.
 The retained crystal chooser keeps its own selection throughout.
 

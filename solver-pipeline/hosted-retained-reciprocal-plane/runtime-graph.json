@@ -104,7 +104,7 @@
     "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
     "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
     "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
-    "scripts/owned-workbench-manifest.json": "1aae43f211362f95a7a7287085a0dbbc2b99489b932ab1fc59eb9a87092af640",
+    "scripts/owned-workbench-manifest.json": "d7b094477b8e8c30b9cb0518dd91f12cc275f9c602e5f68c07a2b5f87fcdef3c",
     "tests/retained-plane-project-free-fixture.mjs": "8f990a495acf6e4a3ff6d401eb38f14a9ae01b699b8e5f16bd5ee70f500164b4",
     "tests/retained-plane-workbench-fixture.mjs": "28a2c876c4a6a9e5c1e883cb83e0e3343449193ca4be1147878340343c47ade3",
     "tests/retained-reciprocal-plane/cases.mjs": "210cea71c07778a59850e79cac1af92acecee740d87cb5c59c75600f5134ca77",

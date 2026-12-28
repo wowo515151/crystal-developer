@@ -328,6 +328,7 @@ test('keeps a first inspected phase in memory and compares its selection with a 
   assert.match(ui.projection.textContent,/energy only/i);
   await ui.compare.events.click();
   assert.match(ui.pair.textContent,/original point not independently pinned/);
+  assert.match(ui.pair.textContent,/Both receipts need a matched original point/);
   assert.match(ui.pair.textContent,/Kept first phase .*kept inspected selection/);
   assert.match(ui.pair.textContent,/Current phase .*current local selection/);
   assert.match(ui.pair.textContent,/energy-only/);
@@ -358,27 +359,60 @@ test('a failed second inspection leaves the first usable and fences a removed co
   assert.equal(ui.first.textContent,'');
 });
 
+function endpoint(local,original,edit=()=>{}) {
+  const sample=files();
+  const slice=JSON.parse(sample.sourceText);
+  edit(slice);
+  sample.sourceText=JSON.stringify(slice);
+  const {methodSHA256,sourceSHA256,rightsSHA256,energyZero}=slice;
+  Object.assign(sample.receipt.expected,{methodSHA256,sourceSHA256,rightsSHA256,exportSHA256:sha(sample.sourceText)});
+  sample.receipt.selection.kIndex=local;
+  sample.receipt.expected.sourcePoint={spin:'up',sampling:slice.sampling,bandIndex:20,kIndex:original,
+    kFractional:slice.kpoints[local],energyEV:slice.bands[1][0][local],energyZero};
+  return sample;
+}
+
+test('compares supplied energies only for a matched occurrence, clears prior decisions and preserves both readings',async t=>{
+  const ui=panel(t);
+  assert.match(html,/Compare energies and projection order/);
+  await supply(ui,endpoint(0,70));
+  await ui.keep.events.click();
+  for(const [edit,decision] of [
+    [()=>{},/Same original occurrence. The supplied energies match exactly/],
+    [slice=>{slice.bands[1][0][0]=1.25;},/1 eV .*1.25 eV .*supplied energies disagree/],
+    [slice=>{slice.energyZero='other-zero';},/other-zero.*Energy comparison withheld. Energy references differ/],
+    [slice=>{slice.kpoints[0]=[0.125,0,0];},/Energy comparison withheld. Sampling or fractional coordinates differ/],
+    [slice=>{slice.sourceSHA256=sha('separate');},/Energy comparison withheld. Calculation records differ/],
+    [slice=>{slice.methodSHA256=sha('another method');},/Energy comparison withheld. Calculation records differ/],
+    [slice=>{slice.sampling='uniform';},/Energy comparison withheld. Sampling or fractional coordinates differ/]
+  ]) {
+    await supply(ui,endpoint(0,70,edit));
+    assert.equal(ui.pair.textContent,'');
+    await ui.compare.events.click();
+    assert.match(ui.pair.textContent,decision);
+    assert.doesNotMatch(ui.pair.textContent,/SHA256|rawValue|sourceText|[a-f0-9]{64}/);
+    assert.match(ui.pair.textContent,/kept inspected selection.*current local selection/);
+  }
+  ui.removefirst.events.click();
+  assert.equal(ui.pair.textContent,'');
+  assert.equal(ui.result.hidden,false);
+});
+
 test('recovers a repeated endpoint after a stale receipt and clears both original indices during comparison',async t=>{
   const ui=panel(t);
-  function endpoint(local,original) {
-    const sample=files();
-    const {methodSHA256,sourceSHA256,rightsSHA256}=JSON.parse(sample.sourceText);
-    Object.assign(sample.receipt.expected,{methodSHA256,sourceSHA256,rightsSHA256});
-    sample.receipt.selection.kIndex=local;
-    sample.receipt.expected.sourcePoint={spin:'up',sampling:'line',bandIndex:20,kIndex:original,
-      kFractional:[0,0,0],energyEV:1,energyZero:'fixture-zero'};
-    return sample;
-  }
   await supply(ui,endpoint(0,70));
   await ui.keep.events.click();
   await supply(ui,endpoint(2,70));
   await ui.compare.events.click();
   assert.match(ui.pair.textContent,/Current phase: unavailable \(STALE_SELECTION\)/);
+  assert.match(ui.pair.textContent,/Energy comparison withheld. Correct the unavailable selection/);
   await supply(ui,endpoint(2,95));
   assert.equal(ui.pair.textContent,'');
   await ui.compare.events.click();
   assert.match(ui.pair.textContent,/Kept first phase .*original point up · band 20 · point 70, .*"kIndex":0.*Current phase .*original point up · band 20 · point 95, .*"kIndex":2/);
   assert.doesNotMatch(ui.pair.textContent,/unavailable|STALE_SELECTION/);
+  assert.match(ui.pair.textContent,/1 eV .*1 eV .*Different original occurrences/);
+  assert.doesNotMatch(ui.pair.textContent,/energies match exactly|energies disagree/);
   const saved=ui.save.href;
   const pending=ui.compare.events.click();
   ui.clear.events.click();

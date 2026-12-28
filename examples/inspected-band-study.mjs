@@ -4,6 +4,9 @@ import { createHash } from 'node:crypto';
 import { inspectJson } from '../packages/contracts/src/json.ts';
 import { canonical, freeze } from '../packages/imports/src/json.ts';
 import { inspectMaterialsProjectBands } from '../packages/sdk/src/materials-project-bands.mjs';
+import { compareInspectedBandPoints } from '../packages/sdk/src/materials-project-band-pair.mjs';
+
+export { compareInspectedBandPoints };
 import { planMultiChainInvalidation } from '../packages/sdk/src/chain-invalidation-native.mjs';
 
 const root = new URL('./', import.meta.url);
@@ -42,27 +45,6 @@ function planFor(inputs) {
   const digest = value => hash(canonical(value));
   return Object.freeze({ definition: planDefinition, order: Object.freeze(planDefinition.nodes.map(node => node.id)),
     inputs, definitionSHA256: digest(planDefinition), inputsSHA256: digest(inputs) });
-}
-
-/** Compare two reader results in their supplied frame, without converting units or aligning phases. */
-export function compareInspectedBandPoints(left, right) {
-  const unavailable = reason => Object.freeze({ reason, energyAgreement: null });
-  if (!left || !right) return unavailable('MISSING_BRANCH');
-  if (!left.matchedSourcePoint || !right.matchedSourcePoint || !left.sourcePosition || !right.sourcePosition)
-    return unavailable('MISSING_SOURCE_POINT');
-  for (const key of ['materialId','taskId','structureSHA256','methodSHA256','sourceSHA256']) {
-    if (left.identity[key] !== right.identity[key]) return unavailable('DIFFERENT_CALCULATION');
-  }
-  for (const key of ['spin','bandIndex','kIndex']) {
-    if (left.sourcePosition[key] !== right.sourcePosition[key]) return unavailable('DIFFERENT_OCCURRENCE');
-  }
-  if (left.identity.sampling !== right.identity.sampling ||
-      left.identity.coordinateConvention !== right.identity.coordinateConvention ||
-      left.kFractional.some((value,index) => value !== right.kFractional[index]))
-    return unavailable('DIFFERENT_SAMPLING');
-  if (left.identity.energyZero !== right.identity.energyZero || left.identity.energyUnit !== right.identity.energyUnit)
-    return unavailable('DIFFERENT_ENERGY_REFERENCE');
-  return Object.freeze({ reason: 'SAME_SUPPLIED_POINT', energyAgreement: left.energyEV === right.energyEV });
 }
 
 /** Build the two independently selected, bounded inputs for the native typed study host. */
