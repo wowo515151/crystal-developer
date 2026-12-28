@@ -18,13 +18,17 @@ function populate(select, values, selected, describe = value => value) {
   select.disabled = values.length < 2;
 }
 
-function render(read, value) {
-  const { identity, selection, projection, sourcePosition } = value;
-  read('energy').textContent = value.energyEV + ' eV relative to ' + identity.energyZero;
-  read('projection').textContent = projection
+function projectionText({identity,selection,projection}) {
+  return projection
     ? selection.siteId + ' · ' + selection.orbital + ' · raw projection ' + projection.rawValue +
       (identity.projectorDefinition ? ' · Projector: ' + identity.projectorDefinition : ' · Projector definition unavailable.')
     : 'This slice supplies energy only. Site projections are unavailable.';
+}
+
+function render(read, value) {
+  const { identity, selection, projection, sourcePosition } = value;
+  read('energy').textContent = value.energyEV + ' eV relative to ' + identity.energyZero;
+  read('projection').textContent = projectionText(value);
   const group=value.sourceGroup;
   if (group) {
     const why={
@@ -32,6 +36,7 @@ function render(read, value) {
       GROUP_SPAN_TOO_WIDE:'the energy span exceeds the check tolerance',
       NEARBY_BAND_OUTSIDE_GROUP:'a nearby band lies outside the declared group',
       AMBIGUOUS_PROJECTION_ORDER:'the projection axes are ambiguous',
+      NEARBY_ORIGINAL_BAND:'the supplied energy column includes another nearby band',
       NONFINITE_GROUP_SUM:'the sum exceeds the numeric range'
     };
     read('projection').textContent += ' · Group ' + group.groupId + ' (' + group.matched + '/' +
@@ -100,12 +105,13 @@ function explainAgreement({reason,energyAgreement}) {
 export function mountBandSlice(root) {
   const read = name => root.querySelector('[data-band="' + name + '"]');
   const axes = ['spin','band','point','site','orbital'];
-  let loaded, lastInput, firstPhase, pending, savedURL, pairPending, evidencePending;
+  let loaded, lastInput, firstPhase, pending, savedURL, pairPending, evidencePending, displayed;
   const records = ['row','method','rights'];
 
   function clearEvidence(forget = false) {
     evidencePending?.abort();
     evidencePending = undefined;
+    if (displayed) render(read,displayed);
     if (forget) read('property').checked = false;
     if (forget) for (const key of [...records,'route','digest']) read(key).value = '';
     read('evidence').textContent = '';
@@ -152,9 +158,18 @@ export function mountBandSlice(root) {
         : taskRoute
         ? ' The pinned property record matches this material, task, release, collection and sampling.'
         : ' Task route unchecked.';
-      const group = taskRoute?.group?.status === 'matched-declaration'
+      const column = taskRoute?.group?.column;
+      let group = taskRoute?.group?.status === 'matched-declaration'
         ? ' The property record matches all ' + taskRoute.group.compared + ' declared members. Only the selected row was checked against the calculation table.'
         : receipt.groupReview ? ' The comparison covers the selected row only. The group needs separate evidence.' : '';
+      if (column?.nearby) {
+        group = ' Group sum withheld. Additional bands within the group tolerance in the supplied column: ' +
+          column.nearby + '. Check the full group before cropping.';
+        render(read,{...displayed,sourceGroup:{...displayed.sourceGroup,status:'withheld',
+          reason:'NEARBY_ORIGINAL_BAND',rawSum:null}});
+      } else if (column) {
+        group += ' Checked all ' + column.checked + ' supplied band energies at this spin and point.';
+      }
       read('evidence').textContent = 'Task ' + receipt.identity.taskId + ' · original band ' + original.bandIndex +
         ' · point ' + original.kIndex + ' · ' + original.spin + '. The energy, coordinates and record digests match. ' +
         weights + provenance + group + ' Source authenticity and reuse rights remain unverified.';
@@ -174,6 +189,7 @@ export function mountBandSlice(root) {
   }
 
   function clearResult() {
+    displayed = undefined;
     clearEvidence(true);
     pending?.abort();
     pending = undefined;
@@ -261,6 +277,7 @@ export function mountBandSlice(root) {
         expected:{...input.expected,inspectionSHA256:value.inspectionSHA256}, selection:value.selection
       });
       render(read,value);
+      displayed = value;
       lastInput = { ...input, expected:{...input.expected, inspectionSHA256:value.inspectionSHA256} };
       read('keep').hidden = false;
       read('compare').disabled = !firstPhase;

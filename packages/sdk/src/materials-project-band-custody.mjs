@@ -22,9 +22,34 @@ export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
   return (await inspectWithPoint(request,signal)).receipt;
 }
 
-function compareTaskGroup(record,declared,review) {
+// The cropped projection tensor cannot exclude an omitted third band. Compare
+// every retained energy at this occurrence to the independently pinned column.
+function reviewBandColumn(input,reading,declared) {
+  const column=object(input,['bandCount','energiesEV','energyZero']);
+  if(!Number.isSafeInteger(column.bandCount) || column.bandCount<2 || column.bandCount>1024 ||
+    !Array.isArray(column.energiesEV) || column.energiesEV.length!==column.bandCount ||
+    !column.energiesEV.every(Number.isFinite)) fail();
+  const slice=parseJSON(reading.sourceText);
+  const point=slice.sourceIndices.kpoints.indexOf(declared.kIndex);
+  const channel=declared.spin==='down'?'-1':'1';
+  if(column.energyZero!==reading.point.energyZero || point<0 ||
+    slice.sourceIndices.bands.some((id,i)=>column.energiesEV[id]!==slice.bands[channel][i][point]))
+    fail('STALE_SELECTION');
+  const members=new Set();
+  for(const member of declared.members) {
+    if(column.energiesEV[member.bandIndex]!==member.energyEV) fail('STALE_SELECTION');
+    members.add(member.bandIndex);
+  }
+  const {intervalEV:[minEV,maxEV],toleranceEV}=reading.groupReview;
+  const nearby=column.energiesEV.filter((energy,index)=>!members.has(index) &&
+    energy>=minEV-toleranceEV && energy<=maxEV+toleranceEV).length;
+  return {checked:column.bandCount,nearby};
+}
+
+function compareTaskGroup(record,reading) {
+  const {declared,groupReview}=reading;
   if(record===undefined) return declared ? {status:'missing-independent-record'} : undefined;
-  const group=object(record,['spin','kIndex','siteIndex','orbitalIndex','members']);
+  const group=object(record,['spin','kIndex','siteIndex','orbitalIndex','members','bandColumn'],['bandColumn']);
   const stale=()=>{throw Object.assign(Error(),{code:'STALE_SELECTION'});};
   if(!declared || ['spin','kIndex','siteIndex','orbitalIndex'].some(key=>group[key]!==declared[key])) stale();
   if(!Array.isArray(group.members) || group.members.length!==declared.multiplicity) stale();
@@ -36,7 +61,10 @@ function compareTaskGroup(record,declared,review) {
     remaining.delete(member.bandIndex);
   }
   if(remaining.size) stale();
-  return {status:review==='declared-group-only'?'matched-declaration':'withheld',compared:group.members.length};
+  const column=group.bandColumn===undefined ? null : reviewBandColumn(group.bandColumn,reading,declared);
+  const matched=groupReview.status==='declared-group-only' && !column?.nearby;
+  return {status:matched?'matched-declaration':'withheld',compared:group.members.length,
+    ...(column ? {column} : {})};
 }
 
 // Compare a saved electronic-structure response independently of the slice.
@@ -78,7 +106,7 @@ export async function compareMaterialsProjectTaskRoute(request,digest,routeText,
   if(property.material_id!==row.materialId || property.task_id!==row.taskId ||
     evidence.sampling!==row.point.sampling || evidence.collection!==row.collection ||
     evidence.release!==row.release) stale();
-  const group=compareTaskGroup(evidence.sourceGroup,reading.declared,result.receipt.groupReview);
+  const group=compareTaskGroup(evidence.sourceGroup,reading);
   return {...result,taskRoute:{status:'matched',sha256:digest,sampling:evidence.sampling,
     ...(group ? {group} : {})}};
 }
@@ -167,7 +195,8 @@ async function inspectWithPoint(request,signal) {
     ...(inspected.sourceGroup ? { groupReview:inspected.sourceGroup.status } : {}),
     sourceVerified:false,rightsVerified:false,modelAdmissionCount:0,
     custody:Object.freeze(pins),projection:fullRaw?'verified-two-mapped-entries-and-definition':'unavailable-not-supplied'});
-  return {receipt,sourceRecordText,sourceText,declared:expected.sourceGroup,point:inspected.matchedSourcePoint,checks:inspected.matchedSourceChecks,
+  return {receipt,sourceRecordText,sourceText,declared:expected.sourceGroup,groupReview:inspected.sourceGroup,
+    point:inspected.matchedSourcePoint,checks:inspected.matchedSourceChecks,
     definition:inspected.identity.projectorDefinition};
 }
 

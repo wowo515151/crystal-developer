@@ -359,6 +359,54 @@ function bindRecords(ui,example) {
   return ui.verify.events.click();
 }
 
+test('the original energy column catches a third band omitted from a projected doublet',async t=>{
+  const ui=panel(t), sample=rowExample();
+  const row=JSON.parse(sample.row), slice=JSON.parse(sample.sourceText);
+  slice.sourceIndices.bands.push(8);
+  slice.bands[1].push([1]);
+  slice.projections[1].push([[[0.35,0.65],[0.3,0.7]]]);
+  sample.sourceText=JSON.stringify(slice);
+  sample.receipt.expected.exportSHA256=sha(sample.sourceText);
+  const group={spin:'nonpolarized',kIndex:4,siteIndex:7,orbitalIndex:0,
+    members:[{bandIndex:8,energyEV:1,rawValue:0.35},{bandIndex:2,energyEV:1,rawValue:0.2}]};
+  sample.receipt.expected.sourceGroup={...group,groupId:'test-doublet',multiplicity:2};
+  await supply(ui,sample);
+  await bindRecords(ui,sample);
+  const route={schema:'mp-band-task-route@1',release:row.release,collection:row.collection,
+    sampling:row.point.sampling,bandProperty:{material_id:row.materialId,task_id:row.taskId},sourceGroup:group};
+  async function compare(column) {
+    group.bandColumn=column;
+    const text=JSON.stringify(route);
+    ui.route.files=[file(text)];
+    ui.route.events.change();
+    ui.digest.value=sha(text);
+    ui.digest.events.input();
+    await ui.verify.events.click();
+    return ui.evidence.textContent;
+  }
+  const column={bandCount:9,energyZero:row.point.energyZero,energiesEV:[-2,0,1,2,3,4,5,6,1]};
+  assert.match(await compare(column),/Checked all 9 supplied band energies/);
+  assert.match(ui.projection.textContent,/Raw sum/);
+  for (const energy of [1,1.000001,0.999999]) {
+    column.energiesEV[4]=energy;
+    const message=await compare(column);
+    assert.match(message,/Additional bands within the group tolerance.*1\./);
+    assert.doesNotMatch(message,/matches all|0\.35|energiesEV/);
+    assert.match(ui.projection.textContent,/raw projection 0\.2.*Group sum withheld/);
+    assert.doesNotMatch(ui.projection.textContent,/Raw sum/);
+    assert.equal(JSON.parse(ui.trace.textContent).sourceGroup.rawSum,null);
+  }
+  column.energiesEV[4]=1.000002;
+  assert.match(await compare(column),/Checked all 9 supplied band energies/);
+  for (const edit of [{bandCount:10},{energyZero:'another-zero'},
+    {energiesEV:column.energiesEV.toReversed()},{energiesEV:[1,1],bandCount:2},{extra:true}]) {
+    assert.match(await compare({...column,...edit}),/Record check withheld/);
+  }
+  ui.clear.events.click();
+  assert.equal(ui.projection.textContent,'');
+  assert.equal(ui.evidence.textContent,'');
+});
+
 test('checks the separate original calculation table locally and preserves the inspected value on record failure',async t=>{
   const ui=panel(t), example=rowExample();
   await supply(ui,example);

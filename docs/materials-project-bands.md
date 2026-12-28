@@ -637,6 +637,29 @@ A missing independent group gives `missing-independent-record`. A partial
 slice or a failed grouping control keeps the result `withheld`. Even a match
 leaves completeness of the physical subspace open.
 
+To check a cropped group against the original calculation, save the entire
+energy column for the selected spin and original point occurrence before
+cropping. Add this optional field to the pinned task route's `sourceGroup`.
+The example uses nine synthetic bands and a doublet at original indices 2 and 8.
+
+```json
+"bandColumn": {
+  "bandCount": 9,
+  "energyZero": "synthetic-zero",
+  "energiesEV": [-2, 0, 1, 2, 3, 4, 5, 6, 1]
+}
+```
+
+Use the task's original zero-based band order, including the distant bands.
+The reader checks 2 to 1,024 finite energies against the declared count, the
+energy reference, every retained band at this occurrence and every group
+member. An additional band within 0.000001 eV of the declared energy interval,
+including either boundary, withholds the sum in the live projection and
+trace. The selected raw projection stays visible. The comparison returns
+only the counts `taskRoute.group.column.checked` and `nearby`. A clean scan
+covers the supplied column. The provider's original band count, physical
+subspace completeness and source authenticity remain unverified.
+
 ### Repeat the trace for another phase
 
 Use `--task-pair` once followed by two consecutive sets of the seven

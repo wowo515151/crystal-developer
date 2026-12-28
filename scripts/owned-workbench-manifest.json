@@ -1643,7 +1643,7 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "sha256": "f4d02e9f3d96bd367aad16e121a35ec69053a494c8f04fd184d1080c2dded894"
+      "sha256": "eb1ebd171c525e881f86394cbfe62ec9edcbdb6083ac1cbdddc6e2d3db13304c"
     },
     {
       "path": "packages/sdk/src/materials-project-bands.mjs",
@@ -1659,7 +1659,7 @@
     },
     {
       "path": "packages/sdk/src/materials-project-band-custody.mjs",
-      "sha256": "26d3dd347793b15860802533b0c21a09345260f9936af0ee4f690a1d59a126b5"
+      "sha256": "11ba07e4d6b5144ffe1716d7729ecfc0f281f7ccc01da7b2c6c5820d33b3fe6b"
     },
     {
       "path": "apps/web/owned-workbench/molecular-compatibility-view.mjs",
