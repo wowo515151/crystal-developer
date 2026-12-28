@@ -5,16 +5,17 @@ import { canonical } from '../packages/imports/src/json.ts';
 import { runCheckpointedStudy } from '../packages/chains/src/study-checkpoint.mjs';
 import { inspectMaterialsProjectBands } from '../packages/sdk/src/materials-project-bands.mjs';
 import { planMultiChainInvalidation } from '../packages/sdk/src/chain-invalidation-native.mjs';
+import { compareInspectedBandPoints } from './inspected-band-study.mjs';
 
 const root = new URL('./', import.meta.url);
 const hash = text => createHash('sha256').update(text).digest('hex');
 const digest = value => hash(canonical(value));
 const definition = { schemaVersion: 2, id: 'PathSelectionStudy', nodes: [
-  { id: 'Projection', operator: 'MaterialsProjectBandInspection', parameters: {},
+  { id: 'Projection', operator: 'MaterialsProjectBandInspection@1', parameters: {},
     bindings: [{ port: 'request', input: 'projection' }] },
-  { id: 'Energy', operator: 'MaterialsProjectBandInspection', parameters: {},
+  { id: 'Energy', operator: 'MaterialsProjectBandInspection@1', parameters: {},
     bindings: [{ port: 'request', input: 'energy' }] },
-  { id: 'Pair', operator: 'Pair', parameters: {}, bindings: [
+  { id: 'Pair', operator: 'PathPointComparison@2', parameters: {}, bindings: [
     { port: 'projection', node: 'Projection', output: 'result' },
     { port: 'energy', node: 'Energy', output: 'result' }
   ] }
@@ -63,7 +64,7 @@ export async function explainPathPointChange(previousRequest, nextRequest) {
     throw error;
   }
   if (before.identity.sampling !== 'line' || after.identity.sampling !== 'line' ||
-      before.sourcePosition?.kIndex === after.sourcePosition?.kIndex) {
+      !before.sourcePosition || !after.sourcePosition || before.sourcePosition.kIndex === after.sourcePosition.kIndex) {
     const error = new Error('Select a different mapped point in one line-sampled export.');
     error.code = 'STALE_SELECTION';
     throw error;
@@ -72,7 +73,7 @@ export async function explainPathPointChange(previousRequest, nextRequest) {
     { input: 'projection', scope: 'descendants', reason: 'Mapped line-path point selection changed.' }
   ]);
   return Object.freeze({
-    inputPort: 'Projection.request', exportSHA256: before.exportSHA256,
+    inputPort: 'Projection.request', definitionSHA256: plan.definitionSHA256, exportSHA256: before.exportSHA256,
     sampling: before.identity.sampling,
     previous: Object.freeze({ sourcePosition: before.sourcePosition,
       kFractional: before.kFractional, energyEV: before.energyEV,
@@ -111,13 +112,11 @@ const studyOwner = attemptId => ({ studyId: 'MappedLinePathStudy', attemptId,
   permissionsSHA256: hash('fixture-only; no source authenticity or redistribution claim') });
 
 function planFor(inputs) {
-  const executionDefinition = { ...definition, nodes: definition.nodes.map(node => ({ ...node,
-    operator: node.id === 'Pair' ? 'Pair@1' : 'MaterialsProjectBandInspection@1' })) };
-  return { definition: executionDefinition, order: definition.nodes.map(node => node.id), inputs,
-    definitionSHA256: digest(executionDefinition), inputsSHA256: digest(inputs) };
+  return { definition, order: definition.nodes.map(node => node.id), inputs,
+    definitionSHA256: digest(definition), inputsSHA256: digest(inputs) };
 }
 
-function makeHost(study, allowReuse = () => true) {
+function makeHost(allowReuse = () => true) {
   let held = null;
   return {
     authorize: ({ action, node, attempt }) => attempt.studyId === 'MappedLinePathStudy' &&
@@ -128,10 +127,10 @@ function makeHost(study, allowReuse = () => true) {
         const energy = _parents.energy.artifact.value;
         return { value: {
           projection: { energyEV: projection.energyEV, kFractional: projection.kFractional,
-            rawValue: projection.projection.rawValue, sourcePosition: projection.sourcePosition },
+            rawValue: projection.projection?.rawValue ?? null, sourcePosition: projection.sourcePosition ?? null },
           energy: { energyEV: energy.energyEV, kFractional: energy.kFractional,
-            sourcePosition: energy.sourcePosition },
-          energyAgreement: projection.energyEV === energy.energyEV,
+            sourcePosition: energy.sourcePosition ?? null },
+          ...compareInspectedBandPoints(projection, energy),
           sourceVerified: false, rightsVerified: false
         }, receipt: { fixtureOnly: true } };
       }
@@ -149,12 +148,11 @@ function makeHost(study, allowReuse = () => true) {
 
 /** Runs a point edit from a bound checkpoint and compares it with a clean execution. */
 export async function runPathPointRecovery(previousRequest, nextRequest, energyRequest) {
-  const study = await loadPathSelectionStudy();
   const beforeInputs = { projection: previousRequest, energy: energyRequest };
   const afterInputs = { projection: nextRequest, energy: energyRequest };
   const beforePlan = planFor(beforeInputs);
   const afterPlan = planFor(afterInputs);
-  const firstHost = makeHost(study);
+  const firstHost = makeHost();
   const first = await runCheckpointedStudy(beforePlan, studyOwner('FirstEndpoint'), firstHost);
   const checkpoint = firstHost.readCustody();
   if (!checkpoint) {
@@ -162,18 +160,18 @@ export async function runPathPointRecovery(previousRequest, nextRequest, energyR
     error.code = 'STALE_SELECTION';
     throw error;
   }
-  const recoveryHost = makeHost(study);
+  const recoveryHost = makeHost();
   recoveryHost.authenticateInputRebind = () => ({ owner: studyOwner('FirstEndpoint'), preflight: beforePlan });
   const recovered = await runCheckpointedStudy(afterPlan, studyOwner('SecondEndpoint'), recoveryHost, checkpoint);
-  const clean = await runCheckpointedStudy(afterPlan, studyOwner('CleanSecondEndpoint'), makeHost(study));
+  const clean = await runCheckpointedStudy(afterPlan, studyOwner('CleanSecondEndpoint'), makeHost());
   let staleReceiptCode = null;
   try {
-    await runCheckpointedStudy(afterPlan, studyOwner('StaleEndpointReceipt'), makeHost(study), checkpoint);
+    await runCheckpointedStudy(afterPlan, studyOwner('StaleEndpointReceipt'), makeHost(), checkpoint);
   } catch (error) {
     if (error.code !== 'STALE_CHECKPOINT') throw error;
     staleReceiptCode = error.code;
   }
-  const revokedHost = makeHost(study, node => node.id !== 'Energy');
+  const revokedHost = makeHost(node => node.id !== 'Energy');
   revokedHost.authenticateInputRebind = () => ({ owner: studyOwner('FirstEndpoint'), preflight: beforePlan });
   const revoked = await runCheckpointedStudy(afterPlan, studyOwner('RevokedEnergyReuse'), revokedHost, checkpoint);
   return Object.freeze({

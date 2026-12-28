@@ -2,18 +2,18 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { inspectJson } from '../packages/contracts/src/json.ts';
-import { canonical } from '../packages/imports/src/json.ts';
+import { canonical, freeze } from '../packages/imports/src/json.ts';
 import { inspectMaterialsProjectBands } from '../packages/sdk/src/materials-project-bands.mjs';
 import { planMultiChainInvalidation } from '../packages/sdk/src/chain-invalidation-native.mjs';
 
 const root = new URL('./', import.meta.url);
 const hash = text => createHash('sha256').update(text).digest('hex');
 const definition = { schemaVersion: 2, id: 'InspectedBandStudy', nodes: [
-  { id: 'Projection', operator: 'MaterialsProjectBandInspection@1', parameters: {},
+  { id: 'Projection', operator: 'MaterialsProjectBandInspection@2', parameters: {},
     bindings: [{ port: 'request', input: 'projection' }] },
-  { id: 'Energy', operator: 'MaterialsProjectBandInspection@1', parameters: {},
+  { id: 'Energy', operator: 'MaterialsProjectBandInspection@2', parameters: {},
     bindings: [{ port: 'request', input: 'energy' }] },
-  { id: 'Pair', operator: 'Pair@1', parameters: {}, bindings: [
+  { id: 'Pair', operator: 'Pair@2', parameters: {}, bindings: [
     { port: 'projection', node: 'Projection', output: 'result' },
     { port: 'energy', node: 'Energy', output: 'result' }
   ] }
@@ -32,29 +32,51 @@ function boundedRequest(group) {
   const request = { ...group.selection, sourceText: group.sliceText };
   inspectJson(request, { maxBytes: 1048576, maxDepth: 14, maxNodes: 50000,
     maxArrayLength: 1024, maxProperties: 64 });
-  return request;
+  return freeze(structuredClone(request));
 }
 
 function planFor(inputs) {
   inspectJson(inputs, { maxBytes: 1048576, maxDepth: 20, maxNodes: 80000,
     maxArrayLength: 1024, maxProperties: 64 });
-  const planDefinition = structuredClone(definition);
+  const planDefinition = freeze(structuredClone(definition));
   const digest = value => hash(canonical(value));
   return Object.freeze({ definition: planDefinition, order: Object.freeze(planDefinition.nodes.map(node => node.id)),
     inputs, definitionSHA256: digest(planDefinition), inputsSHA256: digest(inputs) });
 }
 
+/** Compare two reader results in their supplied frame, without converting units or aligning phases. */
+export function compareInspectedBandPoints(left, right) {
+  const unavailable = reason => Object.freeze({ reason, energyAgreement: null });
+  if (!left || !right) return unavailable('MISSING_BRANCH');
+  if (!left.matchedSourcePoint || !right.matchedSourcePoint || !left.sourcePosition || !right.sourcePosition)
+    return unavailable('MISSING_SOURCE_POINT');
+  for (const key of ['materialId','taskId','structureSHA256','methodSHA256','sourceSHA256']) {
+    if (left.identity[key] !== right.identity[key]) return unavailable('DIFFERENT_CALCULATION');
+  }
+  for (const key of ['spin','bandIndex','kIndex']) {
+    if (left.sourcePosition[key] !== right.sourcePosition[key]) return unavailable('DIFFERENT_OCCURRENCE');
+  }
+  if (left.identity.sampling !== right.identity.sampling ||
+      left.identity.coordinateConvention !== right.identity.coordinateConvention ||
+      left.kFractional.some((value,index) => value !== right.kFractional[index]))
+    return unavailable('DIFFERENT_SAMPLING');
+  if (left.identity.energyZero !== right.identity.energyZero || left.identity.energyUnit !== right.identity.energyUnit)
+    return unavailable('DIFFERENT_ENERGY_REFERENCE');
+  return Object.freeze({ reason: 'SAME_SUPPLIED_POINT', energyAgreement: left.energyEV === right.energyEV });
+}
+
 /** Build the two independently selected, bounded inputs for the native typed study host. */
 export function createInspectedBandStudy({ projection, energy }) {
   const requests = Object.freeze({ projection: boundedRequest(projection), energy: boundedRequest(energy) });
-  const inputs = Object.freeze({ ...requests });
   const projectInput = async (request, signal) => {
     const value = await inspectMaterialsProjectBands(request, signal);
     return {
       identity: value.identity,
       exportSHA256: value.exportSHA256,
       inspectionSHA256: value.inspectionSHA256,
-      sourcePosition: value.sourcePosition,
+      selection: value.selection,
+      sourcePosition: value.sourcePosition ?? null,
+      matchedSourcePoint: value.matchedSourcePoint ?? null,
       kFractional: value.kFractional,
       energyEV: value.energyEV,
       projection: value.projection,
@@ -66,7 +88,30 @@ export function createInspectedBandStudy({ projection, energy }) {
       scope: value.scope
     };
   };
-  return Object.freeze({ requests, plan: planFor(inputs), projectInput });
+  async function invoke(node, parents, signal, ports) {
+    signal?.throwIfAborted();
+    if (node.operator === 'MaterialsProjectBandInspection@2' && ['Projection','Energy'].includes(node.id)) {
+      return { value: await projectInput(ports.request, signal), receipt: { sourceVerified: false, rightsVerified: false } };
+    }
+    if (node.id !== 'Pair' || node.operator !== 'Pair@2') {
+      throw Object.assign(Error('Unknown study operation.'), { code: 'UNSUPPORTED_CAPABILITY' });
+    }
+    const projected = parents.projection.artifact.value, energy = parents.energy.artifact.value;
+    const comparison = compareInspectedBandPoints(projected, energy);
+    const point = reading => ({
+      energyEV: reading.energyEV, energyZero: reading.identity.energyZero,
+      kFractional: reading.kFractional, sourcePosition: reading.sourcePosition,
+      projectionGap: reading.projectionGap, rawValue: reading.projection?.rawValue ?? null,
+      siteIndex: reading.projection?.siteIndex ?? null, orbitalIndex: reading.projection?.orbitalIndex ?? null
+    });
+    return { value: {
+      projectedInspectionSHA256: projected.inspectionSHA256, energyInspectionSHA256: energy.inspectionSHA256,
+      projected: point(projected), energy: point(energy),
+      ...comparison, sourceVerified: false, rightsVerified: false,
+      scope: 'Supplied energy consistency only. No independent validation or physical qualification.'
+    }, receipt: { sourceVerified: false, rightsVerified: false } };
+  }
+  return Object.freeze({ requests, plan: planFor(requests), projectInput, invoke });
 }
 
 /** Compare both bound ports, including unavailable replacements, without executing either branch. */
@@ -157,14 +202,12 @@ export async function loadInspectedBandStudy() {
     sourceText: energyText,
     selection: { spin: 'nonpolarized', bandIndex: 1, kIndex: 2, siteId: null, orbital: null }
   };
-  const projectionRequest = { ...receipt, sourceText };
   const study = createInspectedBandStudy({
     projection: { selection: receipt, sliceText: sourceText },
     energy: { selection: { expected: energyRequest.expected, selection: energyRequest.selection }, sliceText: energyText }
   });
   return Object.freeze({
     fixture: Object.freeze({ slicePath, receiptPath }),
-    ...study,
-    requests: Object.freeze({ projection: projectionRequest, energy: energyRequest })
+    ...study
   });
 }

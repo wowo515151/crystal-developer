@@ -1,5 +1,5 @@
 import { lstat, open } from 'node:fs/promises';
-import { createInspectedBandStudy } from '../../../examples/inspected-band-study.mjs';
+import { compareInspectedBandPoints, createInspectedBandStudy } from '../../../examples/inspected-band-study.mjs';
 import { inspectMaterialsProjectBands } from '../../../packages/sdk/src/materials-project-bands.mjs';
 import { reviewProjectionOrder } from '../../../packages/sdk/src/materials-project-projection-order.mjs';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
@@ -108,6 +108,7 @@ try {
   const projectionGroup = await readGroup(paths[0], paths[1]);
   const energyGroup = await readGroup(paths[2], paths[3]);
   const results = { projection: null, energy: null };
+  const readings = {};
   const invalidGroup = { selection: { expected: {}, selection: {
     spin: 'nonpolarized', bandIndex: 0, kIndex: 0, siteId: null, orbital: null
   } }, sliceText: '{}' };
@@ -127,13 +128,17 @@ try {
       const request = study.requests[name];
       const inspected = await inspectMaterialsProjectBands(request, controller.signal);
       results[name] = safeResult(inspected, includePrivate);
-      if (includeTrace) results[name].trace = selectedTrace(inspected, request);
+      if (includeTrace) {
+        results[name].trace = selectedTrace(inspected, request);
+        readings[name] = inspected;
+      }
       if (includeValues) results[name] = { ...results[name],
         energyEV: inspected.energyEV,
         rawProjection: inspected.projection?.rawValue ?? null };
     } catch (error) { results[name] = unavailable(failure(error)); }
   }
   const output = { authority: 'inspection-only', execution: 'not-run', phases: results };
+  if (includeTrace) output.comparison = compareInspectedBandPoints(readings.projection, readings.energy);
   const text = JSON.stringify(output);
   if (Buffer.byteLength(text) > 8192) throw Object.assign(Error(), { code: 'RESOURCE_LIMIT' });
   process.stdout.write(text + '\n');

@@ -20,7 +20,11 @@ must retain `siteId: null` and `orbital: null`. The constructor bounds the input
 preserves both saved selections, and returns a typed `plan` for the existing
 `runCheckpointedStudy` host. The host still owns operator admission, permissions,
 checkpoint custody, and persistence. `projectInput` is only the existing bounded
-reader used by the host for the selected input.
+reader used by the host for the selected input. The constructor snapshots the
+selection and pins. To edit a study, create a new request from a copy. The
+returned `study.invoke` handles the two `MaterialsProjectBandInspection@2`
+nodes and their `Pair@2` consumer. The version change gives prior checkpoints
+a different graph digest.
 
 The read-only headless command loads two saved selection and slice pairs directly
 from local files and uses that constructor plus the existing SDK reader:
@@ -65,6 +69,7 @@ phase follows its input files even if the energy-only slice is supplied first.
 ```js
 import { readFile } from 'node:fs/promises';
 import { createInspectedBandStudy } from './examples/inspected-band-study.mjs';
+import { runCheckpointedStudy } from './packages/chains/src/study-checkpoint.mjs';
 
 const group = async (selectionPath, slicePath) => ({
   selection: JSON.parse(await readFile(selectionPath, 'utf8')),
@@ -74,7 +79,11 @@ const study = createInspectedBandStudy({
   projection: await group('phase-a-selection.json', 'phase-a-slice.json'),
   energy: await group('phase-b-selection.json', 'phase-b-slice.json')
 });
-// Pass study.plan to the already admitted native typed study host.
+// Call from the native host with its attempt pins, permission check and atomic publisher.
+export async function inspectPair(owner, authorize, publish, signal) {
+  const run = await runCheckpointedStudy(study.plan, owner, { authorize, publish, invoke: study.invoke }, {}, signal);
+  return run.settlement.outputs.find(row => row.id === 'Pair')?.artifact?.value ?? null;
+}
 ```
 
 When a saved receipt has `expected.inspectionSHA256`, the reader requires that
@@ -84,6 +93,23 @@ data; this path neither authenticates provenance or rights nor qualifies either
 phase as an independent scientific measurement. The test below exercises the
 plan with permission-aware checkpoint reuse, restore, revoked reuse, and inert
 project reopen using fabricated inputs.
+
+### Interpret the two energies
+
+The detailed CLI trace and the checkpointed Pair use the same comparison.
+Read `energyAgreement` together with `reason`. A result of `true` or `false`
+compares the supplied eV values exactly at the same mapped occurrence. A result
+of `null` withholds that comparison. For example, the sample path visits the
+same coordinates twice, at source indices 12 and 58. Identical energies there
+still give `DIFFERENT_OCCURRENCE`.
+
+Both readings need a matched source point. The comparison checks the material,
+task, ordered structure, method, source digest, spin, original band and point,
+sampling, coordinates, unit and energy reference. Different source digests
+withhold agreement even when both files quote the same number. A missing site
+projection leaves `rawValue` null and retains the energy and projection gap.
+If one request fails, inspect the successful sibling directly. The chain skips
+Pair and the detailed CLI trace reports `MISSING_BRANCH`.
 
 The test [inspected-band-study.test.mjs](../tests/inspected-band-study.test.mjs)
 uses the existing SDK band reader and checkpointed study host. It changes one

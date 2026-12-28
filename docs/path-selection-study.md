@@ -9,7 +9,9 @@ node --input-type=module -e "import {loadPathSelectionStudy,explainPathPointChan
 The supplied line slice maps its three local points to source indices 12, 13
 and 58. Local points 0 and 2 share the same fractional coordinates and energy.
 They remain distinct selections because the source map preserves both
-occurrences. The example checks source band, point, site and orbital indices,
+occurrences. Comparing the two gives `energyAgreement: null` and
+`reason: 'DIFFERENT_OCCURRENCE'`. Each supplied reading stays visible.
+The example checks source band, point, site and orbital indices,
 the mapped point coordinates, energy and two synthetic site-orbital values
 through the existing Materials Project slice reader.
 

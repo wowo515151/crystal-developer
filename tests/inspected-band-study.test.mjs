@@ -18,6 +18,8 @@ import { saveStudyAttempt, exportStudyAttemptPackage, inspectStudyAttemptPackage
   from '../apps/headless/src/study-attempt-project.mjs';
 import { createInspectedBandStudy, explainInspectedBandProjectionChange, loadInspectedBandStudy, planInspectedBandEdits }
   from '../examples/inspected-band-study.mjs';
+import { planMultiChainInvalidation as browserPlan } from '../packages/sdk/src/chain-invalidation-browser.mjs';
+import { dispatchChainInvalidationAgent } from '../packages/sdk/src/chain-invalidation-agent.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const digest = value => hash(canonical(value));
@@ -26,27 +28,68 @@ const owner = attemptId => ({ studyId: 'InspectedBands', attemptId,
   sourceSHA256: hash('fabricated fixture inventory'), methodSHA256: hash('SDK reader contract'),
   runtimeSHA256: hash(process.version), environmentSHA256: hash('local inert test'),
   permissionsSHA256: hash('fixture-only; no physical or redistribution claim') });
-const definition = { id: 'InspectedBandStudy', schemaVersion: 2, nodes: [
-  { id: 'Projection', operator: 'MaterialsProjectBandInspection@1', parameters: {}, bindings: [{ port: 'request', input: 'projection' }] },
-  { id: 'Energy', operator: 'MaterialsProjectBandInspection@1', parameters: {}, bindings: [{ port: 'request', input: 'energy' }] },
-  { id: 'Pair', operator: 'Pair@1', parameters: {}, bindings: [
-    { port: 'projection', node: 'Projection', output: 'result' },
-    { port: 'energy', node: 'Energy', output: 'result' }
-  ] }
-], outputs: ['Projection', 'Energy', 'Pair'], limits: { maxNodes: 3, concurrency: 2,
-  timeoutMs: 3000, runTimeoutMs: 12000, maxArtifactBytes: 32768, maxTotalArtifactBytes: 65536, maxArtifactDepth: 20 } };
+const definition = (await loadInspectedBandStudy()).plan.definition;
 
 const planFor = (inputs, graph = definition) => ({ definition: graph, order: graph.nodes.map(node => node.id), inputs,
   definitionSHA256: digest(graph), inputsSHA256: digest(inputs) });
+
+test('study operator distinguishes disagreement at one occurrence from an incompatible energy reference', async () => {
+  const study = await loadInspectedBandStudy();
+  const { projection, energy } = study.requests;
+  const local = await study.projectInput(projection);
+  const compare = async (edit) => {
+    const request = structuredClone(energy);
+    const data = JSON.parse(request.sourceText);
+    edit(data, request.expected);
+    request.sourceText = JSON.stringify(data);
+    request.expected.exportSHA256 = hash(request.sourceText);
+    const reading = await study.projectInput(request);
+    const pair = await study.invoke(definition.nodes[2], {
+      projection: { artifact: { value: local } }, energy: { artifact: { value: reading } }
+    });
+    assert.equal(pair.value.sourceVerified, false);
+    assert.equal(pair.value.rightsVerified, false);
+    return pair.value;
+  };
+  const conflict = await compare((data, expected) => {
+    data.bands['1'][1][2] = expected.sourcePoint.energyEV = 2.125;
+  });
+  assert.equal(conflict.energyAgreement, false);
+  assert.equal(conflict.reason, 'SAME_SUPPLIED_POINT');
+  const shifted = await compare((data, expected) => {
+    data.energyZero = expected.sourcePoint.energyZero = 'other-energy-zero';
+  });
+  assert.equal(shifted.energyAgreement, null);
+  assert.equal(shifted.reason, 'DIFFERENT_ENERGY_REFERENCE');
+  assert.equal(shifted.energy.energyZero, 'other-energy-zero');
+  const moved = await compare((data, expected) => {
+    data.kpoints[2] = expected.sourcePoint.kFractional = [0.25,0,0];
+  });
+  assert.equal(moved.energyAgreement, null);
+  assert.equal(moved.reason, 'DIFFERENT_SAMPLING');
+  const phase = await compare((data, expected) => {
+    data.structureSHA256 = expected.structureSHA256 = hash('another ordered structure');
+  });
+  assert.equal(phase.energyAgreement, null);
+  assert.equal(phase.reason, 'DIFFERENT_CALCULATION');
+  const unpinned = await compare((_data, expected) => { delete expected.sourcePoint; });
+  assert.equal(unpinned.energyAgreement, null);
+  assert.equal(unpinned.reason, 'MISSING_SOURCE_POINT');
+});
 
 test('caller selection groups build a bounded typed plan and reject stale saved selection replay', async () => {
   const fixture = await loadInspectedBandStudy();
   const group = request => ({ selection: { expected: request.expected, selection: request.selection },
     sliceText: request.sourceText });
-  const study = createInspectedBandStudy({ projection: group(fixture.requests.projection),
+  const groupProjection = structuredClone(group(fixture.requests.projection));
+  const study = createInspectedBandStudy({ projection: groupProjection,
     energy: group(fixture.requests.energy) });
   assert.deepEqual(study.plan.order, ['Projection', 'Energy', 'Pair']);
   assert.deepEqual(study.plan.inputs, study.requests);
+  groupProjection.selection.selection.siteId = 'site-1';
+  assert.equal(study.requests.projection.selection.siteId, 'site-3');
+  assert.ok(Object.isFrozen(study.plan.definition.nodes[0]));
+  assert.ok(Object.isFrozen(study.requests.projection.expected.sourcePoint));
   assert.equal(study.plan.inputsSHA256, digest(study.plan.inputs));
   const projection = await study.projectInput(study.requests.projection);
   const energy = await study.projectInput(study.requests.energy);
@@ -91,26 +134,7 @@ test('two inspected branches survive scoped edit, trusted recovery, rights denia
       authorize,
       async invoke(node, _parents, signal, ports) {
         calls.push(node.id);
-        if (node.id === 'Pair') {
-          const projected = _parents.projection.artifact.value;
-          const energy = _parents.energy.artifact.value;
-          return { value: {
-            projectedInspectionSHA256: projected.inspectionSHA256,
-            energyInspectionSHA256: energy.inspectionSHA256,
-            projected: { energyEV: projected.energyEV, kFractional: projected.kFractional,
-              rawValue: projected.projection.rawValue, sourcePosition: projected.sourcePosition },
-            energyOnly: { energyEV: energy.energyEV, kFractional: energy.kFractional,
-              projectionGap: energy.projectionGap, sourcePosition: energy.sourcePosition },
-            energyAgreement: projected.energyEV === energy.energyEV,
-            sourceVerified: projected.sourceVerified && energy.sourceVerified,
-            rightsVerified: projected.rightsVerified && energy.rightsVerified,
-            scope: 'Synthetic supplied-value comparison only; no physical qualification.'
-          }, receipt: { fixtureOnly: true } };
-        }
-        if (node.id === 'ProjectionGate') return { value: _parents.projection.artifact.value,
-          receipt: { fixtureOnly: true, route: 'projection-sibling' } };
-        const value = await study.projectInput(ports.request, signal);
-        return { value, receipt: { sourceAuthenticity: false, rightsVerified: false } };
+        return study.invoke(node, _parents, signal, ports);
       },
       publish(text, pin, previous) {
         assert.equal(previous, held ? held.custody.checkpointSHA256 : null);
@@ -133,8 +157,32 @@ test('two inspected branches survive scoped edit, trusted recovery, rights denia
   const originalPair = original.settlement.outputs.find(row => row.id === 'Pair').artifact.value;
   assert.equal(originalPair.projected.rawValue, 2.2);
   assert.equal(originalPair.energyAgreement, true);
+  assert.equal(originalPair.reason, 'SAME_SUPPLIED_POINT');
   assert.equal(originalPair.sourceVerified, false);
   assert.equal(originalPair.rightsVerified, false);
+
+  // Binding follows the saved port even when the projected and energy-only exports trade places.
+  const reversed = { projection: initialInputs.energy, energy: initialInputs.projection };
+  const swapPlan = planFor(reversed);
+  const swap = await runCheckpointedStudy(swapPlan, owner('Swapped'), {
+    ...makeHost(), authenticateInputRebind: () => ({ owner: owner('Original'), preflight: firstPlan })
+  }, structuredClone(originalHost.readCustody()));
+  assert.deepEqual(swap.reused, []);
+  assert.deepEqual(swap.dispatched, ['Projection', 'Energy', 'Pair']);
+  assert.deepEqual(swap.settlement.outputs, (await runCheckpointedStudy(swapPlan, owner('SwappedClean'), makeHost())).settlement.outputs);
+  const swappedPair = swap.settlement.outputs.find(row => row.id === 'Pair').artifact.value;
+  assert.equal(swappedPair.projected.rawValue,null);
+  assert.equal(swappedPair.projected.projectionGap,'NO_SITE_PROJECTIONS_IN_SLICE');
+  assert.equal(swappedPair.energy.rawValue,2.2);
+  assert.equal(swappedPair.energyAgreement,true);
+
+  const wrongTask = structuredClone(initialInputs.energy);
+  wrongTask.expected.taskId = 'mp-123456';
+  const partial = await runCheckpointedStudy(planFor({ ...initialInputs, energy: wrongTask }),
+    owner('WrongTask'), makeHost());
+  assert.deepEqual(partial.settlement.results.map(row=>row.status), ['succeeded','failed','skipped']);
+  assert.deepEqual(partial.settlement.outputs[0], original.settlement.outputs[0]);
+  assert.equal(partial.settlement.outputs.find(row=>row.id==='Pair').artifact,undefined);
 
   // Change one fabricated projected source value and its independent pins.
   // The energy sibling retains its exact request and artifact.
@@ -177,8 +225,9 @@ test('two inspected branches survive scoped edit, trusted recovery, rights denia
   assert.equal(recovered.settlement.outputs[0].artifact.value.projection.rawValue, 2.25);
   const recoveredPair = recovered.settlement.outputs.find(row => row.id === 'Pair').artifact.value;
   assert.equal(recoveredPair.projected.rawValue, 2.25);
-  assert.equal(recoveredPair.energyOnly.projectionGap, 'NO_SITE_PROJECTIONS_IN_SLICE');
-  assert.equal(recoveredPair.energyAgreement, true);
+  assert.equal(recoveredPair.energy.projectionGap, 'NO_SITE_PROJECTIONS_IN_SLICE');
+  assert.equal(recoveredPair.energyAgreement, null);
+  assert.equal(recoveredPair.reason, 'DIFFERENT_CALCULATION');
   assert.equal(recoveredPair.sourceVerified, false);
   assert.equal(recoveredPair.rightsVerified, false);
   assert.notEqual(recoveredPair.projectedInspectionSHA256, originalPair.projectedInspectionSHA256);
@@ -328,6 +377,13 @@ test('both bound inputs drive planning even when projection availability changes
   assert.deepEqual(swapped.preservedNodeIds,[]);
   assert.deepEqual(swapped.invalidated.map(row=>row.nodeId),['Projection','Energy','Pair']);
   assert.deepEqual(swapped.invalidated.at(-1).reasons.map(row=>row.input),['energy','projection']);
+  const args = { definition: study.plan.definition, changes: swapped.changes };
+  assert.deepEqual(await browserPlan(args.definition, args.changes), swapped);
+  const agent = JSON.parse(await dispatchChainInvalidationAgent(JSON.stringify({
+    protocolVersion: 1, requestId: 'band-swap', method: 'studies.planMultiChainInvalidation', arguments: [args]
+  })));
+  assert.equal(agent.ok, true);
+  assert.deepEqual(agent.value, swapped);
   assert.doesNotMatch(JSON.stringify(swapped),/sourceText|site-3|mp-149|synthetic-zero/u);
   const reordered=structuredClone(projection);
   reordered.selection=Object.fromEntries(Object.entries(reordered.selection).reverse());
@@ -351,14 +407,7 @@ test('same-byte site and orbital rebind recovers the selected projection, retain
       authorize,
       async invoke(node, parents, signal, ports) {
         calls.push(node.id);
-        if (node.id === 'Pair') return { value: {
-          projection: parents.projection.artifact.value.projection,
-          energyEV: parents.energy.artifact.value.energyEV,
-          energyInspectionSHA256: parents.energy.artifact.value.inspectionSHA256,
-          scope: 'Synthetic supplied-value comparison only; no physical qualification.'
-        }, receipt: { fixtureOnly: true } };
-        return { value: await study.projectInput(ports.request, signal),
-          receipt: { sourceAuthenticity: false, rightsVerified: false } };
+        return study.invoke(node, parents, signal, ports);
       },
       publish(text, custody, previous) {
         assert.equal(previous, held ? held.custody.checkpointSHA256 : null);
@@ -392,7 +441,7 @@ test('same-byte site and orbital rebind recovers the selected projection, retain
   const trustedHost = makeHost();
   trustedHost.authenticateInputRebind = () => ({ owner: owner('SelectionOriginal'), preflight: originalPlan });
   const upgraded = structuredClone(definition);
-  upgraded.nodes[1].operator = 'MaterialsProjectBandInspection@2';
+  upgraded.nodes[1].operator = 'MaterialsProjectBandInspection@3';
   const beforeUpgrade = calls.length;
   await assert.rejects(runCheckpointedStudy(planFor(reboundInputs, upgraded), owner('ChangedMethod'), trustedHost, prior),
     { code: 'STALE_REBIND' });
@@ -416,16 +465,17 @@ test('same-byte site and orbital rebind recovers the selected projection, retain
   const energy = recovered.settlement.outputs.find(row => row.id === 'Energy').artifact.value;
   assert.deepEqual(energy, original.settlement.outputs.find(row => row.id === 'Energy').artifact.value);
   const pair = recovered.settlement.outputs.find(row => row.id === 'Pair').artifact.value;
-  assert.equal(pair.projection.rawValue, 0.5);
-  assert.equal(pair.projection.siteIndex, 1);
-  assert.equal(pair.projection.orbitalIndex, 0);
+  assert.equal(pair.projected.rawValue, 0.5);
+  assert.equal(pair.projected.siteIndex, 1);
+  assert.equal(pair.projected.orbitalIndex, 0);
+  assert.equal(pair.energyAgreement, true);
   assert.equal(pair.energyInspectionSHA256, energy.inspectionSHA256);
   assert.equal(JSON.stringify(recovered.settlement.outputs).includes('2.2'), false,
     'the old selected projection must not leak into recovered outputs');
   const persisted = JSON.parse(trustedHost.readCustody().text);
   assert.equal(persisted.completed.find(row => row.id === 'Projection').value.projection.rawValue, 0.5);
   assert.deepEqual(persisted.completed.find(row => row.id === 'Energy').value, energy);
-  assert.equal(persisted.completed.find(row => row.id === 'Pair').value.projection.rawValue, 0.5);
+  assert.equal(persisted.completed.find(row => row.id === 'Pair').value.projected.rawValue, 0.5);
 });
 
 test('late cancellation and child process loss preserve only pinned ordered siblings and recover like a clean run',
@@ -475,10 +525,7 @@ test('late cancellation and child process loss preserve only pinned ordered sibl
       }
       if (node.id === 'ProjectionGate') return { value: parents.projection.artifact.value,
         receipt: { fixtureOnly: true, route: 'projection-sibling' } };
-      if (node.id === 'Pair') return { value: { projected: parents.projection.artifact.value.projection.rawValue,
-        energy: parents.energy.artifact.value.energyEV }, receipt: { fixtureOnly: true } };
-      return { value: await study.projectInput(ports.request, signal),
-        receipt: { sourceAuthenticity: false, rightsVerified: false } };
+      return study.invoke(node, parents, signal, ports);
     },
     async publish(text, custody, previous) {
       assert.equal(previous, held ? held.custody.checkpointSHA256 : null);
@@ -516,10 +563,7 @@ test('late cancellation and child process loss preserve only pinned ordered sibl
     invoke: async (node, parents, signal, ports) => {
       if (node.id === 'ProjectionGate') return { value: parents.projection.artifact.value,
         receipt: { fixtureOnly: true, route: 'projection-sibling' } };
-      if (node.id === 'Pair') return { value: { projected: parents.projection.artifact.value.projection.rawValue,
-        energy: parents.energy.artifact.value.energyEV }, receipt: { fixtureOnly: true } };
-      return { value: await study.projectInput(ports.request, signal),
-        receipt: { sourceAuthenticity: false, rightsVerified: false } };
+      return study.invoke(node, parents, signal, ports);
     },
     publish: () => true
   }, structuredClone(held));
@@ -528,10 +572,7 @@ test('late cancellation and child process loss preserve only pinned ordered sibl
     invoke: async (node, parents, signal, ports) => {
       if (node.id === 'ProjectionGate') return { value: parents.projection.artifact.value,
         receipt: { fixtureOnly: true, route: 'projection-sibling' } };
-      if (node.id === 'Pair') return { value: { projected: parents.projection.artifact.value.projection.rawValue,
-        energy: parents.energy.artifact.value.energyEV }, receipt: { fixtureOnly: true } };
-      return { value: await study.projectInput(ports.request, signal),
-        receipt: { sourceAuthenticity: false, rightsVerified: false } };
+      return study.invoke(node, parents, signal, ports);
     },
     publish: () => true
   });
@@ -584,8 +625,7 @@ test('late cancellation and child process loss preserve only pinned ordered sibl
           setTimeout(() => process.exit(73), 20);
           return new Promise(() => {});
         }
-        return { value: await study.projectInput(ports.request, signal),
-          receipt: { sourceAuthenticity: false, rightsVerified: false } };
+        return study.invoke(node, _parents, signal, ports);
       },
       publish: slot.publisher()
     };
@@ -624,21 +664,13 @@ test('late cancellation and child process loss preserve only pinned ordered sibl
   const processPlan = planFor(inputs);
   const processAuthorize = ({ action, node, attempt }) => attempt.studyId === 'InspectedBands' &&
     (action === 'reuse' ? ['Projection', 'Energy'].includes(node.id) : action === 'execute' && node.id === 'Pair');
-  const processInvoke = async (node, parents, signal, ports) => {
-      if (node.id === 'Pair') return { value: {
-        projected: parents.projection.artifact.value.projection.rawValue,
-        energy: parents.energy.artifact.value.energyEV
-      }, receipt: { fixtureOnly: true } };
-      return { value: await study.projectInput(ports.request, signal),
-        receipt: { sourceAuthenticity: false, rightsVerified: false } };
-    };
-  const processHost = { authorize: processAuthorize, invoke: processInvoke,
+  const processHost = { authorize: processAuthorize, invoke: study.invoke,
     publish: guarded.publisher(processPin.custody) };
   const processRecovered = await runCheckpointedStudy(processPlan, owner('ProcessRecovered'), processHost, processPin);
   const processClean = await runCheckpointedStudy(processPlan, owner('ProcessClean'), {
     authorize: ({ action, node, attempt }) => attempt.studyId === 'InspectedBands' &&
       action === 'execute' && ['Projection', 'Energy', 'Pair'].includes(node.id),
-    invoke: processInvoke, publish: () => true
+    invoke: study.invoke, publish: () => true
   });
   assert.deepEqual(processRecovered.reused, ['Projection', 'Energy']);
   assert.deepEqual(processRecovered.dispatched, ['Pair']);

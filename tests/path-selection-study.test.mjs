@@ -49,6 +49,13 @@ test('checkpointed path recovery reuses verified Energy, rejects stale custody, 
   assert.deepEqual(run.dispatched, ['Projection', 'Pair']);
   assert.equal(run.outputParity, true);
   assert.equal(run.resultParity, true);
+  const planned = await explainPathPointChange(study.requests.firstOccurrence,study.requests.secondOccurrence);
+  assert.equal(run.recovery.settlement.record.binding.definitionSHA256, planned.definitionSHA256);
+  const pair = run.recovery.settlement.outputs.find(row => row.id === 'Pair').artifact.value;
+  assert.equal(pair.projection.energyEV, pair.energy.energyEV);
+  assert.deepEqual(pair.projection.kFractional, pair.energy.kFractional);
+  assert.equal(pair.energyAgreement, null);
+  assert.equal(pair.reason, 'DIFFERENT_OCCURRENCE');
   assert.equal(run.staleReceiptCode, 'STALE_CHECKPOINT');
   assert.deepEqual(run.revoked, { reused: [], energyStatus: 'failed', pairStatus: 'skipped' });
 });

@@ -37,6 +37,7 @@ test('read-only band study command summarizes safe inspection, stale replay and 
   assert.equal(summary.phases.energy.rights, 'unverified');
   assert.equal(Object.hasOwn(summary.phases.projection, 'exportSHA256'), false);
   assert.equal(Object.hasOwn(summary.phases.projection, 'inspectionSHA256'), false);
+  assert.equal(Object.hasOwn(summary, 'comparison'), false);
   assert.doesNotMatch(valid.stdout, /sourceText|rawValue|energyEV|selection|site-1|2\.2/u);
 
   const values = run([...projection, ...energy, '--include-values']);
@@ -52,11 +53,14 @@ test('read-only band study command summarizes safe inspection, stale replay and 
     assert.match(opted.phases.projection.inspectionSHA256, /^[a-f0-9]{64}$/u);
     assert.equal(opted.phases.projection.rawProjection, 2.2);
     assert.equal(Object.hasOwn(opted.phases.projection, 'trace'), false);
+    assert.equal(Object.hasOwn(opted, 'comparison'), false);
   }
   const traceFlags = ['--include-private','--include-trace','--include-values'];
   const traced = run([...projection,...energy,...traceFlags]);
   assert.equal(traced.status,0,traced.stderr);
-  const branches = JSON.parse(traced.stdout).phases;
+  const detailed = JSON.parse(traced.stdout);
+  assert.deepEqual(detailed.comparison,{reason:'SAME_SUPPLIED_POINT',energyAgreement:true});
+  const branches = detailed.phases;
   const trace = branches.projection.trace;
   assert.deepEqual(trace.selection,example.requests.projection.selection);
   assert.equal(trace.taskId,example.requests.projection.expected.taskId);
@@ -83,6 +87,7 @@ test('read-only band study command summarizes safe inspection, stale replay and 
   const swapped = run([...energy,...local,...traceFlags]);
   assert.equal(swapped.status,0,swapped.stderr);
   const reversed = JSON.parse(swapped.stdout).phases;
+  assert.deepEqual(JSON.parse(swapped.stdout).comparison,{reason:'MISSING_SOURCE_POINT',energyAgreement:null});
   assert.deepEqual(reversed.projection.trace,branches.energy.trace);
   assert.equal(reversed.energy.rawProjection,2.2);
   assert.equal(reversed.energy.trace.sourcePosition,null);
@@ -126,6 +131,7 @@ test('read-only band study command summarizes safe inspection, stale replay and 
   const stale = run([savedProjection, changedSlice, ...energy, ...traceFlags]);
   assert.equal(stale.status, 1);
   const staleSummary = JSON.parse(stale.stdout);
+  assert.deepEqual(staleSummary.comparison,{reason:'MISSING_BRANCH',energyAgreement:null});
   assert.deepEqual(staleSummary.phases.projection, { status: 'unavailable', code: 'STALE_SELECTION' });
   assert.equal(staleSummary.phases.energy.status, 'inspected');
   assert.deepEqual(staleSummary.phases.energy.trace,branches.energy.trace);
