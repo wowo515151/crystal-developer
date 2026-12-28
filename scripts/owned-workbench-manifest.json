@@ -707,7 +707,7 @@
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
-      "sha256": "7584de5f05fd8d72a53c0144b74e6f91cf2c14d9fbd41add850798c4b107b8d1"
+      "sha256": "d2d81f9b21767957a75e344bd3b45474826c9f928c4fa57fa77cf121910e8eb1"
     },
     {
       "path": "packages/chains/src/discovery-attrition.mjs",
@@ -1411,7 +1411,7 @@
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
-      "sha256": "4b55ec6c2ff66e56bbf48407477bf2c432dcb006111a2cc7f27a1d086add0baf"
+      "sha256": "9b39dc2cebc8920a6f38fed2fa44482bb9c39e2dfd40c3a71c0314e64f4737f8"
     },
     {
       "path": "packages/data/src/cafes-frontier-groups.mjs",
@@ -1419,7 +1419,7 @@
     },
     {
       "path": "packages/data/src/cafes-derived-field.mjs",
-      "sha256": "b03fd3b703ab4c008bf03134f5692ac5281e180ee84ca671d71055661c5702dc"
+      "sha256": "177d2aa76a1add613babea98ddb347262655258da307f335a89320670a65cf25"
     },
     {
       "path": "packages/data/src/cafes-catalogue-selection.mjs",
@@ -1591,7 +1591,7 @@
     },
     {
       "path": "packages/chains/src/study-settlement.ts",
-      "sha256": "04a39cc6e0a248996b987f8f8bb627c8691eb368a2925d05b21207ac6776b71e"
+      "sha256": "214447b5a3c3503cda5e8c0cdacc3945a4201219e696d3cc71bb243787ce8856"
     },
     {
       "path": "packages/chains/src/graph-study-observation.ts",
@@ -1643,7 +1643,7 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "sha256": "106bbe1ad235a44f59be421b069caad09749ed699dd57c31da5a5174b6730acb"
+      "sha256": "20560409047374f9473dfcd4ed63ec5573d57a5da396d031172e39913fb3a1f1"
     },
     {
       "path": "packages/sdk/src/materials-project-bands.mjs",
@@ -1651,7 +1651,7 @@
     },
     {
       "path": "packages/sdk/src/materials-project-energy-only-band-velocity.mjs",
-      "sha256": "6b71410acbd845bf304afe37e428ee8fe2d2be3860b54ec7a0ee5b8df1135b4c"
+      "sha256": "cf0ecc41290e946861cb654d2677b08bda001e2fec3d814962a8a1399986f892"
     },
     {
       "path": "packages/sdk/src/materials-project-projection-order.mjs",
@@ -1676,6 +1676,10 @@
     {
       "path": "packages/chains/src/molecular-cohort-accounting.mjs",
       "sha256": "593c2aaac95abe1b044102b67509fb2ae17145232a2c6bb15cc68ea2b52702d5"
+    },
+    {
+      "path": "packages/data/src/cafes-grid-evidence.mjs",
+      "sha256": "6c09df83e573aa2335b3597ec667b2209d04737981b95ce7e98def2d67f5b71f"
     }
   ],
   "assets": [

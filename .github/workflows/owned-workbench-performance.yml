@@ -48,12 +48,12 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '3621e719a3d0b353e7939fab3991eda31c04d4bfa161dab64944cc303a7aa457' ]]
-          jq -e '.version == 1 and .scope == "owned-workbench-performance" and (.files | length) == 387 and (.assets | length) == 23' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '8a13ec883a7ff991674d51481ab0aeba8571d8ae4efc8c1b46ca3e9068c212c4' ]]
+          jq -e '.version == 1 and .scope == "owned-workbench-performance" and (.files | length) == 440 and (.assets | length) == 25' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in
-              LICENSE|THIRD_PARTY_NOTICES|detector-reference/liu-2023-response.json|electronic-pipeline/fixtures/baseline-728871/library.json|electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              LICENSE|THIRD_PARTY_NOTICES|detector-reference/liu-2023-response.json|electronic-pipeline/fixtures/baseline-728871/library.json|electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz|electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000014__frame-000270.json.gz|electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000015__frame-000254.json.gz|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
               *) [[ "$file" =~ ^(apps|packages|scripts|tests|dataviewer|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
             esac
             paths+=("/$file")

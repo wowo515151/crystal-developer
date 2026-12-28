@@ -55,7 +55,9 @@ const safePath = value => typeof value === 'string' && value.length <= 240 &&
       'electronic-pipeline/fixtures/baseline-728871/library.json',
       'electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz',
       'electronic-pipeline/fixtures/baseline-728871/data/water-b3lyp-631gstar/mo4.cube.gz',
-      'electronic-pipeline/fixtures/baseline-728871/data/water-b3lyp-631gstar/density.cube.gz'].includes(value)) &&
+      'electronic-pipeline/fixtures/baseline-728871/data/water-b3lyp-631gstar/density.cube.gz',
+      'electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000014__frame-000270.json.gz',
+      'electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000015__frame-000254.json.gz'].includes(value)) &&
   value.split('/').every(part => part && !part.startsWith('-') && !part.startsWith('.'));
 
 /** Check explicitly selected hosted consumers against already verified canonical blobs.
