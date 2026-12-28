@@ -2637,15 +2637,15 @@
     },
     {
       "path": "scripts/verify-owned-workbench-build.mjs",
-      "gitBlob": "834f3e72259f668f0b598708e8c9795a822c2745",
-      "sha256": "bc123b89c3daa97ca7111e80afd1740e0d95678fa55c726f417367bf621812d5",
-      "bytes": 6016
+      "gitBlob": "3c7d23f211a9e27eb01d02756ab691e724889e56",
+      "sha256": "e8944ffa4b2a3957dfd11fc34ccd79acc3d2faad58fb951bcd6004a49f8f1830",
+      "bytes": 6589
     },
     {
       "path": "scripts/verify-owned-workbench-serving.mjs",
-      "gitBlob": "3e758dda6c2e6e8ee581903d6e46c7d8e5a99a49",
-      "sha256": "b27c7d153a275c07cc853c436a93b2000986ebf44af35eb0d57a6fdbd91a7336",
-      "bytes": 9522
+      "gitBlob": "f2cf7c39a46955499afe12a683cdabd4a66042ab",
+      "sha256": "fd1b978c54eb56d77235d44e1bb1e81a20a72a3cb0e2b2132bf308d3e8dd36dc",
+      "bytes": 9551
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
