@@ -11,10 +11,16 @@ self.onmessage = async ({ data }) => {
   const digest = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))].
     map(byte => byte.toString(16).padStart(2, '0')).join('');
   const cleanText = value => typeof value === 'string' ? value.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 96) : '';
+  const denseArray = value => Array.isArray(value) && Reflect.ownKeys(value).length === value.length + 1 &&
+    Array.from({ length: value.length }, (_, index) => {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      return Boolean(descriptor && Object.hasOwn(descriptor, 'value') && descriptor.enumerable);
+    }).every(Boolean);
   try {
     const rows = data?.rows, coefficients = data?.coefficients, source = data?.source;
     if (!navigator.gpu) fail('GPUJS_UNAVAILABLE');
-    if (!Array.isArray(rows) || rows.length < 1 || rows.length > 2048 || !Array.isArray(coefficients) || coefficients.length < 1 || coefficients.length > 256 ||
+    if (!denseArray(rows) || rows.length < 1 || rows.length > 2048 || !denseArray(coefficients) || coefficients.length < 1 || coefficients.length > 256 ||
+      !rows.every(denseArray) ||
       !rows.every(row => Array.isArray(row) && row.length === coefficients.length && row.every(v => Number.isFinite(v) && Math.abs(v) <= 1e5)) ||
       !coefficients.every(v => Number.isFinite(v) && Math.abs(v) <= 1e5) || !source || source.aoConvention !== 'qh9' ||
       !/^qm9_\d{6}:frame-\d{6}$/.test(source.sampleId || '') || source.moleculeId !== source.sampleId?.slice(0, 10) ||

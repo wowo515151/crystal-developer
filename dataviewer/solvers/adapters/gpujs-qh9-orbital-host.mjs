@@ -21,7 +21,7 @@ export function validateGpuJsQh9OrbitalBatch(value) {
   if (!value || ![Object.prototype, null].includes(Object.getPrototypeOf(value)) ||
       Reflect.ownKeys(value).sort().join(',') !== 'coefficients,rows,source') fail('GPUJS_INPUT');
   const { rows, coefficients, source } = value;
-  if (!Array.isArray(rows) || rows.length < 1 || rows.length > 2048 || !Array.isArray(coefficients) ||
+  if (!Array.isArray(rows) || rows.length < 1 || rows.length > 2048 || !denseArray(rows, rows.length) || !Array.isArray(coefficients) ||
       coefficients.length < 1 || coefficients.length > 256 || !denseArray(coefficients, coefficients.length) ||
       !source || ![Object.prototype, null].includes(Object.getPrototypeOf(source)) ||
       Reflect.ownKeys(source).sort().join(',') !== 'aoConvention,geometryFrameSHA256,moleculeId,sampleId,shardSHA256,sourceIndex' ||
@@ -52,7 +52,7 @@ export function checkGpuJsQh9OrbitalReference(rows, coefficients, values) {
   const input = validateGpuJsQh9OrbitalBatch({ rows, coefficients, source: {
     aoConvention: 'qh9', geometryFrameSHA256: '0'.repeat(64), moleculeId: 'qm9_000001',
     sampleId: 'qm9_000001:frame-000001', shardSHA256: '0'.repeat(64), sourceIndex: 1 } });
-  if (!Array.isArray(values) || values.length !== input.rows.length ||
+  if (!denseArray(values, input.rows.length) ||
       values.some(value => !Number.isFinite(value) || Math.abs(value) > 3.4e38)) fail('GPUJS_RESULT');
   const { expected, terms, gamma } = reference(input.rows, input.coefficients);
   let maxAbsoluteError = 0;

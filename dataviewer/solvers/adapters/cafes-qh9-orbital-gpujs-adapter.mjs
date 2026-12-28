@@ -2,12 +2,17 @@ import { validateSolverResult } from '../adapter-contract.mjs';
 import { loadOrbitalField, loadOrbitalLibrary } from '../../orbitals/library.mjs';
 import { cafesQh9GpuJsProjector } from './gpujs-qh9-orbital-host.mjs';
 
+function denseIndices(value) {
+  return Array.isArray(value) && Reflect.ownKeys(value).length === value.length + 1 &&
+    Array.from({ length:value.length },(_,index)=>Object.hasOwn(value,index));
+}
+
 export async function runCafesQh9OrbitalGpuJs(input,{signal}={}) {
   if(!input||typeof input!=='object'||Array.isArray(input)||Object.getPrototypeOf(input)!==Object.prototype||
     Reflect.ownKeys(input).sort().join(',')!=='indices,sampleId,sourceIndex'||
     typeof input.sampleId!=='string'||!/^qm9_\d{6}:frame-\d{6}$/.test(input.sampleId)||
     !Number.isSafeInteger(input.sourceIndex)||input.sourceIndex<1||input.sourceIndex>256||
-    !Array.isArray(input.indices)||input.indices.length<1||input.indices.length>32||
+    !denseIndices(input.indices)||input.indices.length<1||input.indices.length>32||
     input.indices.some(index=>!Number.isSafeInteger(index)||index<0||index>=35000)||new Set(input.indices).size!==input.indices.length)
     throw Object.assign(Error('GPUJS_INPUT'),{code:'GPUJS_INPUT'});
   const library=await loadOrbitalLibrary({manifestUrl:'../orbitals/library.json',signal});

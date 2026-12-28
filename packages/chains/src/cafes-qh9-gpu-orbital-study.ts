@@ -10,6 +10,8 @@ export const cafesQh9GpuOrbitalOperator = Object.freeze({
 });
 const hash = (value: unknown) => sha256Text(canonical(value));
 const fail = (code: string) => Object.assign(Error(code), { code });
+const denseIndices = (value: unknown): value is number[] => Array.isArray(value) &&
+  Reflect.ownKeys(value).length === value.length + 1 && Array.from({length:value.length},(_,index)=>Object.hasOwn(value,index)).every(Boolean);
 const errorCodes = new Set(['CANCELLED','VALIDATION_FAILED','COVERAGE_UNAVAILABLE','DATA_CORRUPT',
   'GPUJS_INPUT','GPUJS_LIMIT','GPUJS_DEVICE_IDENTITY_UNAVAILABLE','GPUJS_DEVICE_LOST','GPUJS_RUNTIME',
   'GPUJS_RESULT','GPUJS_REFERENCE','GPUJS_COMPUTE','GPUJS_CLEANUP','RESOURCE_LIMIT']);
@@ -27,7 +29,7 @@ export async function planCafesQh9GpuOrbital(raw: unknown) {
   const value = raw as { sampleId?:unknown;sourceIndex?:unknown;sampleIndices?:unknown };
   if (typeof value.sampleId !== 'string' || !/^qm9_\d{6}:frame-\d{6}$/.test(value.sampleId) ||
       !Number.isSafeInteger(value.sourceIndex) || (value.sourceIndex as number)<1 || (value.sourceIndex as number)>256 ||
-      !Array.isArray(value.sampleIndices) || value.sampleIndices.length<1 || value.sampleIndices.length>32 ||
+      !denseIndices(value.sampleIndices) || value.sampleIndices.length<1 || value.sampleIndices.length>32 ||
       value.sampleIndices.some(index=>!Number.isSafeInteger(index)||index<0||index>=35000) ||
       new Set(value.sampleIndices).size!==value.sampleIndices.length) throw fail('VALIDATION_FAILED');
   const selection = { sampleId:value.sampleId, sourceIndex:value.sourceIndex, sampleIndices:[...value.sampleIndices] };

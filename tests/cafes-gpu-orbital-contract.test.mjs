@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateGpuJsQh9OrbitalBatch, checkGpuJsQh9OrbitalReference } from '../dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs';
+import { runCafesQh9OrbitalGpuJs } from '../dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs';
 import { planCafesQh9GpuOrbital, cafesQh9GpuOrbitalOperator } from '../packages/chains/src/cafes-qh9-gpu-orbital-study.ts';
 import { dispatchCafesQh9GpuOrbitalAgent } from '../packages/sdk/src/cafes-qh9-gpu-orbital-agent.mjs';
 import { getSolver, publicSolverList } from '../dataviewer/solvers/registry.mjs';
+import { createCafesDerivedField } from '../packages/data/src/cafes-derived-field.mjs';
 
 const source = { aoConvention:'qh9', geometryFrameSHA256:'1'.repeat(64), moleculeId:'qm9_000001',
   sampleId:'qm9_000001:frame-000217', shardSHA256:'2'.repeat(64), sourceIndex:3 };
@@ -18,6 +20,10 @@ test('fixed projection contract keeps exact CAFES frame, basis convention and MO
   assert.throws(()=>validateGpuJsQh9OrbitalBatch({...batch,source:{...source,geometryFrameSHA256:'bad'}}),{code:'GPUJS_INPUT'});
   assert.throws(()=>validateGpuJsQh9OrbitalBatch({...batch,rows:[[1],[2]]}),{code:'GPUJS_INPUT'});
   assert.throws(()=>validateGpuJsQh9OrbitalBatch({...batch,rows:[[1,Infinity],[2,3]]}),{code:'GPUJS_INPUT'});
+  const sparseRows = new Array(2); sparseRows[0]=[1,2];
+  const sparseRow = new Array(2); sparseRow[0]=1;
+  assert.throws(()=>validateGpuJsQh9OrbitalBatch({...batch,rows:sparseRows}),{code:'GPUJS_INPUT'});
+  assert.throws(()=>validateGpuJsQh9OrbitalBatch({...batch,rows:[sparseRow]}),{code:'GPUJS_INPUT'});
   assert.throws(()=>validateGpuJsQh9OrbitalBatch({...batch,extra:'kernel'}),{code:'GPUJS_INPUT'});
 });
 
@@ -25,6 +31,7 @@ test('f32 output is checked against the existing CPU orbital contraction bound',
   assert.equal(checkGpuJsQh9OrbitalReference(batch.rows,batch.coefficients,[-4,4]),0);
   assert.throws(()=>checkGpuJsQh9OrbitalReference(batch.rows,batch.coefficients,[-4.1,4]),{code:'GPUJS_REFERENCE'});
   assert.throws(()=>checkGpuJsQh9OrbitalReference(batch.rows,batch.coefficients,[-4]),{code:'GPUJS_RESULT'});
+  assert.throws(()=>checkGpuJsQh9OrbitalReference([[1]],[1],new Array(1)),{code:'GPUJS_RESULT'});
 });
 
 test('typed chain plans only a pinned sample and source MO selection', async () => {
@@ -38,8 +45,9 @@ test('typed chain plans only a pinned sample and source MO selection', async () 
     {sampleId:source.sampleId,sourceIndex:0,sampleIndices:[0]},
     {sampleId:source.sampleId,sourceIndex:3,sampleIndices:[35000]},
     {sampleId:source.sampleId,sourceIndex:3,sampleIndices:[0,0]},
+    {sampleId:source.sampleId,sourceIndex:3,sampleIndices:new Array(1)},
     {sampleId:source.sampleId,sourceIndex:3,sampleIndices:[0],worker:'https://invalid'}
-  ]) await assert.rejects(planCafesQh9GpuOrbital(invalid),error=>['VALIDATION_FAILED','RESOURCE_LIMIT'].includes(error?.code));
+  ]) await assert.rejects(planCafesQh9GpuOrbital(invalid),error=>['VALIDATION_FAILED','RESOURCE_LIMIT'].includes(error?.code) || /Sparse arrays/.test(error?.message));
 });
 
 test('serialized agent rejects methods and code locations outside the fixed selection API', async () => {
@@ -92,4 +100,13 @@ test('DataViewer route resolves only a manifest-pinned stored RHF MO and require
   assert.match(adapter,/loadOrbitalField\(dataset,field/);
   assert.match(app,/optIn'\) === 'cafes-qh9-gpujs'/);
   assert.match(app,/enableCafesGpuOrbital: selectedCafesGpuOrbital\(id\)/);
+});
+
+test('DataViewer and shared field services reject sparse sample index lists before reading data', async () => {
+  await assert.rejects(runCafesQh9OrbitalGpuJs({sampleId:source.sampleId,sourceIndex:3,indices:new Array(1)}),{code:'GPUJS_INPUT'});
+  const inspect=createCafesDerivedField({readPinned:async()=>{throw Error('must not read before selection validation');},hashBytes:async()=>''});
+  await assert.rejects(inspect({sampleId:source.sampleId,field:'rhf-mo',indices:new Array(1)}),{code:'VALIDATION_FAILED'});
+  const module=readFileSync(new URL('../packages/data/src/cafes-derived-field.mjs',import.meta.url),'utf8');
+  assert.match(module,/const denseIndices = value => Array\.isArray\(value\)/);
+  assert.match(module,/!denseIndices\(selection\.indices\)/);
 });

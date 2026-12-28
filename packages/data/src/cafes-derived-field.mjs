@@ -6,6 +6,8 @@ import { summarizeCafesGridEvidence } from './cafes-grid-evidence.mjs';
 
 const fail = code => { throw Object.assign(new Error('CAFES derived field unavailable.'), { code }); };
 const check = signal => { if (signal?.aborted) fail('CANCELLED'); };
+const denseIndices = value => Array.isArray(value) && Reflect.ownKeys(value).length === value.length + 1 &&
+  Array.from({length:value.length},(_,index)=>Object.hasOwn(value,index)).every(Boolean);
 const policy = Object.freeze({ spacingBohr: 0.45, marginBohr: 4.2, maxDimension: 36, maxVoxels: 35000 });
 const symbols = { 1: 'H', 6: 'C', 7: 'N', 8: 'O', 9: 'F' };
 const selections = Object.freeze([
@@ -28,7 +30,7 @@ export function createCafesDerivedField({ readPinned, hashBytes, resolveSelectio
     check(signal);
     const keys = selection?.field === 'rhf-mo' && resolveSelection ? 'field,index,indices,sampleId' : 'field,indices,sampleId';
     if (!selection || Array.isArray(selection) || Object.keys(selection).sort().join(',') !== keys
-      || !Array.isArray(selection.indices) || selection.indices.length > 32
+      || !denseIndices(selection.indices) || selection.indices.length > 32
       || selection.indices.some(i => !Number.isSafeInteger(i) || i < 0 || i >= 35000)
       || new Set(selection.indices).size !== selection.indices.length) fail('VALIDATION_FAILED');
     if (typeof selection.sampleId !== 'string' || typeof selection.field !== 'string') fail('VALIDATION_FAILED');
