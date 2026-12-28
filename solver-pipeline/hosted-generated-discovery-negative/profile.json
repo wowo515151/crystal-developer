@@ -1,6 +1,6 @@
 {
   "scope": "generated-discovery-negative-native",
-  "sourceBase": "dd76b4419e96088e333657452a8b126452c18558",
+  "sourceBase": "3dfc54ae90694853efc69e6af39dadc1829e2769",
   "version": 1,
   "files": [
     {
@@ -438,5 +438,6 @@
       "sha256": "c23f7bec7581f5618b74b5f7883fe9fe0beaabfd2a571f3da60da411d7de05ae",
       "path": "tests/thermoelectric/oracles.json"
     }
-  ]
+  ],
+  "assets": []
 }
