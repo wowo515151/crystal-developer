@@ -2259,7 +2259,7 @@
     {
       "path": "packages/sdk/src/dftb-retained-compatibility.mjs",
       "sha256": "ef6690cebbfdaa1c2ee3d8577e773d2e63db7e288b8062d13547529dda2335af",
-      "gitBlob": "72ecf6a86b06eb424c47857627a289dff65aa13b"
+      "gitBlob": "3a0716fef65ba95ae29eb7551d57fb6522b58abe"
     },
     {
       "path": "apps/web/owned-workbench/wannier90-hr-view.mjs",
