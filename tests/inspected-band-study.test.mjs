@@ -16,7 +16,7 @@ import { guardedStudySlot } from '../packages/projects/src/study-receipt-sqlite.
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
 import { saveStudyAttempt, exportStudyAttemptPackage, inspectStudyAttemptPackage }
   from '../apps/headless/src/study-attempt-project.mjs';
-import { createInspectedBandStudy, explainInspectedBandProjectionChange, loadInspectedBandStudy }
+import { createInspectedBandStudy, explainInspectedBandProjectionChange, loadInspectedBandStudy, planInspectedBandEdits }
   from '../examples/inspected-band-study.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -315,6 +315,31 @@ test('dependency explanation names the exact port and separates byte-only edits 
     error => ['VALIDATION_FAILED', 'STALE_SELECTION'].includes(error.code));
 });
 
+test('both bound inputs drive planning even when projection availability changes or phases switch', async () => {
+  const study = await loadInspectedBandStudy();
+  const { projection, energy } = study.requests;
+  const missing = await planInspectedBandEdits(study.requests, {projection:energy,energy});
+  assert.equal(missing.definitionSHA256,study.plan.definitionSHA256);
+  assert.deepEqual(missing.preservedNodeIds,['Energy']);
+  const gainsGrid = await explainInspectedBandProjectionChange(energy,projection,'energy');
+  assert.equal(gainsGrid.inputPort,'Energy.request');
+  assert.deepEqual(gainsGrid.preservedNodeIds,['Projection']);
+  const swapped = await planInspectedBandEdits(study.requests, {projection:energy,energy:projection});
+  assert.deepEqual(swapped.preservedNodeIds,[]);
+  assert.deepEqual(swapped.invalidated.map(row=>row.nodeId),['Projection','Energy','Pair']);
+  assert.deepEqual(swapped.invalidated.at(-1).reasons.map(row=>row.input),['energy','projection']);
+  assert.doesNotMatch(JSON.stringify(swapped),/sourceText|site-3|mp-149|synthetic-zero/u);
+  const reordered=structuredClone(projection);
+  reordered.selection=Object.fromEntries(Object.entries(reordered.selection).reverse());
+  const same=await planInspectedBandEdits(study.requests,{energy,projection:reordered});
+  assert.deepEqual(same.invalidated,[]);
+  const saved=structuredClone(reordered);
+  saved.expected.inspectionSHA256=(await study.projectInput(projection)).inspectionSHA256;
+  const pinned=await planInspectedBandEdits(study.requests,{energy,projection:saved});
+  assert.deepEqual(pinned.preservedNodeIds,['Energy']);
+  await assert.rejects(planInspectedBandEdits(study.requests,{'energy,projection':energy}),{code:'VALIDATION_FAILED'});
+});
+
 test('same-byte site and orbital rebind recovers the selected projection, retains Energy only with authorization, and matches fresh output', async () => {
   const study = await loadInspectedBandStudy();
   const originalInputs = { projection: study.requests.projection, energy: study.requests.energy };
@@ -366,9 +391,19 @@ test('same-byte site and orbital rebind recovers the selected projection, retain
 
   const trustedHost = makeHost();
   trustedHost.authenticateInputRebind = () => ({ owner: owner('SelectionOriginal'), preflight: originalPlan });
+  const upgraded = structuredClone(definition);
+  upgraded.nodes[1].operator = 'MaterialsProjectBandInspection@2';
+  const beforeUpgrade = calls.length;
+  await assert.rejects(runCheckpointedStudy(planFor(reboundInputs, upgraded), owner('ChangedMethod'), trustedHost, prior),
+    { code: 'STALE_REBIND' });
+  assert.equal(calls.length, beforeUpgrade);
   const recovered = await runCheckpointedStudy(reboundPlan, owner('SelectionRecovered'), trustedHost, prior);
   const clean = await runCheckpointedStudy(reboundPlan, owner('SelectionClean'), makeHost());
   assert.deepEqual(recovered.reused, ['Energy']);
+  const forecast = await planInspectedBandEdits(originalInputs, reboundInputs);
+  assert.equal(forecast.definitionSHA256, recovered.settlement.record.binding.definitionSHA256);
+  assert.deepEqual(forecast.preservedNodeIds, recovered.reused);
+  assert.deepEqual(forecast.invalidated.map(row => row.nodeId), recovered.inputRevision.invalidated.map(row => row.nodeId));
   assert.deepEqual(recovered.dispatched, ['Projection', 'Pair']);
   assert.deepEqual(recovered.inputRevision.invalidated.map(row => row.nodeId), ['Projection', 'Pair']);
   assert.deepEqual(recovered.settlement.results, clean.settlement.results);

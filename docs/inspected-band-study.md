@@ -106,6 +106,25 @@ only inspects package structure and settlement integrity; it supplies no
 authority to execute or resume a study. A denied whole project release fails
 closed.
 
+Before recovery, compare both sets of bound requests with the shared planner.
+
+```js
+const forecast = await planInspectedBandEdits(previous.requests, edited.requests);
+if (forecast.definitionSHA256 !== savedSettlement.record.binding.definitionSHA256) {
+  throw Error('The saved graph differs from this study.');
+}
+console.table(forecast.invalidated.map(row => ({
+  node: row.nodeId, inputs: row.reasons.map(change => change.input).join(', ')
+})));
+```
+
+Import `planInspectedBandEdits` from the example module. It compares the actual
+requests at each named input, including any added inspection pin. Replacing the
+projection slice with an energy-only slice in the same slot affects Projection
+and Pair. Swapping the two inputs affects all three nodes. The definition digest
+includes the exact operator versions. The host must still check the saved
+artifacts and authorize reuse independently.
+
 The example also exports `explainInspectedBandProjectionChange(previousRequest,
 nextRequest)`. It validates both fixture requests with the existing SDK reader
 and uses the shared chain invalidation planner to name `Projection.request`,
@@ -119,6 +138,9 @@ site projections are unavailable and trace their input through
 case preserves the independent sibling after its artifact integrity check.
 The explanation contains no input body, raw value or selection labels and
 invokes no study operator. Invalid export pins or stale selections fail closed.
+Pass a third argument of `'energy'` or `'projection'` when the bound port is
+known. The two-argument form infers a port from the data for a single edit.
+Use the two-input planner for a complete checkpoint comparison.
 
 The recovery regression also changes only the selected site and orbital under
 the same source bytes and export digest. Trusted checkpoint recovery reinspects

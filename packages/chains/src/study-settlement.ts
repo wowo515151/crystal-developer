@@ -52,20 +52,13 @@ async function bind(plan: StudyPlan, owner: StudyAttempt) {
   check(bounded(l.maxNodes, 16) && bounded(l.concurrency, 4) && bounded(l.timeoutMs, 300000) &&
     bounded(l.runTimeoutMs, 300000) && bounded(l.maxArtifactBytes, 262144) && bounded(l.maxArtifactDepth, 20) &&
     bounded(l.maxTotalArtifactBytes, 2097152) && Array.isArray(definition.nodes) && definition.nodes.length <= l.maxNodes);
-  // The invalidation planner accepts unversioned identifiers. Retain exact versioned method IDs
-  // in the execution graph and its independent digest, projecting only topology for this check.
-  const topology = { ...definition, nodes: definition.nodes.map(node => {
-    object(node, ['id', 'operator', 'bindings', 'parameters']);
-    check(typeof node.operator === 'string' && /^[A-Za-z][A-Za-z0-9_-]{0,95}(?:@[1-9][0-9]*)?$/.test(node.operator));
-    return { ...node, operator: 'BoundOperator' };
-  }) };
-  const graph = await planMultiChainInvalidation(topology, []);
+  const graph = await planMultiChainInvalidation(definition, []);
   check(canonical(order) === canonical(graph.preservedNodeIds), 'ORDER_MISMATCH');
   const external = new Set(definition.nodes.flatMap(node =>
     node.bindings.flatMap(edge => 'input' in edge ? [edge.input] : [])));
   check(inputs && typeof inputs === 'object' && !Array.isArray(inputs) &&
     canonical(Object.keys(inputs).sort()) === canonical([...external].sort()), 'INPUT_MISMATCH');
-  const definitionSHA256 = await digest(definition), inputsSHA256 = await digest(inputs);
+  const definitionSHA256 = graph.definitionSHA256, inputsSHA256 = await digest(inputs);
   check(plan.definitionSHA256 === definitionSHA256 && plan.inputsSHA256 === inputsSHA256, 'STALE_STUDY');
   return { ...owner, definitionSHA256, inputsSHA256 };
 }

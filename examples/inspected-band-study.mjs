@@ -69,35 +69,42 @@ export function createInspectedBandStudy({ projection, energy }) {
   return Object.freeze({ requests, plan: planFor(inputs), projectInput });
 }
 
-const invalidationDefinition = { schemaVersion: 2, id: 'InspectedBandStudy', nodes: [
-  { id: 'Projection', operator: 'MaterialsProjectBandInspectionV1', parameters: {},
-    bindings: [{ port: 'request', input: 'projection' }] },
-  { id: 'Energy', operator: 'MaterialsProjectBandInspectionV1', parameters: {},
-    bindings: [{ port: 'request', input: 'energy' }] },
-  { id: 'Pair', operator: 'PairV1', parameters: {}, bindings: [
-    { port: 'projection', node: 'Projection', output: 'result' },
-    { port: 'energy', node: 'Energy', output: 'result' }
-  ] }
-], outputs: ['Projection', 'Energy', 'Pair'], limits: { maxNodes: 3, concurrency: 2,
-  timeoutMs: 3000, runTimeoutMs: 12000, maxArtifactBytes: 32768, maxTotalArtifactBytes: 65536, maxArtifactDepth: 20 } };
+/** Compare both bound ports, including unavailable replacements, without executing either branch. */
+export async function planInspectedBandEdits(previousInputs, nextInputs) {
+  const ports = ['energy', 'projection'];
+  for (const inputs of [previousInputs, nextInputs]) {
+    inspectJson(inputs, { maxBytes: 1048576, maxDepth: 20, maxNodes: 80000,
+      maxArrayLength: 1024, maxProperties: 64 });
+    if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs) ||
+        Object.keys(inputs).length !== ports.length || !ports.every(port => Object.hasOwn(inputs, port))) {
+      throw Object.assign(Error('Both study input ports are required.'), { code: 'VALIDATION_FAILED' });
+    }
+  }
+  const edits = ports.filter(input => canonical(previousInputs[input]) !== canonical(nextInputs[input]))
+    .map(input => ({ input, scope: 'descendants', reason: 'Bound study request changed.' }));
+  return planMultiChainInvalidation(definition, edits);
+}
 
 /** Human-readable dependency explanation; validates both inputs, never runs the study graph. */
-export async function explainInspectedBandProjectionChange(previousRequest, nextRequest) {
+export async function explainInspectedBandProjectionChange(previousRequest, nextRequest, boundInput) {
+  if (boundInput !== undefined && !['projection','energy'].includes(boundInput)) {
+    throw Object.assign(Error('Unknown study input.'), { code: 'VALIDATION_FAILED' });
+  }
   const [before, after] = await Promise.all([
     inspectMaterialsProjectBands(previousRequest), inspectMaterialsProjectBands(nextRequest)
   ]);
   const exportDigestChanged = before.exportSHA256 !== after.exportSHA256;
   const inspectionChanged = before.inspectionSHA256 !== after.inspectionSHA256;
-  const selectionChanged = JSON.stringify(before.selection) !== JSON.stringify(after.selection);
+  const selectionChanged = canonical(before.selection) !== canonical(after.selection);
   const projectionAvailableBefore = before.projection !== null;
   const projectionAvailableAfter = after.projection !== null;
   const selectedValueChanged = projectionAvailableBefore && projectionAvailableAfter &&
     before.projection.rawValue !== after.projection.rawValue;
+  const input = boundInput ?? (!projectionAvailableBefore && !projectionAvailableAfter ? 'energy' : 'projection');
   if (!inspectionChanged) return Object.freeze({ changed: false,
-    explanation: 'Projection input bytes match; no dependency step is invalidated.',
+    explanation: 'Inspection identities match; no inspected value changed.',
     invalidatedNodeIds: Object.freeze([]), preservedNodeIds: Object.freeze(['Projection', 'Energy', 'Pair']) });
   const availabilityChanged = projectionAvailableBefore !== projectionAvailableAfter;
-  const input = !projectionAvailableBefore && !projectionAvailableAfter ? 'energy' : 'projection';
   const port = input === 'energy' ? 'Energy.request' : 'Projection.request';
   const kind = availabilityChanged ? 'Projection availability changed; reinspection is required and a selected raw value may be unavailable.' :
     !projectionAvailableBefore ? 'The energy-only selection or exact export bytes changed; site projection values are unavailable.' :
@@ -105,7 +112,7 @@ export async function explainInspectedBandProjectionChange(previousRequest, next
     selectedValueChanged ? 'The selected projected raw value changed.' :
     exportDigestChanged ? 'The exact export bytes changed while the selected projected raw value stayed the same.' :
     'The inspected selection identity changed.';
-  const plan = await planMultiChainInvalidation(invalidationDefinition, [
+  const plan = await planMultiChainInvalidation(definition, [
     { input, scope: 'descendants', reason: kind }
   ]);
   const pairPort = input === 'energy' ? 'Pair.energy' : 'Pair.projection';

@@ -68,12 +68,11 @@ async function rebindSaved(restored, previous, owner, plan) {
   const changes = Object.keys(plan.inputs).sort().filter(key =>
     canonical(priorPlan.inputs[key]) !== canonical(plan.inputs[key]))
     .map(input => ({ input, scope: 'descendants', reason: 'authenticated input value changed' }));
-  const topology = { ...plan.definition, nodes: plan.definition.nodes.map(node => ({ ...node, operator: 'BoundOperator' })) };
-  const invalidation = await planMultiChainInvalidation(topology, changes);
+  const invalidation = await planMultiChainInvalidation(plan.definition, changes);
   const preserved = new Map();
   for (const [id, row] of restored.saved) {
     if (invalidation.preservedNodeIds.includes(id)) {
-      checkMultiChainNodeRetention(invalidation, id, invalidation.definitionSHA256);
+      checkMultiChainNodeRetention(invalidation, id, priorPlan.definitionSHA256);
       preserved.set(id, row);
     }
   }

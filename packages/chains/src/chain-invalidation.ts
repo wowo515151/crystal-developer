@@ -30,6 +30,9 @@ function reject(reason: string): never {
   throw Object.assign(new Error('Chain definition rejected: ' + reason), { code: 'VALIDATION_FAILED' });
 }
 const identifier = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(value);
+// Keep the admitted method version in the definition digest. Ports and node IDs use the narrower grammar.
+const operatorId = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Za-z][A-Za-z0-9_-]{0,95}(?:@[1-9][0-9]*)?$/.test(value);
 function exact(value: unknown, keys: string[]): void {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
       Object.keys(value).length !== keys.length || keys.some(key => !Object.hasOwn(value, key))) reject('fields');
@@ -56,7 +59,7 @@ export async function planMultiChainInvalidation(definition: MultiChainInvalidat
   const directInputs = new Map<string, Set<string>>();
   for (const raw of definition.nodes) {
     exact(raw, ['id', 'operator', 'parameters', 'bindings']);
-    if (!identifier(raw.id) || !identifier(raw.operator) || nodes.has(raw.id) ||
+    if (!identifier(raw.id) || !operatorId(raw.operator) || nodes.has(raw.id) ||
         !raw.parameters || typeof raw.parameters !== 'object' || Array.isArray(raw.parameters) ||
         !Array.isArray(raw.bindings) || !raw.bindings.length) reject('invalidation node');
     nodes.set(raw.id, raw);
@@ -118,8 +121,9 @@ export async function planMultiChainInvalidation(definition: MultiChainInvalidat
   const invalidated = order.filter(id => reasons.has(id)).map(nodeId => Object.freeze({
     nodeId, reasons: Object.freeze([...reasons.get(nodeId)!.values()])
   }));
+  const edits = changes.map(change => Object.freeze({ ...change }));
   return freeze({ schema: 'typed-chain-invalidation@1' as const, definitionId: definition.id,
-    definitionSHA256: await hash(definition), changes: Object.freeze(changes.map(change => Object.freeze({ ...change }))),
+    definitionSHA256: await hash(definition), changes: Object.freeze(edits),
     invalidated: Object.freeze(invalidated), preservedNodeIds: Object.freeze(order.filter(id => !reasons.has(id))),
     reusePolicy: 'refuse-invalidated; recheck-definition-and-artifact-before-retaining-independent' as const });
 }

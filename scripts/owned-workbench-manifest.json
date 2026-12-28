@@ -1519,7 +1519,7 @@
     },
     {
       "path": "packages/chains/src/chain-invalidation.ts",
-      "sha256": "e06167c75a7ce441796a0261129b0c7caa97a3f8204617acf015a4f97cc8ab54"
+      "sha256": "ee9cd6b503609445c7122c0dc0bfe88c5b961c296d0f55e599f7e91f73b25263"
     },
     {
       "path": "packages/sdk/src/chain-invalidation-browser.mjs",
@@ -1587,7 +1587,7 @@
     },
     {
       "path": "packages/chains/src/study-settlement.ts",
-      "sha256": "38fed6734f214a38decbc3b6cac933ea4ee806c7f7a29010c3bcdc1aa3979003"
+      "sha256": "04a39cc6e0a248996b987f8f8bb627c8691eb368a2925d05b21207ac6776b71e"
     },
     {
       "path": "packages/chains/src/graph-study-observation.ts",

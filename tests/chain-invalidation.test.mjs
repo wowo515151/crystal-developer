@@ -60,18 +60,41 @@ test('structure change invalidates the whole study while state-grid change keeps
   assert.ok(grid.preservedNodeIds.includes('transportReport'));
 });
 
+test('versioned plans bind the exact method and capture edit reasons before hashing', async () => {
+  const graph = structuredClone(definition);
+  graph.nodes[0].operator = 'Geometry@1';
+  const edits = [{ input: 'transportMesh', scope: 'descendants', reason: 'Mesh changed.' }];
+  const pending = planMultiChainInvalidation(graph, edits);
+  edits[0].input = 'structure';
+  edits[0].reason = 'Different edit.';
+  graph.nodes[0].operator = 'Geometry@2';
+  const saved = await pending;
+  assert.equal(saved.changes[0].input, 'transportMesh');
+  assert.deepEqual(saved.invalidated[0].reasons, saved.changes);
+  const current = await planMultiChainInvalidation(graph, saved.changes);
+  assert.notEqual(current.definitionSHA256, saved.definitionSHA256);
+  assert.throws(() => checkMultiChainNodeRetention(current, 'geometry', saved.definitionSHA256),
+    { code: 'STALE_DEFINITION' });
+  for (const operator of ['Geometry@0', 'Geometry@01', 'Geometry@', 'Geometry@1@2', 'Geometry@1.0']) {
+    graph.nodes[0].operator = operator;
+    await assert.rejects(planMultiChainInvalidation(graph, []), { code: 'VALIDATION_FAILED' });
+  }
+});
+
 test('native SDK and serialized agent return the same typed invalidation plan', async () => {
+  const versioned = structuredClone(definition);
+  versioned.nodes[0].operator = 'Geometry@12';
   const changes = [{ input: 'transportMesh', scope: 'descendants', reason: 'Mesh changed.' }];
-  const native = await planMultiChainInvalidation(definition, changes);
-  assert.deepEqual(await planBrowserMultiChainInvalidation(definition, changes), native);
+  const native = await planMultiChainInvalidation(versioned, changes);
+  assert.deepEqual(await planBrowserMultiChainInvalidation(versioned, changes), native);
   const command = JSON.stringify({ protocolVersion: 1, requestId: 'invalidation-parity',
-    method: 'studies.planMultiChainInvalidation', arguments: [{ definition, changes }] });
+    method: 'studies.planMultiChainInvalidation', arguments: [{ definition:versioned, changes }] });
   const agent = JSON.parse(await dispatchChainInvalidationAgent(command));
   assert.equal(agent.ok, true);
   assert.equal(agent.requestId, 'invalidation-parity');
   assert.deepEqual(agent.value, native);
   const staleCommand = JSON.stringify({ protocolVersion: 1, requestId: 'stale-check',
-    method: 'studies.checkMultiChainNodeRetention', arguments: [{ definition, changes, nodeId: 'transport',
+    method: 'studies.checkMultiChainNodeRetention', arguments: [{ definition:versioned, changes, nodeId: 'transport',
       previousDefinitionSHA256: native.definitionSHA256 }] });
   assert.equal(JSON.parse(await dispatchChainInvalidationAgent(staleCommand)).error.code, 'STALE_DEPENDENCY');
   const aborted = new AbortController(); aborted.abort();
