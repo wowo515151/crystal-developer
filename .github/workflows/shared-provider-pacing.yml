@@ -47,7 +47,7 @@ jobs:
           [[ "$(sha256sum dataviewer/clients/optimade.mjs | cut -d' ' -f1)" == "ee4d174d2ec023ae1add345893dc68ca1403688e2eb75efe61bd715b18ace7f5" ]]
           [[ "$(sha256sum dataviewer/crystal/lattice.mjs | cut -d' ' -f1)" == "bf6813dceb2d5f444847aca91e09b4a9a092cef122dc8d8ac9603ce252c662c4" ]]
           [[ "$(sha256sum packages/data/src/cod-crystal-lookup.mjs | cut -d' ' -f1)" == "2556f6dd3171a0ca6acad0047e544efca729a61c8e585eeb9d47e2c726e2283a" ]]
-          [[ "$(sha256sum scripts/owned-workbench-manifest.json | cut -d' ' -f1)" == "32e5c7f0d0086aca579bcd42e5c29e2affd3e4a25f68e6016f3b61720c356d3d" ]]
+          [[ "$(sha256sum scripts/owned-workbench-manifest.json | cut -d' ' -f1)" == "938246e3291c82b222cde8ed6dffdeba4c0c66d728e06ee96e9ac1e1aa48edab" ]]
           [[ "$(sha256sum tests/shared-provider-pacing.test.mjs | cut -d' ' -f1)" == "6c006ce514ae9163c005a3e7a56c5445f4ed28818a4d85723200860549d2ed3e" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN NODE_OPTIONS NODE_PATH
       - name: Exercise real adapters with authored HTTP responses

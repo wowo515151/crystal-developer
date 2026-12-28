@@ -45,11 +45,11 @@ jobs:
           [[ "$(sha256sum dataviewer/clients/pubchem-pacing.mjs | cut -d' ' -f1)" == "fe45cd55a43a6584869e92d5051715d69edd33a9ffb08c7fb718217932bdbf3f" ]]
           [[ "$(sha256sum dataviewer/clients/provider-pacing.mjs | cut -d' ' -f1)" == "2a1a797be6dd20eadbfe8079e6f33f94b215c8f0971a0e4239e69f21e81890ad" ]]
           [[ "$(sha256sum apps/web/owned-workbench/pubchem-lookup.mjs | cut -d' ' -f1)" == "556b5476f2bc4ea2940c5c37e91c899569924b1b2f23cade882e6e7a9d62c568" ]]
-          [[ "$(sha256sum packages/data/src/pubchem-lookup.mjs | cut -d' ' -f1)" == "184bc66dc71f870d369ceadb42ef7e05182230dbb114a600a2b041c739e40924" ]]
+          [[ "$(sha256sum packages/data/src/pubchem-lookup.mjs | cut -d' ' -f1)" == "ad2dedf6c58f5d924808549123a5055f27ff8a1ebca5c96c6cd83f57fb488e96" ]]
           [[ "$(sha256sum packages/chains/src/chain-a-acquisition.ts | cut -d' ' -f1)" == "37c4767752e58d88d2db319f65f9264bf0760c6dd03be43ed09b6b82c6ab63ca" ]]
           [[ "$(sha256sum packages/chains/src/chain-a-data.ts | cut -d' ' -f1)" == "4515c48ea481c0014e32aecece2c2fcca0571c170cd7a3268f914bf8d4469c96" ]]
           [[ "$(sha256sum packages/chains/src/pubchem-identity-data.ts | cut -d' ' -f1)" == "78360d26a6c3213ae642adb323843819cdaf4a6203c531e4b50ffa0bd93f024d" ]]
-          [[ "$(sha256sum scripts/owned-workbench-manifest.json | cut -d' ' -f1)" == "8ac41523a1c64c6bd6928217d78d440d11b7b45b2522d485e29693c513457f71" ]]
+          [[ "$(sha256sum scripts/owned-workbench-manifest.json | cut -d' ' -f1)" == "938246e3291c82b222cde8ed6dffdeba4c0c66d728e06ee96e9ac1e1aa48edab" ]]
           [[ "$(sha256sum tests/pubchem-shared-service.test.mjs | cut -d' ' -f1)" == "50b0c1dfe73048f83471cdb88e822b2a2a9a7a65238df2a738c9ab026d9d8041" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN NODE_OPTIONS NODE_PATH
       - name: Exercise shared service and web compatibility with authored responses
