@@ -33,6 +33,68 @@ const definition = (await loadInspectedBandStudy()).plan.definition;
 const planFor = (inputs, graph = definition) => ({ definition: graph, order: graph.nodes.map(node => node.id), inputs,
   definitionSHA256: digest(graph), inputsSHA256: digest(inputs) });
 
+test('an edited checkpoint is rejected before dispatch while a projection-only edit reuses its energy sibling', async () => {
+  const study = await loadInspectedBandStudy();
+  const inputs = { projection: study.requests.projection, energy: study.requests.energy };
+  const priorPlan = planFor(inputs);
+  const calls = [];
+  const makeHost = () => {
+    let held = null;
+    return {
+      authorize: () => true,
+      async invoke(node, parents, signal, ports) {
+        calls.push(node.id);
+        return study.invoke(node, parents, signal, ports);
+      },
+      publish(text, custody, previous) {
+        assert.equal(previous, held?.custody.checkpointSHA256 ?? null);
+        held = { text, custody: structuredClone(custody) };
+        return true;
+      },
+      readCustody: () => held
+    };
+  };
+  const sourceHost = makeHost();
+  await runCheckpointedStudy(priorPlan, owner('CheckpointOriginal'), sourceHost);
+  const prior = structuredClone(sourceHost.readCustody());
+
+  const alteredRecord = JSON.parse(prior.text);
+  alteredRecord.completed[0].receipt = { fixtureOnly: true, altered: true };
+  let lookupCount = 0;
+  calls.length = 0;
+  const rejectedHost = { ...makeHost(), authenticateInputRebind() { lookupCount++; return null; } };
+  await assert.rejects(runCheckpointedStudy(priorPlan, owner('CheckpointAltered'), rejectedHost, {
+    text: canonical(alteredRecord), custody: prior.custody
+  }), { code: 'STALE_CHECKPOINT' });
+  assert.deepEqual(calls, [], 'a receipt edit inside the pinned checkpoint cannot reach any operator');
+  assert.equal(lookupCount, 0, 'a stale checkpoint cannot enter the selective-rebind path');
+  assert.equal(rejectedHost.readCustody(), null, 'a rejected checkpoint cannot publish a replacement');
+
+  const editedProjection = structuredClone(inputs.projection);
+  const source = JSON.parse(editedProjection.sourceText);
+  source.projections['1'][1][2][1][2] = 2.25;
+  source.sourceSHA256 = hash('projection-only checkpoint fixture edit');
+  editedProjection.sourceText = JSON.stringify(source);
+  editedProjection.expected.exportSHA256 = hash(editedProjection.sourceText);
+  editedProjection.expected.sourceSHA256 = source.sourceSHA256;
+  editedProjection.expected.sourceChecks[0].rawValue = 2.25;
+  const changedInputs = { projection: editedProjection, energy: inputs.energy };
+  assert.equal(canonical(changedInputs.energy), canonical(inputs.energy));
+  assert.equal(editedProjection.expected.structureSHA256, inputs.projection.expected.structureSHA256);
+  const changedPlan = planFor(changedInputs);
+  const selectiveHost = makeHost();
+  selectiveHost.authenticateInputRebind = () => ({ owner: owner('CheckpointOriginal'), preflight: priorPlan });
+  const selective = await runCheckpointedStudy(changedPlan, owner('ProjectionOnly'), selectiveHost, prior);
+  const clean = await runCheckpointedStudy(changedPlan, owner('ProjectionOnlyClean'), makeHost());
+  assert.deepEqual(selective.reused, ['Energy']);
+  assert.deepEqual(selective.dispatched, ['Projection', 'Pair']);
+  assert.deepEqual(selective.settlement.outputs, clean.settlement.outputs);
+  assert.deepEqual(selective.settlement.results, clean.settlement.results);
+  assert.deepEqual(selective.settlement.outputs.find(row => row.id === 'Energy'),
+    (await runCheckpointedStudy(priorPlan, owner('EnergyOriginal'), makeHost())).settlement.outputs
+      .find(row => row.id === 'Energy'));
+});
+
 test('study operator distinguishes disagreement at one occurrence from an incompatible energy reference', async () => {
   const study = await loadInspectedBandStudy();
   const { projection, energy } = study.requests;
