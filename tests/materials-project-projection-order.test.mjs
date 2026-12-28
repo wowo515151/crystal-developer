@@ -118,3 +118,38 @@ test('two local receipts report only the diagnostic, even when a private sibling
   assert.equal(wrongMode.stdout,'');
   assert.equal(wrongMode.stderr.trim(),'BAND_SELECTION_REJECTED VALIDATION_FAILED');
 });
+
+test('errors-only pair summary hides successful sibling diagnostics and sorts unique errors', t => {
+  const dir=mkdtempSync(join(tmpdir(),'band-pair-order-errors-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const cli=fileURLToPath(new URL('../apps/headless/commands/materials-project-bands.mjs',import.meta.url));
+  const file=name=>fileURLToPath(new URL(name,example));
+  const good=[file('receipt.json'),file('slice.json')],ambiguous=[file('receipt-diagonal-only.json'),file('slice.json')];
+  const run=paths=>spawnSync(process.execPath,[cli,'check-order-pair','--errors-only',...paths],{encoding:'utf8',timeout:5000});
+  const broken=join(dir,'private-sentinel.json');writeFileSync(broken,'{"private":"local-owner-sentinel"}',{flag:'wx'});
+  const stale=join(dir,'changed-slice.json');writeFileSync(stale,readFileSync(good[1],'utf8')+' ',{flag:'wx'});
+  for(const [bad,sibling,code] of [[[broken,good[1]],good,'VALIDATION_FAILED'],[[good[0],stale],ambiguous,'STALE_SELECTION']]) {
+    const out=run([...bad,...sibling]);
+    assert.equal(out.status,0,out.stderr);assert.equal(out.stderr,'');
+    assert.deepEqual(JSON.parse(out.stdout),{errors:[code]});
+    assert.equal(out.stdout.includes('transpose-distinguished'),false);
+    assert.equal(out.stdout.includes('ambiguous-square'),false);
+    assert.equal(out.stdout.includes('private-owner-sentinel'),false);
+  }
+  const both=run([broken,good[1],good[0],stale]);
+  assert.equal(both.status,0,both.stderr);
+  assert.deepEqual(JSON.parse(both.stdout),{errors:['STALE_SELECTION','VALIDATION_FAILED']});
+  const empty=run([...good,...good]);
+  assert.equal(empty.status,0,empty.stderr);assert.deepEqual(JSON.parse(empty.stdout),{errors:[]});
+  for(const args of [
+    ['inspect-pair','--errors-only',...good,...good],
+    ['check-order-pair',...good,'--errors-only',...good.slice(0,1)],
+    ['check-order-pair','--errors-only','--errors-only',...good,...good],
+    ['inspect','--errors-only'],
+    ['agent','--errors-only'],
+  ]) {
+    const out=spawnSync(process.execPath,[cli,...args],{encoding:'utf8',timeout:5000,input:'{"private":"sentinel"}'});
+    assert.equal(out.status,1);assert.equal(out.stdout,'');
+    assert.equal(out.stderr.trim(),'BAND_SELECTION_REJECTED VALIDATION_FAILED');
+  }
+});

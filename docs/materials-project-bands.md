@@ -259,6 +259,23 @@ The order of the diagnoses can still identify a private comparison.
 Use invented records in support examples. The detailed inspect-pair mode
 below prints the successful sibling even if the other one fails.
 
+For a support log that must hide successful sibling diagnostics, insert
+`--errors-only` immediately after `check-order-pair`:
+
+```powershell
+node apps/headless/commands/materials-project-bands.mjs check-order-pair --errors-only `
+  "$base/receipt.json" "$base/slice.json" `
+  "$base/receipt-diagonal-only.json" "$base/slice.json"
+```
+
+This emits only `{"errors":[]}` when neither input has an error code, or a
+sorted array of unique unavailable codes, such as
+`{"errors":["STALE_SELECTION"]}`. An empty array reports no input error codes;
+it does not qualify either diagnostic. The output has no phase order, labels,
+success status or sibling result. The option is valid only in this position
+for `check-order-pair`; duplicate or misplaced uses fail before any files are
+read and write no standard output.
+
 ## Inspect two independently supplied phase pairs
 
 Use `inspect-pair` with a receipt path and slice path for each input:

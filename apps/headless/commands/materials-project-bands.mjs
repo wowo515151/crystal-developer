@@ -58,6 +58,8 @@ async function readPhase(selectionPath,slicePath) {
 
 try {
   const args = process.argv.slice(2);
+  const errorsOnly=args[0]==='check-order-pair'&&args[1]==='--errors-only'&&args.length===6;
+  if(args.slice(1).includes('--errors-only')&&!errorsOnly) throw Error();
   let output;
   if (args.length===1 && args[0]==='agent') {
     output = await dispatchMaterialsProjectBandsAgent(await readText(process.stdin,limit),controller.signal);
@@ -67,16 +69,19 @@ try {
     const sourceText = await readText(process.stdin,limit);
     const inspect = args[0]==='check-order' ? inspectProjectionOrder : inspectMaterialsProjectBands;
     output = JSON.stringify(await inspect({...receipt,sourceText},controller.signal));
-  } else if (args.length===5 && (args[0]==='inspect-pair' || args[0]==='check-order-pair')) {
-    if (args.slice(1).some(arg => !arg || arg.startsWith('--') ||
+  } else if ((args.length===5 || errorsOnly) && (args[0]==='inspect-pair' || args[0]==='check-order-pair')) {
+    const paths=errorsOnly?args.slice(2):args.slice(1);
+    if (paths.some(arg => !arg || arg.startsWith('--') ||
         arg==='inspect-pair' || arg==='check-order-pair')) throw Error();
     const phases=[];
-    for (const [selectionPath,slicePath] of [[args[1],args[2]],[args[3],args[4]]]) {
+    for (const [selectionPath,slicePath] of [[paths[0],paths[1]],[paths[2],paths[3]]]) {
       try { phases.push(await readPhase(selectionPath,slicePath)); }
       catch(error) { phases.push({readFailure:error?.code??'VALIDATION_FAILED'}); }
     }
     const inspectPair = args[0]==='check-order-pair' ? inspectProjectionOrderPair : inspectMaterialsProjectBandPair;
-    output=JSON.stringify(await inspectPair(phases,controller.signal));
+    const result=await inspectPair(phases,controller.signal);
+    output=errorsOnly?JSON.stringify({errors:[...new Set(result.phases
+      .filter(phase=>phase.status==='unavailable').map(phase=>phase.code))].sort()}):JSON.stringify(result);
   } else throw Error();
   const outputLimit=args[0]==='inspect-pair' ? 2*65536+1024 : 65536;
   if (Buffer.byteLength(output)>outputLimit) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});
