@@ -14,6 +14,14 @@ const sources = Object.freeze([
     reason: 'The archive describes band structures for a subset, but does not establish a small member, any exact target match, or site/orbital-projected values. No member bytes were acquired.'
   }),
   Object.freeze({
+    id: 'published-rutile-bzw-lca-gaps', label: 'Published bulk-rutile LDA/BZW numerical reference',
+    primaryUrl: 'https://arxiv.org/abs/1011.1315',
+    license: 'reference facts only; no data-member reuse is asserted',
+    bandVectors: 'published-gap-and-cell-values', projections: 'qualitative-valence-hybridization-only',
+    exactTargets: 'rutile-phase-reference; exact-task-match-unverified', state: 'published-reference-only',
+    reason: 'The open paper reports bulk rutile LDA/BZW gaps and optimized cell parameters. Method and exact calculation identity differ or remain unbound; this is not a project score or validation.'
+  }),
+  Object.freeze({
     id: 'ntu-published-procar-excerpt', label: 'NTU published PROCAR excerpt (partial facts)',
     primaryUrl: 'https://www.cc.ntu.edu.tw/chinese/epaper/0047/20181220_4709.html',
     license: 'no reuse license established; facts-only reference',

@@ -9,6 +9,7 @@ Use the CLI with `node scripts/inspect-periodic-band-sources.mjs source-first al
 | Source | Evidence and terms | Why it is not enrolled |
 | --- | --- | --- |
 | Materials Cloud MC2D v3 | The archive description says band structures exist for a subset, and names CC BY 4.0. The MC2D index page describes 2,702 entries and exposes structure/property APIs. | No exact target membership or small member identity was established; orbital/site projections are not documented in the reviewed description. No bytes acquired. |
+| Bulk rutile LDA/BZW paper | An open paper reports a 2.95 eV indirect Γ→R gap, a 3.05 eV direct Γ gap, lattice parameters and qualitative O 2p–Ti 3d valence hybridization. | Useful phase-specific numerical screening context, but its method and exact task identity are not matched to the retained selection. It provides no site-resolved projection state. |
 | NTU published PROCAR excerpt | A university article page includes an indexed PROCAR image description with one k/band state and aggregate per-ion s/p/d rows. | The original PROCAR/EIGENVAL files are unavailable; this is one figure excerpt, not an enrolled band dataset. The page has no established reuse license. Calculation identity, site species, spin, and energy zero are unresolved. |
 | 2DMatPedia v3 | Its paper describes 2D structures and band-structure calculations and identifies a JSON collection. | Member-level reuse terms, target membership, and site/orbital projections were not established from the reviewed page. No bytes acquired. |
 | AFLOW band JSON | AFLOW documentation and examples expose band JSON. Its published terms restrict use to scientific, academic, and non-commercial purposes. | Project-use scope and per-site/orbital projection records are not established. No data acquired. |
@@ -29,6 +30,8 @@ For Si targets `JVASP-1002` and `mp-149`, the inspector shows the cited Gamma/X/
 
 For `JVASP-5`, the inspector keeps the printed GW direct R gap (4.45 eV) separate from the Gamma-to-R indirect gap (3.34 eV); rounded R levels yield 4.46 eV. For `JVASP-48`, it reports the published graphite K valence-band separation (ARPES 0.71 ± 0.015 eV; GW 0.71 eV; LDA 0.62 eV). These are reference facts and screening arithmetic only.
 
+The rutile screen also exposes Ekuma and Bagayoko's open LDA/BZW bulk calculation: indirect Γ→R gap 2.95 eV, direct Γ gap 3.05 eV, `a=4.65 Å`, `c=2.97 Å`, oxygen internal parameter `u=0.3051`, and bulk modulus 215 GPa. The abstract identifies non-relativistic ground-state LDA with an LCAO basis and reports O 2p–Ti 3d hybridization in the valence bands. This is phase-specific numerical context only; it does not establish a shared geometry, functional, task, spin, or site-projection match with `JVASP-5`.
+
 For the silicon context, the inspector also surfaces the NTU page's indexed PROCAR image description as partial printed facts. It reports 8 k-points, 16 bands, 2 ions; k-point 1 `(0.5, 0.5, 0.5)` with weight `0.125`; band 1 at `−3.53234595 eV`, occupation 2; and the printed aggregate s/p/d/total rows in thousandths of raw weight: ion 1 `[221, 13, 0, 234]`, ion 2 the same, printed sum `[442, 26, 0, 468]`. The EIGENVAL figure rounds to `−3.532346 eV`; displayed row and column totals agree. No spin, energy zero, per-m orbital values, ion species, or project score is inferred. The accompanying text says silicon primitive cell, but the EIGENVAL header says `Li32Si32`; prose says 40 k-points at weight `.025`, while both shown excerpts report 8 at `.125`. Those conflicts and unavailable original parent files block calculation identity and exact task binding. The remaining projection outside the printed channels is left unassigned. This is not an admitted example.
 
 Primary references screened:
@@ -43,6 +46,7 @@ Primary references screened:
 - [Materials Project API examples, including silicon mp-149 band structures](https://docs.materialsproject.org/downloading-data/using-the-api/examples)
 - [Qiao et al., silicon PAO projectability](https://arxiv.org/pdf/2303.07877) and [the referenced Materials Cloud archive record](https://archive.materialscloud.org/records/jwgcf-wv697)
 - [NTU VASP article with PROCAR/EIGENVAL figures](https://www.cc.ntu.edu.tw/chinese/epaper/0047/20181220_4709.html)
+- [Ekuma and Bagayoko, open bulk-rutile LDA/BZW reference](https://arxiv.org/abs/1011.1315)
 - [Scoped local NTU figure-fact observation](../.runtime/cd064-ntu-printed-projection-20261228-v1/state.json), SHA-256 `5791fa77ca91ee54e97adf7f5bfd8373bc89cc992bbbbbf0ecdf8aff890ae00`
 - [Independent compiled published anchor observations](../.runtime/cd067-published-anchor-facts-20261228-v1/observations.json) (digest above)
 

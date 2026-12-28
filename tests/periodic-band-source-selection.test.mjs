@@ -7,7 +7,7 @@ import { calculatePublishedSiDifferencesMilliEV, inspectPublishedBandScreening, 
 test('source-first and exact-record selection stay offline and explicit about evidence gaps', async () => {
   const all = await inspectPeriodicBandSources({ mode: 'source-first', targetId: null });
   assert.equal(all.schema, 'periodic-band-source-selection@1');
-  assert.equal(all.rows.length, 8);
+  assert.equal(all.rows.length, 9);
   assert.equal(all.rows.find(row => row.id === 'materialscloud-mc2d-v3').bandVectors, 'documented-for-subset');
   assert.equal(all.rows.find(row => row.id === 'materialscloud-mc2d-v3').projections, 'not-documented');
   assert.equal(all.rows.find(row => row.id === 'aflow-band-json').state, 'withheld');
@@ -80,4 +80,21 @@ test('published numeric and orbital scalar anchors remain screening-only with am
   assert.ok(excerpt.unsupported.some(reason => reason.includes('40 points')));
   assert.equal(publishedNTUProcarExcerpt.ionCount, 2);
   assert.equal(inspectPublishedBandScreening('JVASP-48').ntuPrintedProcar, null);
+});
+
+test('second-phase bulk-rutile paper values are exposed as method-specific screening reference only', async () => {
+  const result = await inspectPeriodicBandSources({ mode: 'record-first', targetId: 'JVASP-5' });
+  const reference = result.publishedScreening.anchor.secondaryPublishedReference;
+  assert.equal(result.publishedScreening.anchorId, 'rutileTiO2');
+  assert.equal(reference.indirectGapEV, 2.95);
+  assert.equal(reference.indirectTransition, 'Gamma to R');
+  assert.equal(reference.directGapGammaEV, 3.05);
+  assert.equal(reference.latticeAAngstrom, 4.65);
+  assert.equal(reference.latticeCAngstrom, 2.97);
+  assert.equal(reference.oxygenInternalParameter, 0.3051);
+  assert.match(reference.method, /LDA.*LCAO.*BZW/);
+  assert.match(reference.scope, /exact task identity unverified/);
+  assert.equal(result.publishedScreening.projectScore, null);
+  assert.equal(result.publishedScreening.holdoutAdmission, 'none');
+  assert.ok(result.rows.some(row => row.id === 'published-rutile-bzw-lca-gaps' && row.state === 'published-reference-only'));
 });

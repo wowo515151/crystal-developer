@@ -43,7 +43,21 @@ export const publishedBandAnchorEvidence = Object.freeze({
       ldaValence: Object.freeze([0, -1.06, -1.04]), ldaConduction: Object.freeze([1.75, 1.8, 1.78]),
       gwValence: Object.freeze([0, -1.15, -1.12]), gwConduction: Object.freeze([3.38, 3.4, 3.34]),
       gwDirectPrinted: Object.freeze([3.38, 4.55, 4.45]), gwGammaToR: 3.34,
-      ambiguity: 'The printed direct R gap 4.45 eV is separate from the Gamma-to-R indirect gap 3.34 eV; rounded R levels yield 4.46 eV.'
+      ambiguity: 'The printed direct R gap 4.45 eV is separate from the Gamma-to-R indirect gap 3.34 eV; rounded R levels yield 4.46 eV.',
+      secondaryPublishedReference: Object.freeze({
+        source: 'C. E. Ekuma and D. Bagayoko, Ab-initio Electronic and Structural Properties of Rutile Titanium Dioxide',
+        reference: 'https://arxiv.org/abs/1011.1315',
+        method: 'non-relativistic ground-state LDA, LCAO, BZW method',
+        indirectGapEV: 2.95,
+        indirectTransition: 'Gamma to R',
+        directGapGammaEV: 3.05,
+        latticeAAngstrom: 4.65,
+        latticeCAngstrom: 2.97,
+        oxygenInternalParameter: 0.3051,
+        bulkModulusGPa: 215,
+        qualitativeCharacter: 'O 2p–Ti 3d hybridization in valence bands',
+        scope: 'open-paper bulk-rutile reference; different method and exact task identity unverified; screening only'
+      })
     }),
     graphite: Object.freeze({
       source: 'GW graphite table I', reference: 'https://pure.rug.nl/ws/portalfiles/portal/6714002/2008PhysRevLettGruneis.pdf',
