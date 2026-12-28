@@ -11,7 +11,7 @@ const uploads = ['AuthoredFixtureUpload000001', 'AuthoredFixtureUpload000002'];
 const supported = { id: 'AuthoredFixtureControl000001', uploadId: 'AuthoredFixtureUploadControl01' };
 const allIds = [supported.id, ...ids], allUploads = [supported.uploadId, ...uploads];
 const json = value => new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' } });
-function fixture({ wrongUpload = false, rights = 'CC BY 4.0', axes = [1, 1, 1], onRequest = () => {}, magnesium = false } = {}) {
+function fixture({ wrongUpload = false, rights = 'CC BY 4.0', axes = [1, 1, 1], onRequest = () => {}, magnesium = false, fractional = undefined, omitAxes = false } = {}) {
   const formula = magnesium ? 'MgO' : 'ZnO', reduced = magnesium ? 'MgO' : 'OZn';
   const metal = magnesium ? 'magnesium' : 'zinc';
   return async (url, init) => {
@@ -28,11 +28,12 @@ function fixture({ wrongUpload = false, rights = 'CC BY 4.0', axes = [1, 1, 1], 
       return json({ entries: { [id]: { archive: { metadata: { entry_id: id,
         upload_id: wrongUpload ? 'wrong-upload' : allUploads[index], license: rights, optimade: {
           chemical_formula_descriptive: formula, chemical_formula_reduced: reduced, nsites: 2,
-          lattice_vectors: [[2.8, 0, 0], [0, 2.8, 0], [0, 0, 3]], dimension_types: axes,
+          lattice_vectors: [[2.8, 0, 0], [0, 2.8, 0], [0, 0, 3]], ...(omitAxes ? {} : { dimension_types: axes }),
           species_at_sites: ['oxygen', metal], species: [
             { name: 'oxygen', chemical_symbols: ['O'], concentration: [1] },
             { name: metal, chemical_symbols: [magnesium ? 'Mg' : 'Zn'], concentration: [1] }],
-          cartesian_site_positions: [[0, 0, 0], [1.4 + index * 0.1, 1.4, 1.5]]
+          cartesian_site_positions: [[0, 0, 0], [1.4 + index * 0.1, 1.4, 1.5]],
+          ...(fractional ? { fractional_site_positions: [[0, 0, 0], [fractional, 0.5, 0.5]] } : {})
         } } } } } });
     }
     throw Error('Unexpected endpoint');
@@ -189,6 +190,25 @@ test('explicit selections retain distinct identities, source declarations and no
   assert.notEqual(results[0].normalizedXYZSHA256, results[1].normalizedXYZSHA256);
   const byId = await command('nomad.data.search', { id: ids[1] }, options);
   assert.deepEqual(byId.value.results.map(row => row.id), [ids[1]]);
+});
+
+test('SDK and serialized agent preserve optional fractional precision and report missing periodic declarations', async () => {
+  const query = { id: ids[0] }, id = ids[0];
+  const first = await inspectNomadPeriodicData({ query, id }, { fetchImpl: fixture({ fractional: 1.5 / 2.8 + 0.0000001 }) });
+  const agent = await command('nomad.data.inspect', { query, id }, { fetchImpl: fixture({ fractional: 1.5 / 2.8 + 0.0000001 }) });
+  const second = await inspectNomadPeriodicData({ query, id }, { fetchImpl: fixture({ fractional: 1.5 / 2.8 + 0.0000002 }) });
+  assert.equal(agent.ok, true);
+  assert.equal(agent.value.record.data, first.record.data);
+  assert.deepEqual(agent.value.record.metadata.sourceGeometryBinding, first.record.metadata.sourceGeometryBinding);
+  assert.equal(first.record.data, second.record.data);
+  assert.notDeepEqual(first.record.metadata.sourceGeometryBinding.fractionalPositions,
+    second.record.metadata.sourceGeometryBinding.fractionalPositions);
+  assert.equal(first.record.metadata.sourceGeometryBinding.dualRepresentationCheck.status, 'consistent-within-tolerance');
+  const missingAxes = await inspectNomadPeriodicData({ query, id }, { fetchImpl: fixture({ omitAxes: true, fractional: 1.5 / 2.8 }) });
+  assert.equal(missingAxes.record.metadata.sourceGeometryBinding.periodicAxes, null);
+  assert.equal(missingAxes.record.metadata.sourceGeometryBinding.periodicAxesStatus, 'not-supplied');
+  assert.equal(missingAxes.eligibility.periodic3D, false);
+  assert.equal(missingAxes.record.metadata.sourceGeometryBinding.sourceOrigin.status, 'not-supplied-by-OPTIMADE-attributes');
 });
 
 test('negative identity, rights, dimensionality and late cancellation remain inert', async () => {

@@ -23,6 +23,63 @@ function validCell(value: unknown): value is number[][] {
 function validDimensions(value: unknown): value is [0 | 1, 0 | 1, 0 | 1] {
   return Array.isArray(value) && value.length === 3 && value.every(item => Number.isInteger(item) && (item === 0 || item === 1));
 }
+const sourceGeometryAbsToleranceAngstrom = 1e-6;
+const sourceGeometryRelTolerance = 1e-10;
+function validSourceGeometryBinding(value: unknown, data: string, count: number): boolean {
+  const binding = object(value);
+  if (!binding || !exactKeys(binding, ['schema','kind','parsedNumberPrecision','coordinateUnits','sourcePositionBasis','sourceOrigin','translationHandling','orderedSites','sourceLatticeVectors','sourceLatticePresence','periodicAxes','periodicAxesStatus','cartesianPositions','fractionalPositions','fractionalPositionsStatus','dualRepresentationCheck','displayTransform'])
+    || binding.schema !== 1 || binding.kind !== 'crystaldeveloper.optimade-source-geometry-binding'
+    || binding.parsedNumberPrecision !== 'finite IEEE-754 numbers parsed from JSON; original decimal tokens and response bytes were not retained'
+    || binding.coordinateUnits !== 'angstrom' || !['cartesian','fractional-transformed-by-source-lattice'].includes(String(binding.sourcePositionBasis))
+    || canonical(binding.sourceOrigin) !== canonical({ status: 'not-supplied-by-OPTIMADE-attributes' })
+    || canonical(binding.translationHandling) !== canonical({ status: 'no-periodic-wrapping-or-translation-equivalence-applied', sourceImagesPreserved: true })
+    || !Array.isArray(binding.orderedSites) || binding.orderedSites.length !== count
+    || binding.sourceLatticeVectors !== null && !validCell(binding.sourceLatticeVectors)
+    || !['supplied-valid','supplied-malformed-or-unknown','not-supplied'].includes(String(binding.sourceLatticePresence))
+    || binding.sourceLatticePresence === 'supplied-valid' !== (binding.sourceLatticeVectors !== null)
+    || binding.periodicAxes !== null && (!Array.isArray(binding.periodicAxes) || binding.periodicAxes.length !== 3 || binding.periodicAxes.some(axis => typeof axis !== 'boolean'))
+    || !['declared','malformed-or-unknown','not-supplied'].includes(String(binding.periodicAxesStatus))) return false;
+  if (!binding.orderedSites.every((site, index) => {
+    const row = object(site);
+    return row && exactKeys(row, ['index','element','speciesName']) && row.index === index
+      && typeof row.element === 'string' && /^[A-Z][a-z]?$/u.test(row.element)
+      && typeof row.speciesName === 'string' && row.speciesName.length > 0 && row.speciesName.length <= 128;
+  })) return false;
+  const validPositions = (positions: unknown) => Array.isArray(positions) && positions.length === count
+    && positions.every(row => Array.isArray(row) && row.length === 3 && row.every(number => typeof number === 'number' && Number.isFinite(number)));
+  const hasCartesian = validPositions(binding.cartesianPositions), hasFractional = validPositions(binding.fractionalPositions);
+  if (binding.cartesianPositions !== null && !hasCartesian || binding.fractionalPositions !== null && !hasFractional
+    || !hasCartesian && !hasFractional || binding.sourcePositionBasis === 'cartesian' && !hasCartesian
+    || binding.sourcePositionBasis === 'fractional-transformed-by-source-lattice' && (!hasFractional || !validCell(binding.sourceLatticeVectors))
+    || binding.fractionalPositionsStatus !== (hasFractional ? 'present-parsed-json-numbers' : 'not-supplied')) return false;
+  const lattice = binding.sourceLatticeVectors as number[][] | null;
+  const transformed = hasFractional && lattice ? (binding.fractionalPositions as number[][]).map(row => [0,1,2].map(axis => row[0] * lattice[0][axis] + row[1] * lattice[1][axis] + row[2] * lattice[2][axis])) : null;
+  const direct = hasCartesian ? binding.cartesianPositions as number[][] : transformed;
+  if (!direct || direct.some(row => row.some(number => !Number.isFinite(number)))) return false;
+  if (hasCartesian && transformed) for (let site = 0; site < count; site++) for (let axis = 0; axis < 3; axis++) {
+    const tolerance = sourceGeometryAbsToleranceAngstrom + sourceGeometryRelTolerance * Math.max(Math.abs(direct[site][axis]), Math.abs(transformed[site][axis]));
+    if (Math.abs(direct[site][axis] - transformed[site][axis]) > tolerance) return false;
+  }
+  const lines = data.trimEnd().split(/\r?\n/u);
+  if (Number(lines[0]?.trim()) !== count || lines.length < count + 2) return false;
+  for (let index = 0; index < count; index++) {
+    const fields = lines[index + 2].trim().split(/\s+/u), site = binding.orderedSites[index] as Record<string, unknown>;
+    if (fields.length < 4 || fields[0] !== site.element) return false;
+    for (let axis = 0; axis < 3; axis++) {
+      const shown = Number(fields[axis + 1]), expected = direct[index][axis];
+      const tolerance = sourceGeometryAbsToleranceAngstrom + sourceGeometryRelTolerance * Math.max(Math.abs(shown), Math.abs(expected));
+      if (!Number.isFinite(shown) || Math.abs(shown - expected) > tolerance) return false;
+    }
+  }
+  const dual = object(binding.dualRepresentationCheck), transform = object(binding.displayTransform);
+  return Boolean(dual && transform && exactKeys(dual, ['status','purpose','absoluteToleranceAngstrom','relativeTolerance'])
+    && dual.status === (hasCartesian && hasFractional ? 'consistent-within-tolerance' : 'single-representation-or-fractional-derived')
+    && dual.purpose === 'intake-consistency-check-only'
+    && dual.absoluteToleranceAngstrom === sourceGeometryAbsToleranceAngstrom && dual.relativeTolerance === sourceGeometryRelTolerance
+    && exactKeys(transform, ['kind','units','originShift','formatter']) && transform.kind === 'normalized-xyz' && transform.units === 'angstrom'
+    && canonical(transform.originShift) === '[0,0,0]'
+    && transform.formatter === 'toFixed(6) only when parsing that token returns the same JS number; otherwise String(number)');
+}
 export function externalStructureCaptureIsCurrent(capture: unknown, projectId: string, expectedRevision: number, current: { readonly id: string; readonly revision: number }): boolean {
   const value = object(capture);
   return Boolean(value && value.projectId === projectId && value.revision === expectedRevision
@@ -82,6 +139,10 @@ function sourceRecord(value: unknown, requireRetentionRights = true): { readonly
   if (requireRetentionRights && typeof row.license === 'string' && row.license.trim() && !genericRights.has(row.license.trim()) && !ccBy40.has(row.license.trim())) throw Object.assign(new Error('The supplied license fields conflict; retain is disabled.'), { code: 'RIGHTS_CONFLICT' });
   if (typeof meta.retrievedAt !== 'string' || !Number.isFinite(Date.parse(meta.retrievedAt))) throw new Error('Selected NOMAD record has no valid adapter retrieval timestamp.');
   const normalizedMetadata = JSON.parse(JSON.stringify(meta)) as Record<string, unknown>;
+  if (Object.hasOwn(normalizedMetadata, 'sourceGeometryBinding')
+    && !validSourceGeometryBinding(normalizedMetadata.sourceGeometryBinding, row.data, count as number)) {
+    throw new Error('Selected NOMAD source geometry binding is malformed or conflicts with normalized XYZ.');
+  }
   if (!Object.hasOwn(normalizedMetadata, 'dimensionTypes')) {
     normalizedMetadata.dimensionTypes = null;
     normalizedMetadata.dimensionTypesSourcePresence = 'not-supplied';
@@ -95,10 +156,11 @@ function sourceRecord(value: unknown, requireRetentionRights = true): { readonly
   return { id: row.id, data: row.data, metadata: normalizedMetadata, sourceUrl: row.sourceUrl, retrievedAt: meta.retrievedAt, declaredLicense: declared,
     licenseLabel: typeof row.license === 'string' ? row.license : 'Not supplied', publicEntryGeometry };
 }
-export function inspectExternalStructureRecord(value: unknown): { readonly id: string; readonly providerId: string; readonly sourceUrl: string; readonly data: string; readonly metadata: Readonly<Record<string, unknown>>; readonly licenseEligible: boolean; readonly rightsMessage: string } {
+export function inspectExternalStructureRecord(value: unknown): { readonly id: string; readonly providerId: string; readonly sourceUrl: string; readonly data: string; readonly metadata: Readonly<Record<string, unknown>>; readonly sourceGeometryBindingStatus: string; readonly licenseEligible: boolean; readonly rightsMessage: string } {
   const source = sourceRecord(value, false), row = object(value)!, declared = source.declaredLicense;
   const conflicting = typeof row.license === 'string' && row.license.trim() && !genericRights.has(row.license.trim()) && !ccBy40.has(row.license.trim());
   return Object.freeze({ id: source.id, providerId, sourceUrl: source.sourceUrl, data: source.data, metadata: Object.freeze(JSON.parse(JSON.stringify(source.metadata)) as Record<string, unknown>),
+    sourceGeometryBindingStatus: source.metadata.sourceGeometryBinding ? 'parsed-source-values-captured; retained record hash binds this metadata; lexical JSON tokens and raw response not retained' : 'legacy-or-unavailable-normalized-XYZ-only; source basis and parsed precision unqualified',
     licenseEligible: source.publicEntryGeometry && ccBy40.has(declared ?? '') && row.license === declared && source.metadata.sourceLicense === declared && !conflicting,
     rightsMessage: conflicting ? 'The returned license fields conflict; transient view only.' : !source.publicEntryGeometry ? 'A public NOMAD entry identity is not source-bound; transient view only.' : !ccBy40.has(declared ?? '') ? 'No recognized record-level license is present; transient view only.' : row.license !== declared || source.metadata.sourceLicense !== declared ? 'Adapter and source-declared license fields do not match exactly; transient view only.' : 'The public-entry response declares CC BY 4.0; record rights remain unverified.' });
 }
@@ -166,6 +228,8 @@ export async function verifyExternalStructureReference(value: unknown, projectId
     || (typeof metadata.chemicalFormula === 'string' ? metadata.chemicalFormula : null) !== representation.providerFormula
     || metadata.sourceLicense !== rights.declaredLicense || rights.sourceLicenseLabel !== rights.declaredLicense
     || Number((representation.data as string).trimStart().split(/\r?\n/u, 1)[0]) !== representation.siteCount) return false;
+  if (Object.hasOwn(metadata, 'sourceGeometryBinding')
+    && !validSourceGeometryBinding(metadata.sourceGeometryBinding, representation.data as string, representation.siteCount as number)) return false;
   try { validateNormalizedGeometry(representation.data, representation.latticeVectors as number[][]); } catch { return false; }
   // Both hashes refer to the same checked geometry and source declarations.
   // A caller may replace or mutate the record while either digest is pending.

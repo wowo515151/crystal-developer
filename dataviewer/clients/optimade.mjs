@@ -59,6 +59,61 @@ const nomadEntryIdPattern = /^[A-Za-z0-9_-]{20,40}$/u;
 const nomadFallbackCacheMs = 5 * 60_000;
 const nomadFallbackCacheLimit = 20;
 const nomadFallbackMaxSites = 25_000;
+const sourceGeometryBindingMaxBytes = 48 * 1024;
+const dualCoordinateAbsoluteToleranceAngstrom = 1e-6;
+const dualCoordinateRelativeTolerance = 1e-10;
+
+function sourceGeometryBinding(attributes, symbols, positions, hasUsableCell) {
+  const cartesianPresent = Object.hasOwn(attributes, 'cartesian_site_positions');
+  const fractionalPresent = Object.hasOwn(attributes, 'fractional_site_positions');
+  const cartesian = attributes.cartesian_site_positions;
+  const fractional = attributes.fractional_site_positions;
+  const validRows = value => Array.isArray(value) && value.length === symbols.length
+    && value.every(row => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite));
+  if (cartesianPresent && !validRows(cartesian)) throw new Error('OPTIMADE Cartesian source positions are malformed.');
+  if (fractionalPresent && !validRows(fractional)) throw new Error('OPTIMADE fractional source positions are malformed.');
+  if (fractionalPresent && !hasUsableCell) throw new Error('OPTIMADE fractional positions cannot be bound without a usable source cell.');
+  if (cartesianPresent && fractionalPresent) {
+    for (let site = 0; site < symbols.length; site++) for (let axis = 0; axis < 3; axis++) {
+      const fromFractional = fractional[site][0] * attributes.lattice_vectors[0][axis]
+        + fractional[site][1] * attributes.lattice_vectors[1][axis]
+        + fractional[site][2] * attributes.lattice_vectors[2][axis];
+      const direct = cartesian[site][axis];
+      const tolerance = dualCoordinateAbsoluteToleranceAngstrom + dualCoordinateRelativeTolerance * Math.max(Math.abs(direct), Math.abs(fromFractional));
+      if (!Number.isFinite(fromFractional) || Math.abs(direct - fromFractional) > tolerance) {
+        throw new Error('OPTIMADE Cartesian and fractional source positions contradict beyond the documented tolerance.');
+      }
+    }
+  }
+  const binding = {
+    schema: 1, kind: 'crystaldeveloper.optimade-source-geometry-binding',
+    parsedNumberPrecision: 'finite IEEE-754 numbers parsed from JSON; original decimal tokens and response bytes were not retained',
+    coordinateUnits: 'angstrom',
+    sourcePositionBasis: cartesianPresent ? 'cartesian' : 'fractional-transformed-by-source-lattice',
+    sourceOrigin: { status: 'not-supplied-by-OPTIMADE-attributes' },
+    translationHandling: { status: 'no-periodic-wrapping-or-translation-equivalence-applied', sourceImagesPreserved: true },
+    orderedSites: symbols.map((element, index) => ({ index, element, speciesName: attributes.species_at_sites[index] })),
+    sourceLatticeVectors: Array.isArray(attributes.lattice_vectors) && attributes.lattice_vectors.length === 3
+      && attributes.lattice_vectors.every(row => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite)) ? attributes.lattice_vectors : null,
+    sourceLatticePresence: !Object.hasOwn(attributes, 'lattice_vectors') ? 'not-supplied'
+      : Array.isArray(attributes.lattice_vectors) && attributes.lattice_vectors.length === 3
+        && attributes.lattice_vectors.every(row => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite)) ? 'supplied-valid' : 'supplied-malformed-or-unknown',
+    periodicAxes: standardDimensionTypes(attributes.dimension_types) ? attributes.dimension_types.map(value => value === 1) : null,
+    periodicAxesStatus: standardDimensionTypes(attributes.dimension_types) ? 'declared' : Object.hasOwn(attributes, 'dimension_types') ? 'malformed-or-unknown' : 'not-supplied',
+    cartesianPositions: cartesianPresent ? cartesian : null,
+    fractionalPositions: fractionalPresent ? fractional : null,
+    fractionalPositionsStatus: fractionalPresent ? 'present-parsed-json-numbers' : 'not-supplied',
+    dualRepresentationCheck: cartesianPresent && fractionalPresent
+      ? { status: 'consistent-within-tolerance', purpose: 'intake-consistency-check-only', absoluteToleranceAngstrom: dualCoordinateAbsoluteToleranceAngstrom, relativeTolerance: dualCoordinateRelativeTolerance }
+      : { status: 'single-representation-or-fractional-derived', purpose: 'intake-consistency-check-only', absoluteToleranceAngstrom: dualCoordinateAbsoluteToleranceAngstrom, relativeTolerance: dualCoordinateRelativeTolerance },
+    displayTransform: { kind: 'normalized-xyz', units: 'angstrom', originShift: [0, 0, 0],
+      formatter: 'toFixed(6) only when parsing that token returns the same JS number; otherwise String(number)' },
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(binding)).byteLength;
+  return bytes <= sourceGeometryBindingMaxBytes
+    ? { sourceGeometryBinding: binding, sourceGeometryBindingStatus: 'captured-parsed-source-values', sourceGeometryBindingBytes: bytes }
+    : { sourceGeometryBindingStatus: 'omitted-over-metadata-bound', sourceGeometryBindingBytes: bytes, sourceGeometryBindingLimitBytes: sourceGeometryBindingMaxBytes };
+}
 
 function eligibleNomadServerFailure(provider, error) {
   return provider.id === 'optimade-nomad' && provider.entriesBase
@@ -147,6 +202,7 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
       : (hasUsableCell ? 'Normalized XYZ from OPTIMADE JSON; parsed Cartesian numbers are preserved in the text, including coordinates derived from fractional positions. Source lattice vectors and units retained; XYZ is not the original provider JSON.'
         : `Cartesian atom coordinates from OPTIMADE JSON; ${cellUnavailable}, so periodic cell vectors are unavailable. This XYZ is not the original provider JSON.`),
     retrievedAt: new Date().toISOString() };
+  Object.assign(metadata, sourceGeometryBinding(attr, symbols, positions, hasUsableCell));
   if (hasUsableCell) metadata.latticeVectors = lattice;
   else {
     metadata.providerCellStatus = 'unavailable'; metadata.geometryType = 'Cartesian atoms; provider cell unavailable';

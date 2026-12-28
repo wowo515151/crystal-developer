@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { createOptimadeClient, optimadeProviders } from '../dataviewer/clients/optimade.mjs';
-import { cloneFrozenExternalStructureRecord, inspectExternalStructureRecord, resolveExternalStructureReferences } from '../packages/data/src/external-periodic-structure.ts';
+import { cloneFrozenExternalStructureRecord, createExternalStructureReference, inspectExternalStructureRecord, resolveExternalStructureReferences, verifyExternalStructureReference } from '../packages/data/src/external-periodic-structure.ts';
 import { saveNomadStructureReference } from '../apps/headless/src/nomad-structure-reference-save.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
@@ -12,7 +12,7 @@ import { MemoryProjectBackend } from '../packages/projects/src/store.ts';
 const entryId = '-0PErIpuBxg6lWmUYMB9KfppzNF5', uploadId = 'JhbxQD1lRlKWk6RvU779Lg';
 const hashText = async text => createHash('sha256').update(text, 'utf8').digest('hex');
 const json = value => new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' } });
-async function fixture(position = [1.4, 1.4, 1.5]) {
+async function fixture(position = [1.4, 1.4, 1.5], fractional = undefined) {
   const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
   return client.loadSelectedNomadEntry(entryId, 'ZnO', { expectedUploadId: uploadId, fetchImpl: async url => {
     const path = new URL(url).pathname;
@@ -25,10 +25,50 @@ async function fixture(position = [1.4, 1.4, 1.5]) {
         species_at_sites: ['oxygen', 'zinc'], species: [
           { name: 'oxygen', chemical_symbols: ['O'], concentration: [1] },
           { name: 'zinc', chemical_symbols: ['Zn'], concentration: [1] }],
-        cartesian_site_positions: [[0, 0, 0], position] } } } } } });
+        cartesian_site_positions: [[0, 0, 0], position], ...(fractional ? { fractional_site_positions: [[0, 0, 0], fractional] } : {}) } } } } } });
     throw new Error('Unexpected fixture request');
   } });
 }
+
+test('optional fractional source precision is retained as a bounded parsed-value binding across the shared reader', async () => {
+  const first = await fixture([1.4, 1.4, 1.5], [0.5000001, 0.5, 0.5]);
+  const second = await fixture([1.4, 1.4, 1.5], [0.5000002, 0.5, 0.5]);
+  assert.equal(first.data, second.data, 'both source variants intentionally produce identical rounded XYZ');
+  assert.notDeepEqual(first.metadata.sourceGeometryBinding.fractionalPositions, second.metadata.sourceGeometryBinding.fractionalPositions);
+  assert.equal(first.metadata.sourceGeometryBinding.parsedNumberPrecision,
+    'finite IEEE-754 numbers parsed from JSON; original decimal tokens and response bytes were not retained');
+  assert.deepEqual(first.metadata.sourceGeometryBinding.periodicAxes, [true, false, true]);
+  assert.deepEqual(first.metadata.sourceGeometryBinding.sourceOrigin, { status: 'not-supplied-by-OPTIMADE-attributes' });
+  assert.equal(first.metadata.sourceGeometryBinding.dualRepresentationCheck.status, 'consistent-within-tolerance');
+  assert.equal(first.metadata.sourceGeometryBinding.dualRepresentationCheck.purpose, 'intake-consistency-check-only');
+  assert.deepEqual(first.metadata.sourceGeometryBinding.translationHandling,
+    { status: 'no-periodic-wrapping-or-translation-equivalence-applied', sourceImagesPreserved: true });
+  const translatedImage = await fixture([4.2, 1.4, 1.5], [1.5, 0.5, 0.5]);
+  assert.equal(translatedImage.metadata.sourceGeometryBinding.fractionalPositions[1][0], 1.5);
+  assert.equal(Number(translatedImage.data.split('\n')[3].split(' ')[1]), 4.2);
+  const inspected = inspectExternalStructureRecord(first);
+  assert.match(inspected.sourceGeometryBindingStatus, /parsed-source-values-captured/u);
+  const legacy = structuredClone(first);
+  delete legacy.metadata.sourceGeometryBinding;
+  delete legacy.metadata.sourceGeometryBindingStatus;
+  assert.match(inspectExternalStructureRecord(legacy).sourceGeometryBindingStatus, /legacy-or-unavailable-normalized-XYZ-only/u);
+  const referenceA = await createExternalStructureReference({ projectId: 'project:precision-a', expectedRevision: 1,
+    capturedAt: '2026-12-28T00:00:00.000Z', clientRecord: first, hashText });
+  const referenceB = await createExternalStructureReference({ projectId: 'project:precision-b', expectedRevision: 1,
+    capturedAt: '2026-12-28T00:00:00.000Z', clientRecord: second, hashText });
+  assert.notEqual(referenceA.recordSHA256, referenceB.recordSHA256);
+  assert.equal(await verifyExternalStructureReference(referenceA, 'project:precision-a', hashText), true);
+  const tampered = structuredClone(referenceA);
+  tampered.representation.metadata.sourceGeometryBinding.sourceLatticeVectors[0][0] = 2.7;
+  assert.equal(await verifyExternalStructureReference(tampered, 'project:precision-a', hashText), false);
+});
+
+test('malformed and contradictory optional fractional claims fail closed', async () => {
+  await assert.rejects(fixture([1.4, 1.4, 1.5], [0.6, 0.5, 0.5]), /contradict beyond the documented tolerance/u);
+  const malformed = await fixture();
+  malformed.metadata.sourceGeometryBinding.fractionalPositions = [[0, 0, 0]];
+  assert.throws(() => inspectExternalStructureRecord(malformed), /binding is malformed or conflicts/u);
+});
 async function setup() {
   const source = '// inert test source', inputs = { productSpec: { form: 'fixture' } };
   const doc = { source: { documentId: 'document:nomad-test', revision: 1, source, hash: await hashText(source) },
