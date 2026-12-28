@@ -16,6 +16,33 @@ const clone = value => {
 };
 const active = signal => check(!signal?.aborted, 'CANCELLED');
 
+
+// Only for pre-dispatch custody lookup and post-settlement publication. A
+// running node must keep its native slot until its host work actually settles.
+async function boundedHandoff(limits, signal, operation) {
+  active(signal);
+  const budget=Math.min(limits.timeoutMs,limits.runTimeoutMs);
+  check(Number.isSafeInteger(budget) && budget>=1 && budget<=300000,'RESOURCE_LIMIT');
+  const stop=new AbortController();
+  const deadline=performance.now()+budget;
+  const cancel=()=>stop.abort('CANCELLED');
+  const expire=()=>stop.abort('TIMED_OUT');
+  const stopped=new Promise(resolve=>{
+    stop.signal.addEventListener('abort',()=>resolve(),{once:true});
+  });
+  signal?.addEventListener('abort',cancel,{once:true});
+  const timer=setTimeout(expire,budget);
+  try {
+    const response=await Promise.race([operation(stop.signal),stopped]);
+    if (performance.now()>=deadline) expire();
+    check(!stop.signal.aborted,stop.signal.reason);
+    return response;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort',cancel);
+  }
+}
+
 // The expected pin and original attempt ID come from independent native custody.
 // Capture them before the first await. Never accept a pin embedded in the text.
 async function restore(text, custody, plan, currentAttemptId) {
@@ -120,8 +147,9 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
         await digest(plan.inputs) === plan.inputsSHA256 && await digest(plan.definition) === plan.definitionSHA256,
         'STALE_REBIND');
       active(signal);
-      const prior = await authenticateInputRebind(freeze({ text, custody: restored.pin,
-        currentPlan: plan, currentOwner: attempt }), signal);
+      const lookup = freeze({ text, custody: restored.pin, currentPlan: plan, currentOwner: attempt });
+      const prior = await boundedHandoff(plan.definition.limits, signal,
+        task => authenticateInputRebind(lookup, signal ?? task));
       active(signal);
       check(prior != null, 'STALE_CHECKPOINT');
       const edited = await rebindSaved(restored, prior, attempt, plan);
@@ -150,7 +178,14 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
     // not retry the same write from a concurrently waiting sibling branch.
     check(!publicationUnconfirmed, 'CHECKPOINT_NOT_STORED');
     publicationUnconfirmed = true;
-    check(await publish(text, custody, previousPin, task) === true, 'CHECKPOINT_NOT_STORED');
+    const response = publish(text, custody, previousPin, task);
+    // A synchronous true already confirms the atomic commit, even if the
+    // callback cancelled its view. Never install a late asynchronous answer.
+    if (response !== true) {
+      const acknowledged = await response;
+      active(task);
+      check(acknowledged === true, 'CHECKPOINT_NOT_STORED');
+    }
     publicationUnconfirmed = false;
     previousPin = checkpointSHA256;
     for (const row of record.completed) completed.set(row.id, row);
@@ -186,7 +221,10 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
     try {
       active(signal);
       const accepted = Object.fromEntries(settlement.retained.map(row => [row.id, row]));
-      await queueCheckpoint(accepted, signal);
+      // A timed-out predecessor can still hold the queue and the scheduler.
+      // Its receipt must be reconciled by the host before another publication.
+      check(!publicationUnconfirmed, 'CHECKPOINT_NOT_STORED');
+      await boundedHandoff(plan.definition.limits, signal, task => queueCheckpoint(accepted, task));
       active(signal);
     } catch (error) {
       if (signal?.aborted) {
@@ -195,6 +233,7 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
         terminalRetention = publicationUnconfirmed ? 'unconfirmed' :
           settlement.retained.every(row => completed.has(row.id)) ? 'stored' : 'cancelled';
       } else if (publicationUnconfirmed) terminalRetention = 'unconfirmed';
+      else if (error?.code === 'TIMED_OUT') terminalRetention = 'timed-out';
       else if (error?.code === 'RESOURCE_LIMIT') terminalRetention = 'bounded-overflow';
       else throw error;
       // Keep accepted execution evidence visible if terminal publication is unknown.

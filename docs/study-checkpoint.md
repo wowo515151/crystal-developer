@@ -46,7 +46,7 @@ Work without a confirmed checkpoint runs again only with authorization. Choose
 repeatable operators. An interrupted external side effect needs independent
 reconciliation.
 The returned `terminalRetention` is `stored`, `not-needed`, `unconfirmed`,
-`bounded-overflow` or `cancelled`. A bounded overflow keeps the accepted settlement
+`bounded-overflow`, `timed-out` or `cancelled`. A bounded overflow keeps the accepted settlement
 available and reports that terminal retention exceeded the checkpoint reader's
 wire limit. `publicationUnconfirmed` separately reports an ambiguous host write.
 Changed study inputs, source, method, runtime, environment or permission identities
@@ -201,3 +201,11 @@ then denies reuse of an unchanged branch. The new branch stays available
 and the denied branch and its child supply no outputs. Further controls
 change the receipt during an asynchronous lookup and edit the form during
 authorization. Both preserve the original captured values.
+
+## Bounded host handoffs
+
+A retained preflight lookup and the final checkpoint each have a separate wait budget equal to the smaller of the admitted task and run time limits. They surround the shared executor. They do not extend an operator deadline. The lookup receives the caller signal when present and otherwise the bounded host signal. The host must independently bound any provider or custody work. A timeout or cancellation during lookup prevents dispatch.
+
+Terminal publication receives a signal for this handoff. Cancellation withholds selected output and rehashes the cancelled settlement. An immediate true acknowledgement still identifies a stored checkpoint. A write started without a timely acknowledgement leaves publication unconfirmed. A timeout before a write starts reports timed-out. Completed operator evidence remains separate from persistence acknowledgement.
+
+A timed-out predecessor may still own its physical scheduler slot. The terminal path never waits behind or retries an unconfirmed write. Late asynchronous replies cannot advance the returned checkpoint pin. Keep the attempt's storage namespace isolated until the native store resolves the actual outcome. A cancelled wait cannot roll back a write that already reached storage.
