@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "27f6f12a322b8c0dc71a40c46c895991c8f3686f19d72b227b2635b0dd9a956f"
+    "sha256": "982943d18198151fbaf8de25d20d4e496dedcd1f93cd9a2a5254aa66efd28b78"
   },
   "modules": [
     {
@@ -1639,7 +1639,7 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "sha256": "257976247549a34b63437c773141172f4fba1e19a7b26c88cf0bb96a90e600b4"
+      "sha256": "f4d02e9f3d96bd367aad16e121a35ec69053a494c8f04fd184d1080c2dded894"
     },
     {
       "path": "packages/sdk/src/materials-project-bands.mjs",
@@ -1647,15 +1647,15 @@
     },
     {
       "path": "packages/sdk/src/materials-project-projection-order.mjs",
-      "sha256": "2178529a422c20056dd841a54b63951dc61db393d1dc2bbd1bf110ba251a3d79"
+      "sha256": "a4873fa2dc6643ace6aea99cef191c475e2324657324f5563e57235171f78842"
     },
     {
       "path": "packages/sdk/src/materials-project-band-pair.mjs",
-      "sha256": "7b0bdb045cf29a15ea0d9d8558aded571dfa090dd6336df031cc2452ec382f90"
+      "sha256": "7ab1f2e93458d708689908b075801554366c141a7a2da45a52aff7b3903f71ab"
     },
     {
       "path": "packages/sdk/src/materials-project-band-custody.mjs",
-      "sha256": "2b42c01567774d4df083117a21b0cdfc646c9ff7af7add286ed393508ac1d2da"
+      "sha256": "26d3dd347793b15860802533b0c21a09345260f9936af0ee4f690a1d59a126b5"
     },
     {
       "path": "apps/web/owned-workbench/molecular-compatibility-view.mjs",
