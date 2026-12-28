@@ -2600,6 +2600,12 @@
       "bytes": 15714
     },
     {
+      "path": "scripts/capture-owned-workbench-dom.mjs",
+      "gitBlob": "a74abd4addf7a93f40120fa648e5316c38cc5da7",
+      "sha256": "3f69ff2ee5231b1372242af82414be1603130643d333e31695b94cf5043bea0a",
+      "bytes": 5055
+    },
+    {
       "path": "scripts/chain-a-exact-adapter.mjs",
       "gitBlob": "fff2f5edd2ceececd901da11bba50eaf8932b3c8",
       "sha256": "dcc0621c3d8d32c4056fd618bd370d35d5ab1a36ee1eb07e79eb305c6cac355d",
@@ -2655,9 +2661,9 @@
     },
     {
       "path": "scripts/verify-owned-workbench-boot.mjs",
-      "gitBlob": "690e8b7cad99f4f4988ddfa99a15d847efd72de8",
-      "sha256": "b8bb9f4a9c6568d04e9bd5d8112a9228272dcd30ab60bde3bded94b729c090b0",
-      "bytes": 16035
+      "gitBlob": "78a5cf47b3225385ef98b86045e0f5b4ea286097",
+      "sha256": "42544d1638ec85b5d4530f01182af6e9ad1fa7829822f0cab282d916017559fe",
+      "bytes": 20283
     },
     {
       "path": "scripts/verify-owned-workbench-build.mjs",

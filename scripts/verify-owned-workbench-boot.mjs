@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { verifyHostedWorkbenchBuild, verifyOwnedWorkbenchBuild } from './verify-owned-workbench-build.mjs';
 import { ownedWorkbenchPort } from './serve-owned-workbench.mjs';
+import { captureOwnedWorkbenchDOM } from './capture-owned-workbench-dom.mjs';
 
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -18,21 +19,60 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
   process.env.ImageVersion === '20261129.29.1', 'Hosted identity mismatch');
 const profilePath = 'solver-pipeline/hosted-owned-boot/profile.json';
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
+const shapeMarkers = {
+  'stock-boot': ['id="workbench-chain-f-status"', 'Source studies loaded.', 'id="project-state"',
+    'No project open.', 'id="status"', '>Ready.</p>'],
+  'selection-save': ['id="qualification-result"', 'data-selection-result="passed"',
+    '"phase":"saved-selection"'],
+  'selection-reopen': ['id="qualification-result"', 'data-selection-result="passed"',
+    '"phase":"fresh-inert-reopen"']
+};
 for (const item of [...profile.files, ...profile.assets]) check(hash(readFileSync(item.path)) === item.sha256, 'Source pin mismatch');
 const chrome = '/opt/google/chrome/google-chrome';
 check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() ===
   'Google Chrome 158.0.8127.88', 'Chrome identity mismatch');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'owned-boot-'));
-const cleanup = { chromeExitObserved: true, chromeGroupSignal: 'not-needed', serverExitObserved: true,
+const cleanup = { chromeExitObserved: true, chromeGroupSignals: [], chromeExitStatusValid: true, serverExitObserved: true,
   selectionServerExitObserved: true, tempRemoved: false };
 let server, selectionServer, report;
-const browsers = [];
+const browserRuns = [];
 const waitExit = child => new Promise(resolve => {
-  if (!child || child.exitCode !== null || child.signalCode !== null) { resolve(true); return; }
-  const timer = setTimeout(() => resolve(false), 3000);
-  child.once('exit', () => { clearTimeout(timer); resolve(true); });
+  if (!child) { resolve({ observed: true, exitCode: null, signalCode: null }); return; }
+  if (child.exitCode !== null || child.signalCode !== null) {
+    resolve({ observed: true, exitCode: child.exitCode, signalCode: child.signalCode }); return;
+  }
+  const onExit = (exitCode, signalCode) => {
+    clearTimeout(timer);
+    resolve({ observed: true, exitCode, signalCode });
+  };
+  const timer = setTimeout(() => {
+    child.removeListener('exit', onExit);
+    resolve({ observed: child.exitCode !== null || child.signalCode !== null,
+      exitCode: child.exitCode, signalCode: child.signalCode });
+  }, 3000);
+  child.once('exit', onExit);
 });
-async function chromeDOM(url, dataDirectory, { downloadDirectory, virtualTime = 2000 } = {}) {
+async function stopVerifiedChromeRun(browserRun) {
+  check(browserRun.domValidated && browserRun.child, 'Chrome DOM not validated before cleanup');
+  let exit = await waitExit(browserRun.child);
+  if (!exit.observed && browserRun.child.pid) {
+    try {
+      process.kill(-browserRun.child.pid, 'SIGKILL');
+      browserRun.cleanupSignal = 'SIGKILL-after-validated-dom';
+    } catch (error) {
+      if (error.code !== 'ESRCH') browserRun.cleanupSignal = 'signal-error';
+    }
+    exit = await waitExit(browserRun.child);
+  }
+  const normalExit = exit.observed && exit.exitCode === 0 && exit.signalCode === null;
+  const expectedCleanupExit = exit.observed && browserRun.cleanupSignal === 'SIGKILL-after-validated-dom' &&
+    exit.exitCode === null && exit.signalCode === 'SIGKILL';
+  browserRun.finalExit = { observed: exit.observed, exitCode: exit.exitCode, signalCode: exit.signalCode,
+    acceptable: normalExit || expectedCleanupExit };
+  check(browserRun.finalExit.acceptable, 'Chrome exit status after validated DOM');
+}
+async function chromeDOM(url, dataDirectory, { downloadDirectory, virtualTime = 2000, phase = 'stock-boot' } = {}) {
+  check(Object.hasOwn(shapeMarkers, phase), 'Chrome phase identity');
   const profileDirectory = join(dataDirectory, 'Default');
   const savedDirectory = resolve(downloadDirectory ?? join(dataDirectory, 'Downloads'));
   mkdirSync(profileDirectory, { recursive: true });
@@ -46,25 +86,20 @@ async function chromeDOM(url, dataDirectory, { downloadDirectory, virtualTime = 
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--user-data-dir=' + dataDirectory, '--timeout=15000', '--virtual-time-budget=' + virtualTime,
     '--dump-dom', url];
-  const browser = spawn(chrome, args, { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
-  browsers.push(browser);
-  return await new Promise((resolve, reject) => {
-    const chunks = []; let size = 0, diagnostic = '';
-    const timer = setTimeout(() => reject(Error('Chrome timeout')), 60000);
-    browser.once('error', error => { clearTimeout(timer); reject(error); });
-    browser.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk.toString()).slice(-4096); });
-    browser.stdout.on('data', chunk => {
-      size += chunk.length;
-      if (size > 8 * 1024 * 1024) { clearTimeout(timer); reject(Error('DOM size limit')); return; }
-      chunks.push(chunk);
-    });
-    browser.once('close', code => {
-      clearTimeout(timer);
-      if (code !== 0) reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ?
-        'Chrome sandbox unavailable' : 'Chrome exit ' + code));
-      else resolve(Buffer.concat(chunks).toString('utf8'));
-    });
-  });
+  const browserRun = { phase, child: null, domValidated: false, cleanupSignal: null, lifecycle: null };
+  const stages = [];
+  const { dom, child, lifecycle } = await captureOwnedWorkbenchDOM({ spawnProcess: spawn, chrome, args,
+    requiredMarkers: shapeMarkers[phase],
+    onSpawn: browser => { browserRun.child = browser; browserRuns.push(browserRun); },
+    onStage: stage => {
+      const receipt = { phase, virtualTimeBudgetMs: virtualTime, ...stage };
+      stages.push(receipt);
+      console.log('OWNED_BOOT_CHROME_STAGE=' + JSON.stringify(receipt));
+    },
+    timeoutMs: 60000, postDOMExitGraceMs: 1500, maxBytes: 8 * 1024 * 1024 });
+  browserRun.domValidated = true;
+  browserRun.lifecycle = lifecycle;
+  return { dom, stages, lifecycle, browserRun, child };
 }
 async function waitForFile(path, directory) {
   const end = Date.now() + 5000;
@@ -105,7 +140,8 @@ try {
     ready.manifestSHA256 === built.manifestSHA256, 'Server identity');
 
   // First launch is the original unmodified application and original startup checks.
-  const dom = await chromeDOM(url, join(temp, 'chrome-boot'));
+  const stockCapture = await chromeDOM(url, join(temp, 'chrome-boot'));
+  const dom = stockCapture.dom;
   const prefixes = ['workbench-chain-a-', 'workbench-chain-d-', 'workbench-chain-e-', 'workbench-chain-f-',
     'workbench-chain-thermal-', 'workbench-chain-ceramic-', 'workbench-chain-zt-', 'workbench-chain-slme-',
     'workbench-campaign-', 'workbench-chain-a-graph-'];
@@ -118,7 +154,9 @@ try {
     /id="project-state"[^>]*>No project open\./.test(dom) &&
     /id="status"[^>]*>Ready\./.test(dom), 'Initial control state missing');
   const stockBoot = { domSHA256: hash(dom), domBytes: Buffer.byteLength(dom), initialControls: true,
-    sourceStudiesLoaded: true, mounts };
+    sourceStudiesLoaded: true, mountedSections: mounts.length, allRequiredMountsPresent: true,
+    chromeStages: stockCapture.stages, chromeLifecycle: stockCapture.lifecycle };
+  await stopVerifiedChromeRun(stockCapture.browserRun);
 
   // The next origin exposes only this exact page, its same-origin stylesheet and
   // the inspected emitted selection-module closure. It has no provider or write API.
@@ -166,8 +204,9 @@ try {
   const downloadDirectory = join(temp, 'selection-download');
   mkdirSync(downloadDirectory);
   const selectionURL = 'http://127.0.0.1:4174/selection-qualification/';
-  const firstSelectionDOM = await chromeDOM(selectionURL, join(temp, 'chrome-selection-first'),
-    { downloadDirectory, virtualTime: 5000 });
+  const firstCapture = await chromeDOM(selectionURL, join(temp, 'chrome-selection-first'),
+    { downloadDirectory, virtualTime: 5000, phase: 'selection-save' });
+  const firstSelectionDOM = firstCapture.dom;
   const resultMatch = firstSelectionDOM.match(/id="qualification-result"[^>]*data-selection-result="([^"]+)"[^>]*>([^<]*)/);
   check(resultMatch?.[1] === 'passed', 'Initial selection fixture failed');
   const firstSelection = JSON.parse(resultMatch[2]);
@@ -182,9 +221,12 @@ try {
   check(saved.selection.spin === 'down' && saved.selection.bandIndex === 1 && saved.selection.kIndex === 2 &&
     saved.selection.siteId === 'second' && saved.selection.orbital === 'px' &&
     /^[a-f0-9]{64}$/.test(saved.expected.inspectionSHA256), 'Downloaded selection identity');
+  await stopVerifiedChromeRun(firstCapture.browserRun);
   selectionRoutes.set('/selection-qualification/saved-selection.json',
     { type: 'application/json', body: savedBytes });
-  const reopenDOM = await chromeDOM(selectionURL + '?reopen=1', join(temp, 'chrome-selection-reopen'), { virtualTime: 5000 });
+  const reopenCapture = await chromeDOM(selectionURL + '?reopen=1', join(temp, 'chrome-selection-reopen'),
+    { virtualTime: 5000, phase: 'selection-reopen' });
+  const reopenDOM = reopenCapture.dom;
   const reopenMatch = reopenDOM.match(/id="qualification-result"[^>]*data-selection-result="([^"]+)"[^>]*>([^<]*)/);
   check(reopenMatch?.[1] === 'passed', 'Fresh selection reopen fixture failed');
   const reopened = JSON.parse(reopenMatch[2]);
@@ -200,22 +242,50 @@ try {
   check(visibleSelection(firstSelection) && visibleSelection(reopened), 'User-visible selected value or limits');
   check(requests.every(item => item.status === 200 && item.method === 'GET') &&
     requests.every(item => selectionRoutes.has(item.url)), 'Selection server request escaped its fixed GET allowlist');
+  await stopVerifiedChromeRun(reopenCapture.browserRun);
   report = { sourceCommit: expected, probe, runId: process.env.GITHUB_RUN_ID, node: process.versions.node,
     imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88', profileSHA256: hash(readFileSync(profilePath)),
-    buildManifestSHA256: built.manifestSHA256, variant, buildFiles: built.files, origin: url, stockBoot,
-    selectionPhase: { source: 'emitted band-slice component and SDK closure', separateOrigin: '127.0.0.1:4174',
-      csp, requests, savedReceiptSHA256: hash(savedBytes), savedReceiptBytes: savedBytes.length,
-      firstSelection, reopened, providerRequests: 0, solverRequests: 0, projectOperations: 0,
+    buildManifestSHA256: built.manifestSHA256, variant, buildFiles: built.files, stockBoot,
+    selectionPhase: { source: 'emitted band-slice component and SDK closure', requestsObserved: requests.length,
+      allRequestsAllowedGET: requests.every(item => item.status === 200 && item.method === 'GET'),
+      allRequestsMatchedFixedAllowlist: requests.every(item => selectionRoutes.has(item.url)),
+      savedReceiptSHA256: hash(savedBytes), savedReceiptBytes: savedBytes.length,
+      firstQualificationPassed: true, firstChromeStages: firstCapture.stages, firstChromeLifecycle: firstCapture.lifecycle,
+      savedSelectionMatches: reopened.savedSelectionMatches, changedSelectionWithheld: reopened.changedSelectionWithheld,
+      freshReopenPassed: true, reopenChromeStages: reopenCapture.stages, reopenChromeLifecycle: reopenCapture.lifecycle,
+      visibleStateAndLimitChecksPassed: true,
+      providerRequests: 0, solverRequests: 0, projectOperations: 0,
       scientificQualification: 'not-assessed' },
     scope: 'Unmodified documented stock workbench boot followed by a separately served fixed selection fixture using the emitted first-party band inspector. No provider access, solver execution, project operations, scientific qualification or external dispatch.' };
 } finally {
-  for (const browser of browsers) {
+  for (const browserRun of browserRuns) {
+    const browser = browserRun.child;
     if (browser.pid && browser.exitCode === null && browser.signalCode === null) {
-      try { process.kill(-browser.pid, 'SIGKILL'); cleanup.chromeGroupSignal = 'sent'; }
-      catch (error) { if (error.code !== 'ESRCH') cleanup.chromeGroupSignal = 'failed'; }
+      try {
+        process.kill(-browser.pid, 'SIGKILL');
+        if (!browserRun.cleanupSignal) browserRun.cleanupSignal = browserRun.domValidated ?
+          'SIGKILL-after-validated-dom' : 'SIGKILL-after-incomplete-run';
+      } catch (error) {
+        if (error.code !== 'ESRCH') browserRun.cleanupSignal = 'signal-error';
+      }
     }
-    cleanup.chromeExitObserved = cleanup.chromeExitObserved && await waitExit(browser);
+    const exit = await waitExit(browser);
+    const normalExit = exit.observed && exit.exitCode === 0 && exit.signalCode === null;
+    const expectedCleanupExit = exit.observed && browserRun.domValidated &&
+      browserRun.cleanupSignal === 'SIGKILL-after-validated-dom' && exit.exitCode === null && exit.signalCode === 'SIGKILL';
+    browserRun.finalExit = { observed: exit.observed, exitCode: exit.exitCode, signalCode: exit.signalCode,
+      acceptable: normalExit || expectedCleanupExit };
+    if (browserRun.cleanupSignal?.startsWith('SIGKILL-')) cleanup.chromeGroupSignals.push({ phase: browserRun.phase,
+      signal: 'SIGKILL', reason: browserRun.domValidated ? 'validated-dom-cleanup' : 'incomplete-run-cleanup' });
+    cleanup.chromeExitObserved = cleanup.chromeExitObserved && exit.observed;
+    cleanup.chromeExitStatusValid = cleanup.chromeExitStatusValid && browserRun.finalExit.acceptable;
   }
+  cleanup.chromeProcesses = browserRuns.map(({ phase, domValidated, cleanupSignal, lifecycle, finalExit }) => ({
+    phase, domValidated, cleanupSignal,
+    lifecycle: lifecycle && { closeObserved: lifecycle.closeObserved, closeCode: lifecycle.closeCode,
+      closeSignal: lifecycle.closeSignal, graceExpired: lifecycle.graceExpired },
+    finalExit
+  }));
   if (selectionServer) {
     selectionServer.close();
     cleanup.selectionServerExitObserved = await new Promise(resolve => selectionServer.once('close', () => resolve(true)));
@@ -230,6 +300,6 @@ try {
   rmSync(actual, { recursive: true, force: true }); cleanup.tempRemoved = true;
   console.log('OWNED_BOOT_CLEANUP=' + JSON.stringify(cleanup));
 }
-check(cleanup.chromeExitObserved && cleanup.chromeGroupSignal !== 'failed' && cleanup.serverExitObserved &&
+check(cleanup.chromeExitObserved && cleanup.chromeExitStatusValid && cleanup.serverExitObserved &&
   cleanup.selectionServerExitObserved && cleanup.tempRemoved, 'Cleanup unconfirmed');
 console.log('OWNED_BOOT_RESULT=' + JSON.stringify({ ...report, cleanup }));
