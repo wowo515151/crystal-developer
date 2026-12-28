@@ -149,6 +149,7 @@ export function mountBandSlice(root) {
       'Selected energy: ' + value.selection.energyEV + ' eV relative to ' + value.selection.energyZero + '.',
       'Source band ' + value.selection.sourceBandIndex + ', original point ' + value.selection.sourceKIndex +
         ', spin ' + value.selection.spin + '.',
+      'Geometry binding: ' + value.geometry.orderedStructureBinding + '; structure authentication is not established.',
       'Declared Cartesian derivative: ' + axisVector(derivative.components) + ' eV·Å.',
       'Three-level finite-difference gradients (eV·Å): ' + refined.gradientLevelsEVAngstrom.map((gradient,index)=>
         refined.stepAngstromInverse[index] + ' Å⁻¹: ' + axisVector(gradient)).join('; ') + '.',

@@ -160,6 +160,7 @@ test('binds local energy-only velocity evidence to the exact inspected receipt a
   assert.match(ui.velocityresult.textContent,/Arithmetic status: consistent-unverified/);
   assert.match(ui.velocityresult.textContent,/eV relative to fixture-zero/);
   assert.match(ui.velocityresult.textContent,/original point 70/);
+  assert.match(ui.velocityresult.textContent,/Geometry binding: lattice-only-no-ordered-structure-authentication; structure authentication is not established\./);
   assert.match(ui.velocityresult.textContent,/Declared signed velocity: x \+[^,]+, y −[^,]+, z \+[^ ]+ m\/s/);
   const expected=[121541.3958396902,-45578.02343988382,30385.34895992255];
   const fixtureToleranceMetersPerSecond=1e-6;

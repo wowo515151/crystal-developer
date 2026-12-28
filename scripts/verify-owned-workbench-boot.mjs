@@ -169,6 +169,9 @@ try {
     '/crystal-developer/packages/sdk/src/materials-project-bands.mjs',
     '/crystal-developer/packages/sdk/src/materials-project-energy-only-band-velocity.mjs',
     '/crystal-developer/packages/sdk/src/refined-band-velocity.mjs',
+    '/crystal-developer/packages/core/src/structures.js',
+    '/crystal-developer/packages/projects/src/owned-project-contracts.js',
+    '/crystal-developer/packages/projects/src/store.js',
     '/crystal-developer/packages/sdk/src/materials-project-projection-order.mjs',
     '/crystal-developer/packages/sdk/src/materials-project-band-pair.mjs',
     '/crystal-developer/packages/sdk/src/materials-project-band-custody.mjs',
@@ -269,6 +272,7 @@ try {
       visibleControlsPassed: true, exactSelectionBindingPassed: true, signedComponentsPassed: true,
       energyZeroVisible: true, uncertaintyAndScientificLimitsVisible: true,
       staleRepeatedOccurrenceWithheld: true, recordPayloadOmitted: true,
+      structureAuthenticationWithheld: true,
       providerRequests: 0, solverRequests: 0, projectOperations: 0,
       scientificQualification: 'not-assessed' },
     scope: 'Unmodified documented stock workbench boot followed by a separately served fixed selection fixture using the emitted first-party band inspector. No provider access, solver execution, project operations, scientific qualification or external dispatch.' };

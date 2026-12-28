@@ -34,7 +34,9 @@ function sameReciprocalOccurrence(left, right, reciprocalRows) {
 }
 
 async function validateGeometry(geometry, identity) {
-  if (!exact(geometry, 'directLatticeRowsAngstrom,frameId,reciprocalBasisRowsAngstromInverse,reciprocalConvention') ||
+  const baseFields=['directLatticeRowsAngstrom','frameId','reciprocalBasisRowsAngstromInverse','reciprocalConvention'].sort().join(',');
+  const geometryFields=Object.keys(geometry ?? {}).sort().join(',');
+  if (![baseFields,[...baseFields.split(','),'orderedStructure'].sort().join(',')].includes(geometryFields) ||
     !label(geometry.frameId) || geometry.reciprocalConvention !== 'includes-2pi' ||
     !rows3(geometry.directLatticeRowsAngstrom) || !rows3(geometry.reciprocalBasisRowsAngstromInverse))
     fail('INVALID_GEOMETRY');
@@ -43,11 +45,38 @@ async function validateGeometry(geometry, identity) {
     if (!close(dot(geometry.directLatticeRowsAngstrom[i], geometry.reciprocalBasisRowsAngstromInverse[j]), expected,
       DUALITY_TOLERANCE)) fail('RECIPROCAL_DUALITY_MISMATCH');
   }
-  const cell = { id: identity.materialId, lattice: { vectors: geometry.directLatticeRowsAngstrom } };
-  if (await sha256Text(canonical(cell)) !== identity.structureSHA256) fail('STRUCTURE_PIN_MISMATCH');
-  return { maxDualityError: Math.max(...geometry.directLatticeRowsAngstrom.flatMap((row, i) =>
-    geometry.reciprocalBasisRowsAngstromInverse.map((reciprocal, j) =>
-      Math.abs(dot(row, reciprocal) - (i === j ? TWO_PI : 0))))) };
+  let orderedStructureBinding='lattice-only-no-ordered-structure-authentication';
+  if (Object.hasOwn(geometry,'orderedStructure')) {
+    const structure=geometry.orderedStructure;
+    if (!structure || typeof structure!=='object' || Array.isArray(structure) ||
+      !exact(structure,'id,kind,lattice,periodic,phaseId,provenance,sites,symmetry') ||
+      !label(structure.id) || structure.kind!=='structure' || !label(structure.phaseId) ||
+      !structure.lattice || typeof structure.lattice!=='object' ||
+      !exact(structure.lattice,'convention,unit,vectors') || structure.lattice.unit!=='angstrom' ||
+      structure.lattice.convention!=='row_vectors' || !Array.isArray(structure.periodic) ||
+      structure.periodic.length!==3 || !structure.periodic.every(value=>value===true) ||
+      !structure.provenance || typeof structure.provenance!=='object' || Array.isArray(structure.provenance) ||
+      !structure.symmetry || typeof structure.symmetry!=='object' || Array.isArray(structure.symmetry) ||
+      !rows3(structure.lattice.vectors) || !Array.isArray(structure.sites) || structure.sites.length<1 ||
+      structure.sites.some(site=>!site || typeof site!=='object' || Array.isArray(site) ||
+        !exact(site,'fractional,id,species') || !label(site.id) || !vector(site.fractional) ||
+        !Array.isArray(site.species) || !site.species.length || site.species.some(species=>
+          !species || typeof species!=='object' || Array.isArray(species) ||
+          !exact(species,'element,occupancy') || !label(species.element) || !Number.isFinite(species.occupancy) ||
+          species.occupancy<=0 || species.occupancy>1))) fail('INVALID_ORDERED_STRUCTURE');
+    if (canonical(structure.lattice.vectors)!==canonical(geometry.directLatticeRowsAngstrom))
+      fail('STRUCTURE_LATTICE_MISMATCH');
+    if (await sha256Text(canonical(structure))!==identity.structureSHA256) fail('STRUCTURE_PIN_MISMATCH');
+    orderedStructureBinding='caller-ordered-structure-record-hash-and-lattice-matched';
+  } else {
+    const latticeOnlyCell={id:identity.materialId,lattice:{vectors:geometry.directLatticeRowsAngstrom}};
+    if (await sha256Text(canonical(latticeOnlyCell))!==identity.structureSHA256) fail('STRUCTURE_PIN_MISMATCH');
+  }
+  const maxDualityError=Math.max(...geometry.directLatticeRowsAngstrom.flatMap((row,i)=>
+    geometry.reciprocalBasisRowsAngstromInverse.map((reciprocal,j)=>
+      Math.abs(dot(row,reciprocal)-(i===j?TWO_PI:0)))));
+  return { maxDualityError, orderedStructureBinding,
+    structureAuthentication:false };
 }
 
 function inspectCrossings(data, spinKey, selection, kIndices, declaredCount) {
@@ -189,7 +218,8 @@ export async function inspectEnergyOnlyBandVelocityEvidence(input, signal) {
       energyZero: bands.identity.energyZero, materialId: bands.identity.materialId, taskId: bands.identity.taskId,
       structureSHA256: bands.identity.structureSHA256 }),
     geometry: Object.freeze({ frameId: request.geometry.frameId, reciprocalConvention: request.reciprocalConvention,
-      dualityVerified: true, maxDualityError: geometryAudit.maxDualityError }),
+      dualityVerified: true, maxDualityError: geometryAudit.maxDualityError,
+      orderedStructureBinding:geometryAudit.orderedStructureBinding,structureAuthentication:geometryAudit.structureAuthentication }),
     stencil: Object.freeze({ distinctPositions: 19, originalKIndices: Object.freeze(sourceKIndices.map(index => pointMap[index])),
       crossing, betweenPositionContinuity: 'unverified' }),
     stateDeclaration: Object.freeze({ degeneracy: 'caller-declared-nondegenerate-unverified',

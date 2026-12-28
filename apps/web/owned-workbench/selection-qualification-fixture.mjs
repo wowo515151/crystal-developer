@@ -53,6 +53,8 @@ async function reviewEnergyOnlyVelocity(ui) {
   const resultText = ui('velocityresult').textContent;
   check(!ui('velocityresult').hidden&&visible(ui('velocityresult'))&&resultText.includes('consistent-unverified'), 'VELOCITY_ARITHMETIC');
   check(resultText.includes('0.378 eV relative to fixture-zero'), 'VELOCITY_ENERGY_ZERO');
+  check(resultText.includes('Geometry binding: lattice-only-no-ordered-structure-authentication; structure authentication is not established.'),
+    'VELOCITY_LATTICE_ONLY_IDENTITY_LIMIT');
   check(resultText.includes('Uncertainty: none supplied') && resultText.includes('reuse rights are unverified') &&
     resultText.includes('No physical or scientific qualification, model admission or solver execution.'), 'VELOCITY_LIMITS');
   const declared = parseSignedVector(resultText.split('\n').find(line=>line.startsWith('Declared signed velocity:')));
@@ -78,7 +80,8 @@ async function reviewEnergyOnlyVelocity(ui) {
   check(ui('velocityresult').hidden, 'STALE_CLAIM_RESULT_HIDDEN');
   ui('clear').click();
   return { panelOpened:true,hiddenAncestorWithheld:true,visibleControlsPassed:true,bindingPassed:true,arithmeticPassed:true,signedComponentsPassed:true,energyZeroVisible:true,
-    uncertaintyAndScientificLimitsVisible:true, staleRepeatedOccurrenceWithheld:true, recordPayloadOmitted:true };
+    uncertaintyAndScientificLimitsVisible:true, structureAuthenticationWithheld:true,
+    staleRepeatedOccurrenceWithheld:true, recordPayloadOmitted:true };
 }
 try {
   const shellResponse = await fetch('/crystal-developer/');

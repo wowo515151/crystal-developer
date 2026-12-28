@@ -25,7 +25,7 @@ const reciprocal = basisRows(direct);
 const cart = (f,basis=reciprocal) => [0,1,2].map(axis => f.reduce((sum,c,i) => sum+c*basis[i][axis],0));
 const frac = (k,rows=direct) => rows.map(row => dot(row,k)/(2*Math.PI));
 
-function make({spin='nonpolarized',selectedBand=4,sourceK=70,duplicate=false,otherCrossing=false,sampling='uniform',periodicAlias=false,gammaEquivalentCenter=false}={}) {
+function make({spin='nonpolarized',selectedBand=4,sourceK=70,duplicate=false,otherCrossing=false,sampling='uniform',periodicAlias=false,gammaEquivalentCenter=false,orderedStructure=false}={}) {
   const cellDirect=periodicAlias?[[50*Math.PI,0,0],[0,2,0],[0,0,4]]:direct;
   const basis=basisRows(cellDirect);
   const centerCartesian=gammaEquivalentCenter?basis[0]:[0.12,-0.08,0.04], centerFractional=frac(centerCartesian,cellDirect);
@@ -40,7 +40,12 @@ function make({spin='nonpolarized',selectedBand=4,sourceK=70,duplicate=false,oth
   const channel=Array.from({length:6},(_,band)=>band===selectedBand?energy:points.map(()=>-10+band*2));
   if (otherCrossing) channel[selectedBand===5?4:5][7]=energy[7]+0.0000001;
   const cell={id:'mp-fixture',lattice:{vectors:cellDirect}};
-  const structureSHA256=sha(canonical(cell));
+  const structure=orderedStructure?{id:'mp-fixture:structure',kind:'structure',phaseId:'mp-fixture:phase',
+    lattice:{vectors:cellDirect,unit:'angstrom',convention:'row_vectors'},sites:[
+      {id:'mp-fixture:site-a',fractional:[0,0,0],species:[{element:'Si',occupancy:1}]},
+      {id:'mp-fixture:site-b',fractional:[0.5,0.5,0.5],species:[{element:'O',occupancy:1}]}],
+    periodic:[true,true,true],symmetry:{kind:'synthetic-fixture'},provenance:{sources:[{id:'synthetic-fixture'}]}}:null;
+  const structureSHA256=sha(canonical(structure??cell));
   const bands=spin==='nonpolarized' ? {'1':channel} : {'1':channel,'-1':channel.map((row,index)=>index===selectedBand?row.map(x=>x+0.5):row.map(x=>x-0.5))};
   const data={schema:'mp-projected-band-slice@1',materialId:'mp-fixture',taskId:'demo',structureSHA256,
     methodSHA256:sha('method'),sourceSHA256:sha('energy-slice'),rightsSHA256:sha('rights'),sampling,spin,
@@ -55,7 +60,8 @@ function make({spin='nonpolarized',selectedBand=4,sourceK=70,duplicate=false,oth
         energyEV:selectedSpin==='down'?energyAtCenter+0.5:energyAtCenter,energyZero:'fixture-zero'}},
     selection:{spin:selectedSpin,bandIndex:selectedBand,kIndex:0,siteId:null,orbital:null},pathOnly:false,sourceBandCount:6,
     reciprocalConvention:'includes-2pi',geometry:{directLatticeRowsAngstrom:cellDirect,
-      reciprocalBasisRowsAngstromInverse:basis,frameId:'fixture-frame',reciprocalConvention:'includes-2pi'},
+      reciprocalBasisRowsAngstromInverse:basis,frameId:'fixture-frame',reciprocalConvention:'includes-2pi',
+      ...(structure?{orderedStructure:structure}:{})},
     stateDeclaration:{degeneracyState:'nondegenerate',stateContinuity:'isolated-away-from-crossings'},
     stencil:{levels:steps.map(step=>({step,stepUnit:'angstrom^-1',samples:stencil.filter(x=>x.step===step)
       .map(({axisId,side,kIndex})=>({axisId,side,kIndex}))}))},
@@ -77,6 +83,8 @@ test('nonorthogonal reciprocal rows map 19 positions and retain the original ban
   assert.equal(result.stencil.distinctPositions,19);
   assert.equal(result.stencil.originalKIndices[0],70);
   assert.equal(result.geometry.dualityVerified,true);
+  assert.equal(result.geometry.orderedStructureBinding,'lattice-only-no-ordered-structure-authentication');
+  assert.equal(result.geometry.structureAuthentication,false);
   assert.equal(result.physicalQualification,false);
   assert.equal(result.scientificQualification,false);
   assert.equal(result.solverExecuted,false);
@@ -86,6 +94,46 @@ test('nonorthogonal reciprocal rows map 19 positions and retain the original ban
   assert.equal((await inspect(make({selectedBand:5}))).stencil.crossing.upperEdge,true);
   await assert.rejects(inspect(make({periodicAlias:true})),error=>error.code==='DUPLICATE_POSITION');
   await assert.rejects(inspect(make({gammaEquivalentCenter:true})),error=>error.code==='RECIPROCAL_GAMMA_CENTER_REQUIRED');
+});
+
+test('binds ordered structure records separately from lattice-only identity and withholds stale sites, order and convention',async()=>{
+  const original=make({orderedStructure:true});
+  const inspected=await inspect(original);
+  assert.equal(inspected.geometry.orderedStructureBinding,'caller-ordered-structure-record-hash-and-lattice-matched');
+  assert.equal(inspected.geometry.structureAuthentication,false);
+  const originalData=JSON.parse(original.sourceText),originalHash=original.expected.structureSHA256;
+  for(const mutate of [
+    structure=>{structure.sites[0].species[0].element='C';},
+    structure=>{structure.sites.reverse();}
+  ]) {
+    const stale=structuredClone(original);
+    mutate(stale.geometry.orderedStructure);
+    assert.deepEqual(stale.geometry.orderedStructure.lattice.vectors,direct);
+    assert.equal(stale.sourceText.includes('mp-fixture'),true);
+    await assert.rejects(inspect(stale),error=>error.code==='STRUCTURE_PIN_MISMATCH');
+  }
+
+  const changed=structuredClone(original);
+  changed.geometry.orderedStructure.sites.reverse();
+  const changedData=JSON.parse(changed.sourceText);
+  changedData.structureSHA256=sha(canonical(changed.geometry.orderedStructure));
+  changed.sourceText=JSON.stringify(changedData);
+  changed.expected.structureSHA256=changedData.structureSHA256;
+  changed.expected.exportSHA256=sha(changed.sourceText);
+  const changedResult=await inspect(changed);
+  assert.equal(changedData.materialId,originalData.materialId);
+  assert.deepEqual(changed.geometry.orderedStructure.lattice.vectors,original.geometry.orderedStructure.lattice.vectors);
+  assert.notEqual(changedData.structureSHA256,originalHash);
+  assert.equal(changedResult.geometry.orderedStructureBinding,'caller-ordered-structure-record-hash-and-lattice-matched');
+  assert.equal(changedResult.geometry.structureAuthentication,false);
+
+  const latticeMismatch=structuredClone(original);
+  latticeMismatch.geometry.orderedStructure.lattice.vectors=structuredClone(latticeMismatch.geometry.orderedStructure.lattice.vectors);
+  latticeMismatch.geometry.orderedStructure.lattice.vectors[0][0]+=0.125;
+  await assert.rejects(inspect(latticeMismatch),error=>error.code==='STRUCTURE_LATTICE_MISMATCH');
+  const conventionMismatch=structuredClone(original);
+  conventionMismatch.geometry.reciprocalConvention='excludes-2pi';
+  await assert.rejects(inspect(conventionMismatch),error=>error.code==='INVALID_GEOMETRY');
 });
 
 test('collinear spin is bound and stale spin, crossing, duplicate positions and path-only packets are refused',async()=>{

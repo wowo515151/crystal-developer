@@ -943,7 +943,12 @@ needs its own matching saved selection digest and claim binding. The claim
 and inspected slice share the SDK's 1 MiB combined input bound. The visible
 result retains energy zero, every signed derivative and velocity component,
 the three gradient levels, and the reader's derivative, refinement and
-velocity comparison tolerances. No uncertainty estimate is supplied; these
-tolerances are not uncertainty. Caller-declared nondegeneracy and continuity,
-source provenance, rights and physical meaning remain unverified. The panel
-does not establish scientific qualification or execute a solver.
+velocity comparison tolerances. An optional full ordered structure record is
+checked by its canonical record digest, with its lattice rows compared against
+the velocity geometry. This binds caller-supplied data and does not
+authenticate its source. Lattice-only claims are labelled explicitly and make
+no ordered-structure authentication claim. No uncertainty estimate is
+supplied; these tolerances are not uncertainty. Caller-declared nondegeneracy
+and continuity, source provenance, rights and physical meaning remain
+unverified. The panel does not establish scientific qualification or execute a
+solver.
