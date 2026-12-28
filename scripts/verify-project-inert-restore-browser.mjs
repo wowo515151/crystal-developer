@@ -4,6 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
+import { ownedWorkbenchMemberDefinitions } from './owned-workbench-member-closure.mjs';
 import { sendLocalText } from './local-static-host.mjs';
 
 const check = (condition, code) => { if (!condition) throw Error(code); };
@@ -23,14 +24,20 @@ try {
   check(digest(process.env.PROFILE_SHA256) && sha(profileBytes) === process.env.PROFILE_SHA256, 'PROFILE_PIN');
   const profile = JSON.parse(profileBytes);
   check(profile.version === 1 && profile.scope === 'project-inert-restore'
-    && profile.files.length > 200 && profile.files.length < 260 && profile.assets.length === 23, 'PROFILE_SCOPE');
+    && profile.files.length === 439 && profile.assets.length === 23, 'PROFILE_SCOPE');
   for (const item of [...profile.files, ...profile.assets])
     check(digest(item.sha256) && sha(readFileSync(item.path)) === item.sha256, 'SOURCE_PIN');
   const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
-  const pins = new Set([...profile.files, ...profile.assets].map(item => item.path));
-  check(pins.size === profile.files.length + profile.assets.length
-    && [...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style]
-      .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
+  const members = [...profile.files, ...profile.assets];
+  const pins = new Set(members.map(item => item.path));
+  const retained = new Map(members.map(item => [item.path, item.sha256]));
+  check(pins.size === members.length && ownedWorkbenchMemberDefinitions(manifest)
+    .every(item => retained.get(item.path) === item.sha256), 'BUILD_INPUT_CLOSURE');
+  // The builder also reads two fixed orbital data files outside the module list.
+  for (const path of [
+    'electronic-pipeline/fixtures/baseline-728871/library.json',
+    'electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz'
+  ]) check(pins.has(path), 'ORBITAL_DATA_PIN');
   const chrome = '/opt/google/chrome/google-chrome';
   check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim()
     === 'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
@@ -102,7 +109,7 @@ try {
   check(report.explicitInspectRestoreOpen === true && report.durableReopen === true && report.inert === true
     && report.unchangedOriginal === true && report.tamper === true && report.collision === true
     && report.pack === true && report.schema === true && report.cancel === true && report.noMutation === true
-    && report.stagedMultiChunk === true && report.utf8 === true && report.cancelNoCommit === true
+    && report.stagedMultiChunk === true && report.utf8 === true && report.cancelNoCommit === true && report.pendingWriteRolledBack === true
     && report.stagingLimits === true && report.namedRights === true, 'FIXTURE');
   result = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     profileSHA256: sha(profileBytes), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files,

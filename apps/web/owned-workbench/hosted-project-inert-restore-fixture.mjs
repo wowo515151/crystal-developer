@@ -55,6 +55,37 @@ try {
     part('cancel').click(); await wait(() => part('status').textContent.includes('Restore cancelled before commit'));
     check(cancelledWrites === 0, 'CANCEL');
   } finally { NativeIndexedDbProjectBackend.prototype.compareAndSwap = cas; }
+  // Cancel after the real write request has succeeded, while its transaction
+  // is still active. A cancellation banner alone cannot prove rollback.
+  const put = IDBObjectStore.prototype.put;
+  let pendingId, abortObserved = false, writes = 0;
+  IDBObjectStore.prototype.put = function (row, ...args) {
+    const request = put.call(this, row, ...args);
+    if (this.name === 'projects' && this.transaction.mode === 'readwrite' &&
+        typeof row?.id === 'string' && row.id !== originalId && row.revision === original.project.revision) {
+      writes++;
+      pendingId = row.id;
+      this.transaction.addEventListener('abort', () => { abortObserved = true; }, { once: true });
+      request.addEventListener('success', () => part('cancel').click(), { once: true });
+    }
+    return request;
+  };
+  try {
+    part('restore').click();
+    await wait(() => part('status').textContent.includes('Restore cancelled before commit') ||
+      part('status').textContent.includes('Committed as a new project') ||
+      part('status').textContent.includes('Restore not confirmed'));
+  } finally { IDBObjectStore.prototype.put = put; }
+  check(writes === 1 && abortObserved && part('open').disabled && !part('restore').disabled
+    && part('status').textContent.includes('Restore cancelled before commit'), 'CANCEL');
+  // Use a fresh connection to exclude both optimistic state and a memory fallback.
+  await backend.close();
+  backend = new NativeIndexedDbProjectBackend();
+  store = createOwnedProjectStore(backend, { hash: sha256Text, timestamp: () => new Date().toISOString() });
+  check(await rejected(() => store.open(pendingId), 'NOT_FOUND') &&
+    (await store.open(originalId)).project.revision === original.project.revision &&
+    document.getElementById('project-id').value === originalId, 'ABSENT');
+
   const writeChunk = ResearchImportStaging.prototype.writeImportChunk, offsets = [];
   ResearchImportStaging.prototype.writeImportChunk = function (request) { offsets.push(request.offsetUTF16); return writeChunk.call(this, request); };
   try {
@@ -139,7 +170,7 @@ try {
     && rightsResult.replayBlockers.includes('RIGHTS_EVIDENCE_MISSING') && !rightsResult.executed
     && !rightsResult.replayPerformed && (await store.open(rightsResult.projectId)).project.revision === rightsResult.revision, 'RIGHTS');
   report = { ok: true, explicitInspectRestoreOpen: true, durableReopen: true, inert: true, unchangedOriginal: true,
-    stagedMultiChunk: true, utf8: true, cancelNoCommit: true, stagingLimits: true,
+    stagedMultiChunk: true, utf8: true, cancelNoCommit: true, pendingWriteRolledBack: true, stagingLimits: true,
     tamper: true, collision: true, pack: true, schema: true, cancel: true, noMutation: true, namedRights: true };
 } catch (error) { report = { ok: false, phase, code: codes.includes(error?.code) ? error.code : 'UNCLASSIFIED' }; }
 finally { if (backend) await backend.close(); }

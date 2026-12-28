@@ -30,8 +30,8 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
           GITHUB_TOKEN: ${{ github.token }}
-          PROFILE_SHA256: 59e0171866abafb54f71bd17c0e3709795c76c1df233b1f561b96de54689fe3f
-          RUNNER_SHA256: 353e72fb6b78ba44ca2940d76837eb7d1ff1b6a2ebaae194e95a356dd2eee0f4
+          PROFILE_SHA256: b306e5001366dad542460208eb97c213bf3547f99a330b02af04cc8449235013
+          RUNNER_SHA256: b9553c09eda353a8aaa2bdc6821ece9d4cf71d1a2429849067fc72a8aa88fca0
         shell: bash
         run: |
           set -euo pipefail
@@ -68,7 +68,7 @@ jobs:
           phase=inventory
           while IFS= read -r file; do
             case "$file" in
-              LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              detector-reference/liu-2023-response.json|electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz|electronic-pipeline/fixtures/baseline-728871/library.json|LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
               *) [[ "$file" =~ ^(apps/web|apps/headless|packages|dataviewer|scripts|recipe-pipeline|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
             esac
             paths+=("/$file")
@@ -114,7 +114,7 @@ jobs:
           unset NODE_OPTIONS NODE_PATH
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
-            if "$node" --experimental-strip-types --test tests/projects/package-native-dependency-binding.test.mjs tests/projects/research-package.test.mjs tests/projects/research-package-zip.test.mjs >/dev/null 2>&1; then
+            if "$node" --experimental-strip-types --test tests/projects/project-import-cancellation.test.mjs tests/projects/package-native-dependency-binding.test.mjs tests/projects/research-package.test.mjs tests/projects/research-package-zip.test.mjs >/dev/null 2>&1; then
               echo NATIVE_PACKAGE_CAPABILITY_PASSED
           else
               echo NATIVE_PACKAGE_CAPABILITY_FAILED
@@ -125,7 +125,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          PROFILE_SHA256: 59e0171866abafb54f71bd17c0e3709795c76c1df233b1f561b96de54689fe3f
+          PROFILE_SHA256: b306e5001366dad542460208eb97c213bf3547f99a330b02af04cc8449235013
         shell: bash
         run: |
           set -euo pipefail
