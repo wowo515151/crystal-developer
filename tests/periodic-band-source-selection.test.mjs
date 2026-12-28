@@ -59,9 +59,9 @@ test('published numeric and orbital scalar anchors remain screening-only with am
   const unknown = inspectPublishedBandScreening('same-formula-other-record');
   assert.equal(unknown.anchor, null);
   const route = await inspectPeriodicBandSources({ mode: 'record-first', targetId: 'JVASP-1002' });
-  assert.equal(route.rows.every(row => row.publishedScreening.projectScore === null), true);
-  assert.equal(route.rows.find(row => row.id === 'materialscloud-mc2d-v3').publishedScreening.anchorId, 'diamondSi');
-  const excerpt = route.rows.find(row => row.id === 'ntu-published-procar-excerpt').publishedScreening.ntuPrintedProcar;
+  assert.equal(route.publishedScreening.projectScore, null);
+  assert.equal(route.publishedScreening.anchorId, 'diamondSi');
+  const excerpt = route.publishedScreening.ntuPrintedProcar;
   assert.equal(excerpt.localObservationSHA256, '5791fa77ca91ee54e97adf7f5bfd8373bc89cc992bbbbbf0ecdf8aff890ae00');
   assert.equal(excerpt.kCount, 8);
   assert.equal(excerpt.bandCount, 16);

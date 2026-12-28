@@ -76,7 +76,6 @@ export function selectPeriodicBandSources(request: unknown) {
   if (input.targetId !== null && (typeof input.targetId !== 'string' || !periodicBandTargets.includes(input.targetId))) fail('VALIDATION_FAILED');
   const rows = sources.map(source => Object.freeze({ ...source,
     targetId: input.targetId,
-    publishedScreening: inspectPublishedBandScreening(input.targetId),
     inputBytes: 'not-supplied',
     scientificValidation: 'not-performed',
     admission: 'none'
@@ -84,6 +83,7 @@ export function selectPeriodicBandSources(request: unknown) {
   return Object.freeze({
     schema: 'periodic-band-source-selection@1', mode: input.mode, targetId: input.targetId,
     scope: 'offline source selection and evidence triage only; no network, source bytes, scientific validation, or model admission',
+    publishedScreening: inspectPublishedBandScreening(input.targetId),
     rows: Object.freeze(rows)
   });
 }
