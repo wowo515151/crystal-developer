@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "scope": "dataviewer-pages-cafes-qh9-gpujs-static-closure",
+  "sourceBase": "4c69235eea73ebd054a8694eeb3d520d1d483e8a",
+  "entryPath": "dataviewer/solvers/index.html",
+  "runtimeInputs": [
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-runtime/gpu-browser.min.js",
+      "url": "https://raw.githubusercontent.com/gpujs/gpu.js/95c1d6922e8f14f1a9693193c9efe69cfd58dd48/dist/gpu-browser.min.js",
+      "bytes": 640175,
+      "gitBlob": "2d3f0ab784b8c667cab83854bd480a6ea950125d"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-runtime/GPU.js-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/gpujs/gpu.js/95c1d6922e8f14f1a9693193c9efe69cfd58dd48/LICENSE",
+      "bytes": 1072,
+      "gitBlob": "80c99b25ca870d3524d594007bdccbbd9816cbfb"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-runtime/Acorn-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/acornjs/acorn/3c6a5a98e8c6dcefef391e6114cc7e64657979d3/acorn/LICENSE",
+      "bytes": 1099,
+      "gitBlob": "9d71cc63a35e7d878787e5159b5b163739486220"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-runtime/gl-wiretap-NOTICE.txt",
+      "url": "https://raw.githubusercontent.com/gpujs/gpu.js/95c1d6922e8f14f1a9693193c9efe69cfd58dd48/src/vendor/gl-wiretap.js",
+      "bytes": 17117,
+      "gitBlob": "c666c555aeebfb1c7c4039fe16c2839850d1af41"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-runtime/gl-wiretap-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/robertleeplummerjr/gl-wiretap/442209dbe8db124d966cc1b03728fb5e9bd6359d/LICENSE",
+      "bytes": 1071,
+      "gitBlob": "75886b8d48a3282306bd72363a563c76a6a035eb"
+    }
+  ],
+  "selection": {
+    "solverId": "cafes-qh9-rhf-mo-gpujs",
+    "exactQuery": "?solver=cafes-qh9-rhf-mo-gpujs&optIn=cafes-qh9-gpujs",
+    "samples": [
+      {
+        "sampleId": "qm9_000001:frame-000217",
+        "sourceIndex": 1,
+        "formula": "CH4",
+        "basisFunctions": 34,
+        "molecularOrbitalCount": 34,
+        "geometryFrameSHA256": "21ef6e46827ea20bc99f6289fdfa1ad7a7c1df136e715512ad476d190ba22d42",
+        "payloadPath": "electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000001__frame-000217.json.gz",
+        "payloadBytes": 22392,
+        "payloadSHA256": "0b3e3d495ff6ae464e18ed7cf1825661ff2aac1fbcf02346c9bc23a8cf43083c",
+        "sourceRecordBytes": 58413,
+        "sourceRecordSHA256": "96075e4df5fc03d3d853c4b6a37e0f62aae01b32350741f4252d148bb078d52a"
+      },
+      {
+        "sampleId": "qm9_000002:frame-000226",
+        "sourceIndex": 1,
+        "formula": "H3N",
+        "basisFunctions": 29,
+        "molecularOrbitalCount": 29,
+        "geometryFrameSHA256": "e6b40ea21e6bfef3a98b30edc57c72a80fde5b765fe64b5629f4c4b0787f4de7",
+        "payloadPath": "electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000002__frame-000226.json.gz",
+        "payloadBytes": 16836,
+        "payloadSHA256": "c2ecc3c016d3ad78cd651375a9b45e92fb3cd5450bb3c0c36935eb30472c77f0",
+        "sourceRecordBytes": 43554,
+        "sourceRecordSHA256": "6c4920ca3073348fc047d8bf6018b36c4771b77665a0f16e4f1a6dd5f8308bb1"
+      }
+    ]
+  },
+  "budgets": {
+    "maxVoxels": 35000,
+    "maxBasisFunctions": 256,
+    "maxBatchRows": 2048,
+    "maxGpuInputF32Bytes": 2098176,
+    "maxPinnedRuntimeBytes": 660534,
+    "maxSelectedIndices": 32,
+    "schedulerConcurrency": 1,
+    "schedulerQueue": 2,
+    "workerTimeoutMs": 30000,
+    "cleanupQuarantineMs": 30000,
+    "typedChainTimeoutMs": 120000,
+    "hardwareGainEligible": false,
+    "scientificAccuracy": "not-qualified"
+  },
+  "files": [
+    {
+      "path": "LICENSE",
+      "gitBlob": "4abbbfb926d7096c4bece6de154f8704deec2c0c",
+      "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39",
+      "bytes": 1063
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES",
+      "gitBlob": "4a607f7df8a4806c3598bd254504cc664a0fa3b4",
+      "sha256": "5098ae93d8a4a8bdb4d7b9bb5e7e9b22aa7bb16b9ddf3e8918b2f60ea3a97bfa",
+      "bytes": 7934
+    },
+    {
+      "path": "dataviewer/clients/cafes-spatial-catalogue.mjs",
+      "gitBlob": "9139185520d8823ca272eaf83e8050fbd05bea88",
+      "sha256": "f5e486517d4c8c7cecc05aa30a5620bbbe4a4b9e6c12ee336db7d0f9a38b78f2",
+      "bytes": 11613
+    },
+    {
+      "path": "dataviewer/clients/iochem-spatial.mjs",
+      "gitBlob": "5eba60a4feadf4418ad629a9abb82ce73bde30f6",
+      "sha256": "5d2856c332f9df6ac1c6002a545974f886e50543e4a883bf7bbe856d70534b65",
+      "bytes": 22816
+    },
+    {
+      "path": "dataviewer/index.html",
+      "gitBlob": "dbbd9d10ed24460872e407db0c03eb20780280a7",
+      "sha256": "dc2642dc7aa3483c4b6810e2200eed7b3cd22542068c39a869dcca18f363424a",
+      "bytes": 17716
+    },
+    {
+      "path": "dataviewer/orbitals/library.mjs",
+      "gitBlob": "248d50d8911cabdaa7903b203015c0b47db329eb",
+      "sha256": "48a9a8d10c8cf908eed9f951835d186be4f2c22c3d62b452d86abf6a1cfa3037",
+      "bytes": 27682
+    },
+    {
+      "path": "dataviewer/orbitals/stored-gaussian.mjs",
+      "gitBlob": "0fae3c894aad0aa0765c2a2e40d5e566681db4e0",
+      "sha256": "dce4442f268692c740a9f7d20ea5b43cd0ed643ac89968bb5ff6c76a7b000eaf",
+      "bytes": 10620
+    },
+    {
+      "path": "dataviewer/orbitals/stored-qh9.mjs",
+      "gitBlob": "e34cfcc1820f8d0b40fbc2be551819bac6a4bb60",
+      "sha256": "f7842a6c52ba32a54e00b558dc6378503d5982d6358801694c222007cbb9bf7a",
+      "bytes": 24097
+    },
+    {
+      "path": "dataviewer/orbitals/volume.mjs",
+      "gitBlob": "be3c5d2c39e21086c6cb433105a9ab9ee43325e5",
+      "sha256": "516685d9b48c821f2777d4f79779d9a5a3844306fd207ac456c68051d16b9eeb",
+      "bytes": 18088
+    },
+    {
+      "path": "dataviewer/solvers/adapter-contract.mjs",
+      "gitBlob": "accb33bde7bf569be35b2111b97a2b35a66cbdce",
+      "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640",
+      "bytes": 44950
+    },
+    {
+      "path": "dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs",
+      "gitBlob": "55e3ef66901ec3b1e434c13f9a95c1cd9524a595",
+      "sha256": "fa70f034f911f4ec1f9e4ee4f2b341d8870b00fa7b3be4e93f29335c19579958",
+      "bytes": 4086
+    },
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs",
+      "gitBlob": "76d16c23f6d7a15e4317b413f3d32f6e7f00b552",
+      "sha256": "21233e3f1a1215d1d259ee6b844f3087f45fe45d1bf5df5ffd4720b729604854",
+      "bytes": 8727
+    },
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js",
+      "gitBlob": "d685a33c67f89c8f6707646af146794204f1f96e",
+      "sha256": "6abad455be45d79100267b7599b01bbff835469c0fdc144c55542384581f79a9",
+      "bytes": 6719
+    },
+    {
+      "path": "dataviewer/solvers/app.mjs",
+      "gitBlob": "d9649a877702d539587a3bace0b267e69c8b8e5e",
+      "sha256": "dcd62699705d63f3322ae6cca0ca138cb6023ce7d4a38d7e9ac788be7f8f7b29",
+      "bytes": 48460
+    },
+    {
+      "path": "dataviewer/solvers/index.html",
+      "gitBlob": "9e17c69fcced6639f7321d615260c40cf1856dd0",
+      "sha256": "23260f1f4d26e81c0bd5ef5624db27996d978c9e6ca580bff1a566e4f195afe7",
+      "bytes": 14202
+    },
+    {
+      "path": "dataviewer/solvers/public-runtime-availability.mjs",
+      "gitBlob": "bd7f891b2172c035fc6c5ec60dc721e33ff6577b",
+      "sha256": "be826fd0226d1fc87a4383c350ec9a2438d7f121ac4c2019ec9e4762dfa75438",
+      "bytes": 196
+    },
+    {
+      "path": "dataviewer/solvers/registry.mjs",
+      "gitBlob": "be10870a5c10b2c5e6cac1b420ffe85bbb20b719",
+      "sha256": "976c820e24c572379fd51f59aadd210f27b24dd0a98ef80614c62306a3608bec",
+      "bytes": 103402
+    },
+    {
+      "path": "electronic-pipeline/fixtures/cafes-qm9/NOTICE.md",
+      "gitBlob": "fbf1c7faa8e3ed8a9e255b6b4b51cd69069343e6",
+      "sha256": "1d2218d9c70b257955d8c33dca16aab6ac526eeb83d87c8b730e5d2d26db0eea",
+      "bytes": 2123
+    },
+    {
+      "path": "electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json",
+      "gitBlob": "1a7cfe3469c3973a25d243b01eb751520cfa7c9a",
+      "sha256": "26b7860c82a274ba178cccde5063534b14dde1dd4539217c4be0fad28dbedc6d",
+      "bytes": 54436
+    },
+    {
+      "path": "electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000001__frame-000217.json.gz",
+      "gitBlob": "9bfb061f83c8870011e998767b6857339bb98e37",
+      "sha256": "0b3e3d495ff6ae464e18ed7cf1825661ff2aac1fbcf02346c9bc23a8cf43083c",
+      "bytes": 22392
+    },
+    {
+      "path": "electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000002__frame-000226.json.gz",
+      "gitBlob": "e9f340d805d19cfe1119076c62912212e50084e4",
+      "sha256": "c2ecc3c016d3ad78cd651375a9b45e92fb3cd5450bb3c0c36935eb30472c77f0",
+      "bytes": 16836
+    },
+    {
+      "path": "electronic-pipeline/fixtures/cafes-qm9/catalogue/stage-report.json",
+      "gitBlob": "2b3e42bca3779a2c2ee4e42df245b3078cdeced1",
+      "sha256": "0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e",
+      "bytes": 108072
+    },
+    {
+      "path": "packages/runner/src/scheduler.ts",
+      "gitBlob": "b523bf25d69d26e6561078832b2420c24c10bcf3",
+      "sha256": "ef234a8fb77fa9c3cd4ad8511c4a4ea29adb3017b2213baa04fc0c41e44ca6f0",
+      "bytes": 6879
+    },
+    {
+      "path": "scripts/build-cafes-spatial-library.mjs",
+      "gitBlob": "a437a5f6e78550fb9cb3eef5886d2c9457c3e75d",
+      "sha256": "b7b58816d74a8dd4891bf2e168467a28a34f1058022437388602b0aa98449b86",
+      "bytes": 17566
+    },
+    {
+      "path": "scripts/build-dataviewer-site.mjs",
+      "gitBlob": "00740eacb8277736235f8d03e186a52f981ebd2b",
+      "sha256": "8e7826484948c8b2ce3c77611353bc858724eee70e944cdd56504519a69af106",
+      "bytes": 75241
+    },
+    {
+      "path": "scripts/check-public-dataviewer-source-origin.mjs",
+      "gitBlob": "7fa14cf4111527c18c046f25601607ea25da3219",
+      "sha256": "0833a857b51659bdefbf8b965486aa709f3b7fe06eb61ac1b87fca9c1dedb888",
+      "bytes": 2206
+    },
+    {
+      "path": "scripts/public-electronic-rights-projection.mjs",
+      "gitBlob": "2134f481cbc6f8f93b46db12d7e5da8f507e550e",
+      "sha256": "9b3ba73f50611fe9d061796c1c1155dae106acc42d3816bbbaea2bfa82ab99c9",
+      "bytes": 2540
+    },
+    {
+      "path": "scripts/stage-dataviewer-selected-solvers.mjs",
+      "gitBlob": "1fcc9a01d7c99504dba8570460fc79a9e1461239",
+      "sha256": "7441d146ca92e32ddf3132a473005d542d006de858b1e305b8010ae8b2288627",
+      "bytes": 7226
+    }
+  ]
+}

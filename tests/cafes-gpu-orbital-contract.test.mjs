@@ -7,6 +7,7 @@ import { planCafesQh9GpuOrbital, cafesQh9GpuOrbitalOperator } from '../packages/
 import { dispatchCafesQh9GpuOrbitalAgent } from '../packages/sdk/src/cafes-qh9-gpu-orbital-agent.mjs';
 import { getSolver, publicSolverList } from '../dataviewer/solvers/registry.mjs';
 import { createCafesDerivedField } from '../packages/data/src/cafes-derived-field.mjs';
+import { verifyCafesQh9GpuPagesProfile } from '../scripts/verify-cafes-qh9-gpujs-pages-profile.mjs';
 
 const source = { aoConvention:'qh9', geometryFrameSHA256:'1'.repeat(64), moleculeId:'qm9_000001',
   sampleId:'qm9_000001:frame-000217', shardSHA256:'2'.repeat(64), sourceIndex:3 };
@@ -109,4 +110,15 @@ test('DataViewer and shared field services reject sparse sample index lists befo
   const module=readFileSync(new URL('../packages/data/src/cafes-derived-field.mjs',import.meta.url),'utf8');
   assert.match(module,/const denseIndices = value => Array\.isArray\(value\)/);
   assert.match(module,/!denseIndices\(selection\.indices\)/);
+});
+
+test('Pages profile statically pins its exact route, two retained sample selections, notices, budgets and worker runtime', () => {
+  const result=verifyCafesQh9GpuPagesProfile();
+  assert.equal(result.selectedSamples,2);
+  assert.equal(result.runtimeInputs,5);
+  assert.equal(result.maxVoxels,35000);
+  assert.equal(result.maxBatchRows,2048);
+  assert.equal(result.solverExecuted,false);
+  assert.equal(result.workerExecuted,false);
+  assert.equal(result.archiveDecoded,false);
 });
