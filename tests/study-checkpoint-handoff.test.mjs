@@ -20,6 +20,85 @@ async function graph(names=['Only'],input='source',timeoutMs=2500){
 }
 const host={authorize:()=>true,invoke:node=>({value:{name:node.id},receipt:{local:true}}),publish:()=>true};
 
+test('authorization cannot outlive the node budget while the run is still active', async t=>{
+  const plan=await graph(['Only'],'authority',1000);
+  let now=0;
+  t.mock.method(performance,'now',()=>now);
+  const calls=[];
+  const result=await runCheckpointedStudy(plan,owner('LateAuthority'),{...host,
+    authorize(){now+=1001;return true;},
+    invoke(node){calls.push(node.id);return host.invoke(node);},
+    publish(){calls.push('write');return true;}
+  });
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(result.dispatched,[]);
+  assert.equal(result.settlement.results[0].status,'timed-out');
+  assert.deepEqual(result.settlement.outputs,[{id:'Only',status:'timed-out',code:'TIMED_OUT'}]);
+  assert.equal(result.lastCheckpointSHA256,null);
+});
+
+test('an expired reuse grant cannot release an authenticated artifact', async t=>{
+  const plan=await graph(['Only'],'saved',1000);
+  let now=0, saved;
+  t.mock.method(performance,'now',()=>now);
+  await runCheckpointedStudy(plan,owner('Original'),{...host,
+    publish(text,custody){saved={text,custody};return true;}
+  });
+  assert.ok(saved);
+  const actions=[];
+  const result=await runCheckpointedStudy(plan,owner('Review'),{...host,
+    authorize({action}){actions.push(action);now=1000;return true;}
+  },saved);
+  assert.deepEqual(actions,['reuse']);
+  assert.deepEqual(result.reused,[]);
+  assert.deepEqual(result.dispatched,[]);
+  assert.deepEqual(result.settlement.retained,[]);
+  assert.equal(result.settlement.results[0].status,'timed-out');
+  assert.equal(result.lastCheckpointSHA256,null,'this attempt never published a checkpoint');
+});
+
+test('a queued node loses authority before dispatch even when the scheduler timer is delayed', async t=>{
+  const plan=await graph(['Only'],'queue',1000);
+  let now=0;
+  t.mock.method(performance,'now',()=>now);
+  const scheduler=new NativeScheduler({concurrency:1,maxQueued:1});
+  const gate=Promise.withResolvers();
+  const held=scheduler.schedule(()=>gate.promise,{runId:'Occupied'});
+  let requests=0;
+  const pending=runCheckpointedStudy(plan,owner('LateQueue'),{...host,
+    authorize(){requests++;return true;}
+  },{},undefined,scheduler);
+  try {
+    for(let i=0;i<100&&scheduler.snapshot().queued===0;i++)await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(scheduler.snapshot().queued,1);
+    now=1000;
+  } finally {
+    gate.resolve();
+    await held;
+  }
+  const result=await pending;
+  await scheduler.drained();
+  assert.equal(requests,0);
+  assert.deepEqual(result.dispatched,[]);
+  assert.equal(result.settlement.results[0].status,'timed-out');
+  assert.equal(scheduler.snapshot().running,0);
+});
+
+test('a late operator value cannot enter a checkpoint or feed its descendant', async t=>{
+  const plan=await graph(['Source','Dependent'],'late',1000);
+  let now=0;
+  t.mock.method(performance,'now',()=>now);
+  const writes=[];
+  const result=await runCheckpointedStudy(plan,owner('LateResult'),{...host,
+    invoke(node){now=1001;return host.invoke(node);},
+    publish(text){writes.push(text);return true;}
+  });
+  assert.deepEqual(result.dispatched,['Source']);
+  assert.deepEqual(result.settlement.results.map(row=>row.status),['timed-out','skipped']);
+  assert.deepEqual(result.settlement.retained,[]);
+  assert.deepEqual(writes,[]);
+});
+
 test('abort during an unacknowledged terminal save withholds output and leaves the last accepted predecessor intact',
   {timeout:5000},async()=>{
   const plan=await graph(['Root','Output']);

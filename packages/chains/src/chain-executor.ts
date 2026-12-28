@@ -94,7 +94,7 @@ type Dependency = { port: string; node: string };
 /** One scheduling path for both the original single binding and the opt-in named graph. */
 async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan: GraphPlan<D, I>, version: V,
   dependencies: (node: D['nodes'][number]) => Dependency[],
-  invoke: (node: D['nodes'][number], parents: Record<string, ChainNodeState>, signal: AbortSignal) => Promise<{ value: unknown; receipt: unknown }>,
+  invoke: (node: D['nodes'][number], parents: Record<string, ChainNodeState>, signal: AbortSignal, checkActive: () => void) => Promise<{ value: unknown; receipt: unknown }>,
   signal?: AbortSignal, nativeScheduler: NativeScheduler = sharedScheduler, bounds?: ChainOutputLimits) {
   if (!(nativeScheduler instanceof NativeScheduler)) reject('native scheduler');
   const controller = new AbortController();
@@ -131,24 +131,36 @@ async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan:
       if (runSignal.aborted) return stoppedResult(key);
       if (Object.values(parents).some(parent => parent.status !== 'succeeded')) return { id: key, status: 'skipped', code: 'DEPENDENCY_FAILED' };
       try {
+        // Both queues consume the node budget. Timers can be delayed by a
+        // synchronous host callback or a sequence of already resolved promises.
+        const nodeDeadline = performance.now() + plan.definition.limits.timeoutMs;
+        const checkNode = () => {
+          checkDeadline();
+          if (performance.now() >= nodeDeadline || stopped === 'timed-out')
+            throw Object.assign(new Error('Node deadline exceeded'), { code: 'TIMED_OUT' });
+        };
         const result = await scheduler.schedule(taskSignal => {
+          checkNode();
           const work = async (sharedSignal: AbortSignal): Promise<ChainNodeState> => {
             const execution = new AbortController();
             const stop = () => execution.abort();
             if (sharedSignal.aborted || taskSignal.aborted) stop();
             sharedSignal.addEventListener('abort', stop, { once: true });
             taskSignal.addEventListener('abort', stop, { once: true });
+            const check = () => {
+              checkNode();
+              if (execution.signal.aborted || sharedSignal.aborted || taskSignal.aborted || runSignal.aborted)
+                throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
+            };
             let outcome: { value: unknown; receipt: unknown };
-            try { outcome = await invoke(node, parents, execution.signal); }
+            try {
+              check();
+              outcome = await invoke(node, parents, execution.signal, check);
+            }
             finally {
               sharedSignal.removeEventListener('abort', stop);
               taskSignal.removeEventListener('abort', stop);
             }
-            const check = () => {
-              checkDeadline();
-              if (sharedSignal.aborted || taskSignal.aborted || runSignal.aborted)
-                throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
-            };
             check();
             const artifactLimits = bounds ? { maxBytes: bounds.maxArtifactBytes,
               maxDepth: bounds.maxArtifactDepth, maxNodes: 20000, maxArrayLength: 1024, maxProperties: 64 }
@@ -169,7 +181,7 @@ async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan:
           const tracked = nativeScheduler.scheduleTracked(work, options);
           return (async () => { try { return await tracked.result; } finally { await tracked.settled; } })();
         }, { runId: plan.definition.id + ':' + key, signal: runSignal, timeoutMs: plan.definition.limits.timeoutMs });
-        checkDeadline(); return runSignal.aborted ? stoppedResult(key) : result;
+        checkNode(); return runSignal.aborted ? stoppedResult(key) : result;
       } catch (error) {
         if (runSignal.aborted) return stoppedResult(key);
         const code = (error as { code?: string })?.code ?? 'OPERATOR_FAILED';
@@ -220,7 +232,7 @@ export function executePlannedChain<D extends TypedChainDefinition, I>(plan: Typ
 
 /** Named dependencies are preflighted by the owning fixed-operator graph contract. */
 export function executePlannedMultiChain<D extends MultiChainDefinition, I>(plan: GraphPlan<D, I>,
-  invoke: (node: D['nodes'][number], parents: Record<string, ChainNodeState>, signal: AbortSignal) => Promise<{ value: unknown; receipt: unknown }>,
+  invoke: (node: D['nodes'][number], parents: Record<string, ChainNodeState>, signal: AbortSignal, checkActive: () => void) => Promise<{ value: unknown; receipt: unknown }>,
   signal?: AbortSignal, nativeScheduler: NativeScheduler = sharedScheduler) {
   return executeGraph(plan, 2, node => node.bindings.flatMap(binding => 'node' in binding
     ? [{ port: binding.port, node: binding.node }] : []), invoke, signal, nativeScheduler, { ...plan.definition.limits });

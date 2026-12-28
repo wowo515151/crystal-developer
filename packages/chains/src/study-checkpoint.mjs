@@ -179,7 +179,7 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
   active(signal);
   const completed = new Map(), reused = new Set(), dispatched = new Set();
   let tail = Promise.resolve(), previousPin = null, publicationUnconfirmed = false;
-  async function checkpoint(parents, task, handoffControl) {
+  async function checkpoint(parents, task, { checkDeadline, handoffControl }) {
     active(task);
     const additions = Object.values(parents).filter(row => !completed.has(row.id));
     if (!additions.length) return;
@@ -195,7 +195,7 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
     const custody = freeze({ checkpointSHA256, attemptId });
     // A throw or a missing acknowledgement leaves storage state unknown. Do
     // not retry the same write from a concurrently waiting sibling branch.
-    handoffControl?.checkDeadline();
+    checkDeadline();
     check(!publicationUnconfirmed, 'CHECKPOINT_NOT_STORED');
     publicationUnconfirmed = true;
     let response;
@@ -209,7 +209,7 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
     // callback cancelled its view. Never install a late asynchronous answer.
     if (response !== true) {
       const acknowledged = await response;
-      handoffControl?.checkDeadline();
+      checkDeadline();
       active(task);
       check(acknowledged === true, 'CHECKPOINT_NOT_STORED');
     }
@@ -217,15 +217,15 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
     previousPin = checkpointSHA256;
     for (const row of record.completed) completed.set(row.id, row);
   }
-  async function queueCheckpoint(rows, task, handoffControl) {
-    const update = tail.then(() => checkpoint(rows, task, handoffControl));
+  async function queueCheckpoint(rows, task, control) {
+    const update = tail.then(() => checkpoint(rows, task, control));
     tail = update.catch(() => {});
     await update;
   }
-  let settlement = await executeBoundStudy(plan, attempt, async (node, parents, task) => {
+  let settlement = await executeBoundStudy(plan, attempt, async (node, parents, task, checkActive) => {
     // Persist accepted predecessors before starting their dependent.
-    await queueCheckpoint(parents, task);
-    active(task);
+    await queueCheckpoint(parents, task, { checkDeadline: checkActive });
+    checkActive();
     const prior = saved.get(node.id);
     const action = prior ? 'reuse' : 'execute';
     // The authorized operation receives only this node's direct inputs by
@@ -234,7 +234,7 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
       .map(edge => [edge.port,plan.inputs[edge.input]])));
     const allowed = await authorize(freeze({ action, node, attempt, binding, ports, inputRevision,
       artifactSHA256: prior?.sha256 ?? null }), task);
-    active(task);
+    checkActive();
     check(allowed === true, 'PERMISSION_DENIED');
     if (prior) {
       reused.add(node.id);
@@ -252,7 +252,8 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
       // Its receipt must be reconciled by the host before another publication.
       check(!publicationUnconfirmed, 'CHECKPOINT_NOT_STORED');
       await boundedHandoff(plan.definition.limits, signal,
-        (task, handoffControl) => queueCheckpoint(accepted, task, handoffControl), handoffScheduler, handoffRunId);
+        (task, handoffControl) => queueCheckpoint(accepted, task, { checkDeadline: handoffControl.checkDeadline, handoffControl }),
+        handoffScheduler, handoffRunId);
       active(signal);
     } catch (error) {
       if (signal?.aborted) {

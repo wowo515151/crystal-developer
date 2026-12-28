@@ -23,7 +23,7 @@ export interface StudyAttempt {
   permissionsSHA256: string;
 }
 
-type HostOperation = (node: MultiChainNode, parents: Record<string, ChainNodeState>, signal: AbortSignal) =>
+type HostOperation = (node: MultiChainNode, parents: Record<string, ChainNodeState>, signal: AbortSignal, checkActive: () => void) =>
   Promise<{ value: unknown; receipt: unknown }>;
 const digest = (value: unknown) => sha256Text(canonical(value));
 const limits = { maxBytes: 1048576, maxDepth: 24, maxNodes: 80000, maxArrayLength: 1024, maxProperties: 64 };
@@ -81,10 +81,11 @@ export async function executeBoundStudy(preflight: StudyPlan, scope: StudyAttemp
     definitionSHA256: preflight.definitionSHA256, inputsSHA256: preflight.inputsSHA256 }, owner: scope });
   const binding = await bind(plan, owner);
   const started = new Set<string>();
-  const execution = await executePlannedMultiChain(plan, async (node, parents, active) => {
+  const execution = await executePlannedMultiChain(plan, async (node, parents, active, checkActive) => {
     check(!active.aborted && !signal?.aborted, 'CANCELLED');
     started.add(node.id);
-    const outcome = await invoke(node, parents, active);
+    const outcome = await invoke(node, parents, active, checkActive);
+    checkActive();
     check(!active.aborted && !signal?.aborted, 'CANCELLED');
     const bounds = plan.definition.limits;
     inspectJson(outcome, { maxBytes: bounds.maxArtifactBytes, maxDepth: bounds.maxArtifactDepth,

@@ -252,6 +252,15 @@ authorization. Both preserve the original captured values.
 
 ## Bounded host handoffs
 
+The node clock starts when the executor submits the ready node to its
+local queue. Waiting for a shared slot, saving predecessors, checking
+permission, executing and hashing the result all spend that same budget.
+The executor checks elapsed time at dispatch and acceptance boundaries
+even when the event loop has delayed the timer. A late grant cannot start
+work or restore a saved artifact. A late value contributes no retained
+bytes and cannot supply a descendant. Already running callbacks keep their
+slots through actual settlement.
+
 A retained preflight lookup and the final checkpoint each have a separate wait budget equal to the smaller of the admitted task and run time limits. They surround the shared executor. They do not extend an operator deadline. The lookup receives the caller signal when present and otherwise the bounded host signal. The host must independently bound any provider or custody work. A timeout or cancellation during lookup prevents dispatch.
 
 Terminal publication receives a signal for this handoff. Cancellation withholds selected output and rehashes the cancelled settlement. An immediate true acknowledgement still identifies a stored checkpoint. A write started without a timely acknowledgement leaves publication unconfirmed. A timeout before a write starts reports timed-out. Completed operator evidence remains separate from persistence acknowledgement.
