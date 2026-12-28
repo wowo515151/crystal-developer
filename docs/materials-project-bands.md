@@ -944,10 +944,14 @@ and inspected slice share the SDK's 1 MiB combined input bound. The visible
 result retains energy zero, every signed derivative and velocity component,
 the three gradient levels, and the reader's derivative, refinement and
 velocity comparison tolerances. An optional full ordered structure record is
-checked by its canonical record digest, with its lattice rows compared against
-the velocity geometry. This binds caller-supplied data and does not
-authenticate its source. Lattice-only claims are labelled explicitly and make
-no ordered-structure authentication claim. No uncertainty estimate is
+checked by the existing core ordered-structure and owned Structure schema
+validators, then by its canonical record digest, with its lattice rows
+compared against the velocity geometry. Duplicate site IDs, invalid elements,
+partial or mixed occupancy, invalid phase identity or provenance, and any
+nonperiodic axis are refused for this three-axis bulk packet. This binds
+caller-supplied data and does not authenticate its source. Lattice-only claims
+are labelled explicitly and make no ordered-structure authentication claim.
+No uncertainty estimate is
 supplied; these tolerances are not uncertainty. Caller-declared nondegeneracy
 and continuity, source provenance, rights and physical meaning remain
 unverified. The panel does not establish scientific qualification or execute a

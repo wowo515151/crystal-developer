@@ -135,7 +135,8 @@ test('pins the energy-only reader transitive closure and hosted selection route'
   const modules=new Map(manifest.modules.map(item=>[item.path,item]));
   const closure=['packages/sdk/src/materials-project-energy-only-band-velocity.mjs',
     'packages/sdk/src/materials-project-bands.mjs','packages/sdk/src/refined-band-velocity.mjs',
-    'packages/imports/src/json.ts','packages/contracts/src/json.ts','packages/chains/src/sha256.ts'];
+    'packages/imports/src/json.ts','packages/contracts/src/json.ts','packages/chains/src/sha256.ts',
+    'packages/core/src/structures.ts','packages/projects/src/owned-project-contracts.ts','packages/projects/src/store.ts'];
   for(const path of closure) {
     const item=modules.get(path);
     assert.ok(item,`Missing emitted closure member ${path}`);
@@ -144,6 +145,9 @@ test('pins the energy-only reader transitive closure and hosted selection route'
   const runner=readFileSync(new URL('../scripts/verify-owned-workbench-boot.mjs',import.meta.url),'utf8');
   assert.match(runner,/\/crystal-developer\/packages\/sdk\/src\/materials-project-energy-only-band-velocity\.mjs/);
   assert.match(runner,/\/crystal-developer\/packages\/sdk\/src\/refined-band-velocity\.mjs/);
+  assert.match(runner,/\/crystal-developer\/packages\/core\/src\/structures\.js/);
+  assert.match(runner,/\/crystal-developer\/packages\/projects\/src\/owned-project-contracts\.js/);
+  assert.match(runner,/\/crystal-developer\/packages\/projects\/src\/store\.js/);
 });
 
 test('binds local energy-only velocity evidence to the exact inspected receipt and preserves signed values and limits',async t=>{

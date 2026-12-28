@@ -44,7 +44,9 @@ function make({spin='nonpolarized',selectedBand=4,sourceK=70,duplicate=false,oth
     lattice:{vectors:cellDirect,unit:'angstrom',convention:'row_vectors'},sites:[
       {id:'mp-fixture:site-a',fractional:[0,0,0],species:[{element:'Si',occupancy:1}]},
       {id:'mp-fixture:site-b',fractional:[0.5,0.5,0.5],species:[{element:'O',occupancy:1}]}],
-    periodic:[true,true,true],symmetry:{kind:'synthetic-fixture'},provenance:{sources:[{id:'synthetic-fixture'}]}}:null;
+    periodic:[true,true,true],symmetry:{kind:'synthetic-fixture'},provenance:{origin:'synthetic_fixture',extraction:'direct_record',
+      review:'unreviewed',phaseMatch:'unresolved',sources:[],methodId:'fixture:structure',methodVersion:'1',inputIds:[],
+      limitations:['Synthetic ordered structure identity fixture.']}}:null;
   const structureSHA256=sha(canonical(structure??cell));
   const bands=spin==='nonpolarized' ? {'1':channel} : {'1':channel,'-1':channel.map((row,index)=>index===selectedBand?row.map(x=>x+0.5):row.map(x=>x-0.5))};
   const data={schema:'mp-projected-band-slice@1',materialId:'mp-fixture',taskId:'demo',structureSHA256,
@@ -112,6 +114,21 @@ test('binds ordered structure records separately from lattice-only identity and 
     assert.equal(stale.sourceText.includes('mp-fixture'),true);
     await assert.rejects(inspect(stale),error=>error.code==='STRUCTURE_PIN_MISMATCH');
   }
+  for(const mutate of [
+    structure=>{structure.sites[1].id=structure.sites[0].id;},
+    structure=>{structure.sites[0].species[0].occupancy=0.5;},
+    structure=>{structure.sites[0].species.push({element:'C',occupancy:0.5});},
+    structure=>{structure.sites[0].species[0].element='Xx';},
+    structure=>{structure.phaseId=structure.id;},
+    structure=>{structure.periodic[2]=false;},
+    structure=>{structure.provenance={sources:[]};}
+  ]) {
+    const stale=structuredClone(original);
+    mutate(stale.geometry.orderedStructure);
+    assert.deepEqual(stale.geometry.orderedStructure.lattice.vectors,direct);
+    assert.equal(stale.sourceText.includes('mp-fixture'),true);
+    await assert.rejects(inspect(stale),error=>error.code==='INVALID_ORDERED_STRUCTURE');
+  }
 
   const changed=structuredClone(original);
   changed.geometry.orderedStructure.sites.reverse();
@@ -134,6 +151,15 @@ test('binds ordered structure records separately from lattice-only identity and 
   const conventionMismatch=structuredClone(original);
   conventionMismatch.geometry.reciprocalConvention='excludes-2pi';
   await assert.rejects(inspect(conventionMismatch),error=>error.code==='INVALID_GEOMETRY');
+
+  const slab=structuredClone(original);
+  slab.geometry.orderedStructure.periodic[2]=false;
+  const slabData=JSON.parse(slab.sourceText);
+  slabData.structureSHA256=sha(canonical(slab.geometry.orderedStructure));
+  slab.sourceText=JSON.stringify(slabData);
+  slab.expected.structureSHA256=slabData.structureSHA256;
+  slab.expected.exportSHA256=sha(slab.sourceText);
+  await assert.rejects(inspect(slab),error=>error.code==='INVALID_ORDERED_STRUCTURE');
 });
 
 test('collinear spin is bound and stale spin, crossing, duplicate positions and path-only packets are refused',async()=>{

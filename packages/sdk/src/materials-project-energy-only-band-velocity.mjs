@@ -1,11 +1,14 @@
 import { inspectJson } from '../../contracts/src/json.ts';
 import { canonical, object, parseJSON } from '../../imports/src/json.ts';
 import { sha256Text } from '../../chains/src/sha256.ts';
+import { requireOrderedStructure } from '../../core/src/structures.ts';
+import { validateOwnedStructure } from '../../projects/src/owned-project-contracts.ts';
 import { inspectMaterialsProjectBands } from './materials-project-bands.mjs';
 import { inspectRefinedBandVelocityEvidence } from './refined-band-velocity.mjs';
 
 const MIN_STEP = 1e-5, MAX_STEP = 0.05, POINT_TOLERANCE = 1e-10;
 const DUALITY_TOLERANCE = 1e-8, CROSSING_GAP_TOLERANCE_EV = 1e-6, TWO_PI = 2 * Math.PI;
+const structureContracts=Object.freeze({validatePhase:()=>false,validateSpecimen:()=>false,validateStructure:validateOwnedStructure});
 const exact = (value, fields) => !!value && typeof value === 'object' && !Array.isArray(value) &&
   Object.keys(value).sort().join(',') === fields;
 const vector = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
@@ -49,21 +52,10 @@ async function validateGeometry(geometry, identity) {
   if (Object.hasOwn(geometry,'orderedStructure')) {
     const structure=geometry.orderedStructure;
     if (!structure || typeof structure!=='object' || Array.isArray(structure) ||
-      !exact(structure,'id,kind,lattice,periodic,phaseId,provenance,sites,symmetry') ||
-      !label(structure.id) || structure.kind!=='structure' || !label(structure.phaseId) ||
-      !structure.lattice || typeof structure.lattice!=='object' ||
-      !exact(structure.lattice,'convention,unit,vectors') || structure.lattice.unit!=='angstrom' ||
-      structure.lattice.convention!=='row_vectors' || !Array.isArray(structure.periodic) ||
-      structure.periodic.length!==3 || !structure.periodic.every(value=>value===true) ||
-      !structure.provenance || typeof structure.provenance!=='object' || Array.isArray(structure.provenance) ||
-      !structure.symmetry || typeof structure.symmetry!=='object' || Array.isArray(structure.symmetry) ||
-      !rows3(structure.lattice.vectors) || !Array.isArray(structure.sites) || structure.sites.length<1 ||
-      structure.sites.some(site=>!site || typeof site!=='object' || Array.isArray(site) ||
-        !exact(site,'fractional,id,species') || !label(site.id) || !vector(site.fractional) ||
-        !Array.isArray(site.species) || !site.species.length || site.species.some(species=>
-          !species || typeof species!=='object' || Array.isArray(species) ||
-          !exact(species,'element,occupancy') || !label(species.element) || !Number.isFinite(species.occupancy) ||
-          species.occupancy<=0 || species.occupancy>1))) fail('INVALID_ORDERED_STRUCTURE');
+      !exact(structure,'id,kind,lattice,periodic,phaseId,provenance,sites,symmetry')) fail('INVALID_ORDERED_STRUCTURE');
+    try { requireOrderedStructure(structure,structureContracts); }
+    catch { fail('INVALID_ORDERED_STRUCTURE'); }
+    if (structure.periodic.some(periodic=>periodic!==true)) fail('INVALID_ORDERED_STRUCTURE');
     if (canonical(structure.lattice.vectors)!==canonical(geometry.directLatticeRowsAngstrom))
       fail('STRUCTURE_LATTICE_MISMATCH');
     if (await sha256Text(canonical(structure))!==identity.structureSHA256) fail('STRUCTURE_PIN_MISMATCH');
