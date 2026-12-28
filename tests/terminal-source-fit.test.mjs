@@ -27,7 +27,7 @@ function fixture() {
     templatePackKind:'synthetic-fixture',evidenceKind:'generated-hypothesis',classification:'incomplete',analogs:template.analogs,
     conditionsStatus:'inferred-from-template',recipe,processAssessment:{outputStateId:target.id,checks},
     reaction:{id:recipe.steps[0].reactionId,direction:'forward',reactants:choice.reactants,
-      products:[{kind:'material',species:intermediate,coefficient:'1'}],conditions:template.conditions},
+      products:[{kind:'material',species:{...intermediate,speciesId:finalSpeciesId,phaseId:phase.id},coefficient:'1'}],conditions:template.conditions},
     phaseBinding:{conversionSpeciesId:intermediate.speciesId,finalSpeciesId,transferStepIds:choice.phaseBinding.transferStepIds,
       status:'conditional-template-binding'},requiredOperationCheck:{required:choice.requiredOperations,missing:[]},
     precursorConnection:{status:'budget-not-evaluated',scope:'independent-precursor-routes-without-joint-stock-allocation'},

@@ -82,8 +82,8 @@ export async function runTerminalHypothesisChecks(services: TerminalServices, ob
   await observe('terminal-phase-resolved-conversion-and-final-identities', async () => {
     const f = await prepare(services, phasePack), before = clone(f.pack), r = await f.run(), h = r.hypotheses[0];
     assert(r.schema === 2 && r.method === phaseResolvedTerminalMethod && h.phaseBinding && h.phaseBinding.conversionSpeciesId !== h.phaseBinding.finalSpeciesId);
-    const product = h.reaction.products[0]; assert(product.kind === 'material' && product.species.speciesId === h.phaseBinding.conversionSpeciesId);
-    assert(product.species.phaseId === undefined && product.species.state.status === 'known' && product.species.state.value === 'aqueous');
+    const product = h.reaction.products[0]; assert(product.kind === 'material' && product.species.speciesId === h.phaseBinding.finalSpeciesId);
+    assert(product.species.phaseId === f.candidate.phase.id);
     const intermediate = h.recipe.states.find(state => state.speciesId === h.phaseBinding!.conversionSpeciesId)!;
     const final = h.recipe.states.find(state => state.id === h.processAssessment.outputStateId)!;
     assert(intermediate.identity.status === 'known' && intermediate.identity.value.phaseId === undefined);
@@ -120,6 +120,7 @@ export async function runTerminalHypothesisChecks(services: TerminalServices, ob
   });
   await observe('terminal-native-issued-batch-pack-pin-and-token-required', async () => {
     const f = await prepare(services); await rejects(() => f.authority.generate(f.proposalAuthority, clone(f.batch), f.token, f.index, f.input, servicesClock(services)), 'PROTOTYPE_NOT_ADMITTED');
+    await rejects(() => f.authority.generate(f.proposalAuthority, JSON.parse(JSON.stringify(f.batch)), f.token, f.index, f.input, servicesClock(services)), 'PROTOTYPE_NOT_ADMITTED');
     await rejects(() => f.authority.generate(f.authority as never, f.batch, f.token, f.index, f.input, servicesClock(services)), 'PROTOTYPE_NOT_ADMITTED');
     await rejects(() => f.authority.generate(f.proposalAuthority, f.batch, clone(f.token), f.index, f.input, servicesClock(services)), 'TEMPLATE_NOT_ADMITTED');
     await rejects(() => f.authority.generate(f.proposalAuthority, f.batch, f.token, clone(f.index), f.input, servicesClock(services)), 'VALIDATION_FAILED');

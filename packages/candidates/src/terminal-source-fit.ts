@@ -68,9 +68,10 @@ export function reviewTerminalSourceFit(terminal:TerminalView,hypothesisId:strin
     target.speciesId==='terminal:target:'+candidate.id.slice('candidate:'.length));
   const conversionId=phaseBinding?.conversionSpeciesId??target.speciesId;
   const conversions=recipe.steps.filter(s=>s.reactionId===reaction.id);
-  const products=reaction.products.filter(term=>term.kind==='material' && term.species.speciesId===conversionId);
+  const products=reaction.products.filter(term=>term.kind==='material' && term.species.speciesId===target.speciesId);
   guard(conversions.length===1 && conversions[0].operation==='chemical-conversion' &&
-    products.length===1 && products[0].kind==='material' && products[0].species.composition.id===candidate.composition.id);
+    products.length===1 && products[0].kind==='material' && products[0].species.composition.id===candidate.composition.id &&
+    products[0].species.phaseId===candidate.phase.id);
   const conversion=conversions[0];
   const start=conversion.outputs.filter(p=>states.get(p.stateId)?.speciesId===conversionId);
   guard(start.length===1 && reaction.direction==='forward');
@@ -91,7 +92,6 @@ export function reviewTerminalSourceFit(terminal:TerminalView,hypothesisId:strin
   }
   guard(current===outputStateId && recipe.steps.filter(s=>s.reactionId).length===1 && path.every(step=>step.outputs.every(port=>
     recipe.steps.filter(s=>s.outputs.some(out=>out.stateId===port.stateId)).length===1)));
-  guard(phaseBinding || products[0].species.phaseId===candidate.phase.id);
   guard(!phaseBinding || (conversionId.startsWith('terminal:conversion:') &&
     phaseBinding.transferStepIds.length>0 && phaseBinding.status==='conditional-template-binding'));
   const operations=new Set(path.map(s=>s.operation));

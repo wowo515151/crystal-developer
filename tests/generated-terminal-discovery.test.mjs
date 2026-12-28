@@ -34,7 +34,10 @@ test('issued generated terminal hypotheses retain bounded lineage and inert proj
   const hypothesis = result.hypotheses[0], candidate = first.proposal.batch.candidates[0];
   assert.equal(hypothesis.candidateId, candidate.id);
   assert.equal(hypothesis.reaction.products[0].species.composition.id, candidate.composition.id);
+  assert.equal(hypothesis.reaction.products[0].species.speciesId, hypothesis.phaseBinding.finalSpeciesId);
   assert.equal(hypothesis.reaction.products[0].species.phaseId, candidate.phase.id);
+  assert.equal(hypothesis.phaseBinding.transferStepIds.length, 1);
+  assert.equal(hypothesis.recipe.states.find(state => state.id === hypothesis.processAssessment.outputStateId).identity.value.phaseId, candidate.phase.id);
   assert.ok(hypothesis.conservation.residuals.every(value => value === '0'));
   assert.equal(hypothesis.classification, 'incomplete');
   assert.equal(hypothesis.unresolved.completeCandidateRoute, 'not-established');
@@ -45,6 +48,7 @@ test('issued generated terminal hypotheses retain bounded lineage and inert proj
   assert.equal(after.rows[2].terminal.result.terminal.accounting.outsideDomain, 1);
   assert.equal(after.rows[3].terminal.status, 'evaluated');
   await assert.rejects(runIssuedDeclaredCandidateTerminal(structuredClone(first.proposal), terminal, [candidate.id]));
+  await assert.rejects(runIssuedDeclaredCandidateTerminal(JSON.parse(JSON.stringify(first.proposal)), terminal, [candidate.id]));
   await assert.rejects(host.resume(structuredClone(partial), request));
   await assert.rejects(createNativeGeneratedDiscovery({ terminal }).resume(partial, request));
   const record = await planGeneratedDiscoveryEvidence([], 'project:terminal', 1, resumed);

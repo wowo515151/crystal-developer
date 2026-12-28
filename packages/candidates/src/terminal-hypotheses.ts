@@ -182,14 +182,18 @@ export class TerminalHypothesisAuthority {
       if (stopped()) { accounting.stop = 'cancelled'; break outer; }
       for (const [value, limit, reason] of [[accounting.visited, request.budget.maxAttempts, 'attempt-budget'], [accounting.retained, request.budget.maxHypotheses, 'hypothesis-budget'],
         [accounting.balanceOperations, request.budget.maxBalanceOperations, 'balance-budget']] as const) if (value >= limit) { accounting.stop = reason; break outer; }
+      // Domain rejection is a bounded metadata check; do it before reserving
+      // candidate site visits so an out-of-domain row cannot be hidden by site budget.
+      if (!template.domain.parentFamilies.includes(candidate.generation.parent.family) || candidate.composition.elements.some(entry => !template.domain.elements.includes(entry.element))) {
+        accounting.visited++; accounting.unvisited--;
+        decisions.push({ candidateId: candidate.id, templateId: template.id, choiceId: choice.id, disposition: 'outside-domain' });
+        accounting.outsideDomain++; continue;
+      }
       if (candidate.structure.sites.length > request.budget.maxSiteVisits - accounting.siteVisits) { accounting.stop = 'site-budget'; break outer; }
       await services.yieldControl(); if (stopped()) { accounting.stop = 'cancelled'; break outer; }
       accounting.visited++; accounting.unvisited--; accounting.siteVisits += candidate.structure.sites.length;
       const decision: TerminalDecision = { candidateId: candidate.id, templateId: template.id, choiceId: choice.id, disposition: 'cancelled' };
       const cancelled = () => { if (!stopped()) return false; decisions.push(decision); accounting.cancelledAttempts++; accounting.stop = 'cancelled'; return true; };
-      if (!template.domain.parentFamilies.includes(candidate.generation.parent.family) || candidate.composition.elements.some(entry => !template.domain.elements.includes(entry.element))) {
-        decision.disposition = 'outside-domain'; accounting.outsideDomain++; decisions.push(decision); continue;
-      }
       const method = native.pack.schema === 2 ? phaseResolvedTerminalMethod : terminalHypothesisMethod;
       const references = [...new Set(template.analogs.flatMap(analog => analog.sourceIds))], provenance: Provenance = { ...clone(template.provenance), origin: 'heuristic', extraction: 'derived', review: 'validated_schema', phaseMatch: 'unresolved',
         methodId: method, methodVersion: native.pack.schema === 2 ? '2' : '1', inputIds: [native.pack.id, template.id, choice.id, ...template.analogs.map(analog => analog.id), candidate.id, candidate.generation.parent.structureId],
@@ -202,7 +206,10 @@ export class TerminalHypothesisAuthority {
       } : undefined;
       if (cancelled()) break outer;
       const arithmetic = this.#math(Math.min(20000, request.budget.maxBalanceOperations - accounting.balanceOperations));
-      const reactionInput: NativeReaction = { id: 'terminal:pending', basis: 'explicit candidate ordered-cell equation extent', reactants: clone(choice.reactants), products: [{ kind: 'material', species: conversionProduct ?? target, coefficient: '1' }, ...clone(choice.coproducts)],
+      // The net reaction product is the exact selected candidate phase. For schema 2,
+      // the conversion intermediate remains phase-unresolved in the recipe and is
+      // connected to this candidate only by the validated transfer path below.
+      const reactionInput: NativeReaction = { id: 'terminal:pending', basis: 'explicit candidate ordered-cell equation extent', reactants: clone(choice.reactants), products: [{ kind: 'material', species: target, coefficient: '1' }, ...clone(choice.coproducts)],
         direction: 'forward', reverse: { status: 'not-authorized' }, conditions: template.conditions, evidence: { references, provenance }, phaseSpecificity: 'unresolved' };
       const balanced = balanceReaction(reactionInput, this.#contracts, arithmetic); accounting.balanceOperations += arithmetic.operations;
       if (balanced.status !== 'balanced' || !balanced.record || !balanced.validation?.conservation) {
