@@ -140,6 +140,54 @@ test('independent original row catches a mutually repinned slice and selection',
   slice.bands[1].pop();
   slice.projections[1].pop();
   save();
+  const first=[sha(JSON.stringify(route)),routePath,...paths];
+  writeFileSync(routePath,JSON.stringify(route));
+  const secondDir=join(root,'other');
+  mkdirSync(secondDir);
+  const secondPaths=writeFixture(secondDir).paths;
+  const other={...original,materialId:'mp-13',taskId:'mp-1234',structureSHA256:sha('other phase')};
+  const secondProperty={...route,bandProperty:{material_id:other.materialId,task_id:other.taskId}};
+  const otherPath=join(secondDir,'property.json');
+  writeFileSync(otherPath,JSON.stringify(secondProperty));
+  const second=[sha(JSON.stringify(secondProperty)),otherPath,...secondPaths];
+  const otherSlice={...slice,materialId:other.materialId,taskId:other.taskId,
+    structureSHA256:other.structureSHA256,sourceSHA256:sha(JSON.stringify(other))};
+  const expected={...receipt.expected,materialId:other.materialId,taskId:other.taskId,
+    structureSHA256:other.structureSHA256,sourceSHA256:otherSlice.sourceSHA256,exportSHA256:sha(JSON.stringify(otherSlice))};
+  writeFileSync(secondPaths[0],JSON.stringify({...receipt,expected}));
+  writeFileSync(secondPaths[1],JSON.stringify(otherSlice));
+  writeFileSync(secondPaths[2],JSON.stringify(other));
+  const paired=(a,b)=>{
+    const outcome=run(['--task-pair',...a,...b]);
+    assert.equal(outcome.status,0,outcome.stderr);
+    assert.doesNotMatch(outcome.stdout,/private synthetic collection|weights|rawValue|synthetic basis|property.json/);
+    return JSON.parse(outcome.stdout);
+  };
+  const phases=paired(first,second);
+  assert.equal(phases.reuse.structure,false);
+  assert.equal(phases.pointAgreement,null);
+  assert.equal(phases.projectionAgreement,null);
+  for(const [index,entry] of phases.phases.entries()) {
+    assert.equal(entry.status,'inspected');
+    assert.equal(entry.taskRoute.sha256,[first,second][index][0]);
+    assert.equal(entry.sourceRow.compared,2);
+    assert.equal(entry.value.sourceVerified,false);
+  }
+  const repeated=paired(first,first);
+  assert.equal(repeated.reuse.sameMappedOccurrence,true);
+  assert.equal(repeated.projectionAgreement.status,'consistent');
+  for(const index of [0,1]) {
+    const sets=[first,second];
+    sets[index]=['0'.repeat(64),...sets[index].slice(1)];
+    const partial=paired(...sets);
+    assert.deepEqual(partial.phases[index],{status:'unavailable',code:'STALE_SELECTION'});
+    assert.equal(partial.phases[1-index].taskRoute.sha256,sets[1-index][0]);
+    assert.equal(partial.reuse.structure,null);
+    assert.equal(partial.pointAgreement,null);
+    assert.equal(partial.projectionAgreement,null);
+  }
+  assert.equal(run(['--task-pair',...first]).status,1);
+  assert.equal(run(['--task-pair',...first,...second.slice(0,-1),'--task-pair']).status,1);
   function rejectRepinned() {
     save();
     assert.equal(run(paths).status,0);

@@ -594,6 +594,21 @@ A missing independent group gives `missing-independent-record`. A partial
 slice or a failed grouping control keeps the result `withheld`. Even a match
 leaves completeness of the physical subspace open.
 
+### Repeat the trace for another phase
+
+Use `--task-pair` once followed by two consecutive sets of the seven
+arguments to `--task-route`. Each phase has its own digest, property record,
+receipt, slice, calculation row, method and rights file. Each set gets its
+own 1 MiB allowance. Keep these inputs private.
+
+Read both `phases` in request order. A valid phase retains its custody receipt
+in `value` along with `sourceRow` and `taskRoute`. An unavailable phase reports
+a code and leaves its sibling usable. Check both statuses even when the
+command exits successfully. For distinct phases expect `reuse.structure` to
+be false. Inspect the two values separately. Point and projection agreement
+require the same original occurrence. A repeated input can check reuse but
+cannot establish a second phase.
+
 ### Check the original calculation row
 
 Use `--source-row` before the five paths below when the third file is an

@@ -85,8 +85,27 @@ async function checkTaskRoute(digest,path,paths) {
     evidence.sampling!==row.point.sampling || evidence.collection!==row.collection ||
     evidence.release!==row.release) stale();
   const group=compareTaskGroup(evidence.sourceGroup,request.expected.sourceGroup,result.receipt.groupReview);
-  return {...result,taskRoute:{status:'matched',sha256:digest,sampling:evidence.sampling,
-    ...(group ? {group} : {})}};
+  return {request,report:{...result,taskRoute:{status:'matched',sha256:digest,sampling:evidence.sampling,
+    ...(group ? {group} : {})}}};
+}
+
+// Compare exactly the inputs already read and checked, even if a path changes.
+async function inspectTaskPair(args) {
+  const requests=[],traces=[];
+  for(let offset=0;offset<14;offset+=7) {
+    try {
+      if(controller.signal.aborted) throw Object.assign(Error(),{code:'CANCELLED'});
+      const {request,report}=await checkTaskRoute(args[offset],args[offset+1],args.slice(offset+2,offset+7));
+      requests.push(request);
+      traces.push({sourceRow:report.sourceRow,taskRoute:report.taskRoute});
+    } catch(error) {
+      requests.push({readFailure:errorCode(error)});
+      traces.push(null);
+    }
+  }
+  const pair=await inspectMaterialsProjectBandCustodyPair(requests,controller.signal);
+  const phases=pair.phases.map((phase,index)=>phase.status==='inspected'?{...phase,...traces[index]}:phase);
+  return {...pair,phases};
 }
 
 async function inspectSet(paths) {
@@ -95,11 +114,15 @@ async function inspectSet(paths) {
 
 try {
   const args=process.argv.slice(2);
-  if(args.some((arg,index)=>index>0&&(arg==='--pair-summary'||arg==='--pair'||arg==='--source-row'||arg==='--task-route'))) {
+  if(args.some((arg,index)=>index>0&&(arg==='--pair-summary'||arg==='--pair'||arg==='--source-row'||arg==='--task-route'||arg==='--task-pair'))) {
     throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
+  } else if(args[0]==='--task-pair') {
+    if(args.length!==15) throw Error();
+    const pair=await inspectTaskPair(args.slice(1));
+    process.stdout.write(JSON.stringify(pair)+'\n');
   } else if(args[0]==='--task-route') {
     if(args.length!==8) throw Error();
-    const result=await checkTaskRoute(args[1],args[2],args.slice(3));
+    const {report:result}=await checkTaskRoute(args[1],args[2],args.slice(3));
     process.stdout.write(JSON.stringify(result)+'\n');
   } else if(args[0]==='--source-row') {
     if(args.length!==6) throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
