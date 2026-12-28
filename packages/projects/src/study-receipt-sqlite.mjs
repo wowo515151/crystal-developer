@@ -27,14 +27,23 @@ export function guardedStudySlot(database, ledger, studyId, allow) {
     /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(studyId),'INVALID_CHECKPOINT');
   const [device,inode] = file(database), [otherDevice,otherInode] = file(ledger);
   requireState(device !== otherDevice || inode !== otherInode, 'SEPARATE_FILES_REQUIRED');
-  function access(action, custody, signal) {
-    requireState(!signal?.aborted,'CANCELLED');
-    requireState(allow(Object.freeze({action,studyId,custody})) === true,'PERMISSION_DENIED');
-    requireState(!signal?.aborted,'CANCELLED');
+  function requireIdle() {
     requireState(!ledger.isTransaction && !database.isTransaction,'TRANSACTION_PENDING');
   }
+  // Even a body-only policy can pin an older snapshot of the receipt ledger.
+  function policy(request) {
+    requireIdle();
+    const decision = allow(request);
+    requireIdle();
+    return decision;
+  }
+  function access(action, custody, signal) {
+    requireState(!signal?.aborted,'CANCELLED');
+    requireState(policy(Object.freeze({action,studyId,custody})) === true,'PERMISSION_DENIED');
+    requireState(!signal?.aborted,'CANCELLED');
+  }
   access('open-ledger',null);
-  const slot = studyCheckpointSlot(database,studyId,allow);
+  const slot = studyCheckpointSlot(database,studyId,policy);
   ledger.exec(`CREATE TABLE IF NOT EXISTS cd_study_receipt_v1 (
     study TEXT PRIMARY KEY, attempt TEXT NOT NULL, pin TEXT NOT NULL,
     pending INTEGER NOT NULL CHECK(pending IN (0,1))

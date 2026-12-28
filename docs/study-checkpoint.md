@@ -117,6 +117,12 @@ a receipt. Only an explicit synchronous true permits each action. Keep
 operator permissions independent. Never choose the study from imported
 data or turn a missing or rejected receipt into a new study.
 
+Both connections must be outside a transaction before and after every
+policy callback, including a body read. A ledger transaction can hold an
+older snapshot while a second writer commits a new reservation. The slot
+refuses the operation with `TRANSACTION_PENDING` and leaves the transaction
+for its owner to resolve.
+
 Each publication reserves the next pin against the previous confirmed
 receipt, commits the validated checkpoint and confirms that exact pin.
 After the confirmation policy returns, the host reserves the body database
