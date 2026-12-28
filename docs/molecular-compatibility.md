@@ -9,7 +9,7 @@ exit signals missing or contradictory evidence. The script reads fixed paths.
 It accepts no network address, caller-specified review decision or rights
 override.
 
-The separate `reviewed-molecular-inputs@2` report is available through
+The separate `reviewed-molecular-inputs@3` report is available through
 `reviewMolecularInputs(receiptText)` in that script. It preserves the original
 eight PubChem summaries under their existing pin. Both methods for each of
 those eight records still fail at item-specific rights review. There is no
@@ -30,9 +30,14 @@ frontiers and picks the first original column of each group. It separately
 checks the spin-summed unrelaxed CCSD density matrix. Each row identifies the
 coordinate order, basis, AO order and phase signs by digest. SDK and serialized
 agent selections must agree. The record-first and method-first views share
-the same decision for each pair. The graph method remains excluded because
-the retained fields lack an isomeric SMILES record. Connectivity and stereo
-remain unassessed. A verified stored input grants no permission to run a method.
+the same decision for each pair. Version 3 emits both PubChem selector
+directions and a per-record/per-output CAFES matrix. Its class decisions are
+independent: source charge can identify an ion; open-shell status stays
+unassessed because the source spin convention and per-orbital spin labels are
+unavailable; stereoisomer status stays unassessed without item stereo or
+isomeric SMILES; fragment status stays unassessed without item bond graph and
+fragment membership. Unsupported method pairs each carry their own missing
+input reason. A verified stored input grants no permission to run a method.
 
 In the retained 100-frame control, all 300 stored inputs matched across 59
 formulas. The two C2H6O frames select occupied column 13 and empty column 14,
@@ -42,6 +47,12 @@ checks those distinctions and rejects an edited receipt:
 ```sh
 node --experimental-strip-types --test tests/cafes-input-coverage.test.mjs
 ```
+
+The focused regression verifies both directions, the positive retained-input
+controls, explicit missing-evidence classes, separate SDF and isomeric-SMILES
+exclusions, and rejection of caller-granted rights. Synthetic classifier
+cases exercise the ion and missing-charge branches; they are not cohort
+evidence.
 
 These checks cover the inputs to the viewer. Browser rendering, signed
 orbital agreement after basis mapping, grid error and density normalization

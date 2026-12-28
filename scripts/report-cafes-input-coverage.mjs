@@ -136,29 +136,54 @@ export async function reportCafesInputCoverage() {
 
 // Separate, fixed reviews. The legacy receipt cannot acquire a right from the
 // staged collection, even for identical formulas or an apparent CID match.
+export function classifyRetainedMolecularRecord(row) {
+  const charge = Number.isSafeInteger(row?.charge) ? row.charge : null;
+  const chargeClass = charge === null ? 'unassessed' : charge === 0 ? 'neutral' : 'ion';
+  return {
+    ion: { status: charge === null ? 'unassessed' : charge === 0 ? 'not-observed' : 'observed',
+      class: chargeClass, evidence: charge === null ? 'SOURCE_CHARGE_MISSING' : 'SOURCE_CHARGE_RECORDED', charge },
+    openShell: { status: 'unassessed', class: 'unknown', evidence: 'SOURCE_SPIN_CONVENTION_AND_PER_ORBITAL_SPIN_LABELS_UNAVAILABLE',
+      sourceSpin: row?.sourceSpin ?? null },
+    stereoisomer: { status: 'unassessed', class: 'unknown', evidence: 'ITEM_ISOMERIC_SMILES_OR_STEREO_LABEL_ABSENT' },
+    fragment: { status: 'unassessed', class: 'unknown', evidence: 'ITEM_BOND_GRAPH_AND_FRAGMENT_MEMBERSHIP_ABSENT' }
+  };
+}
+
 export async function reviewMolecularInputs(receiptText) {
   const methods=['pair-distance-histogram@1','openchemlib-mmff94'];
   const original=await planMolecularCompatibility(receiptText,{direction:'method-first',
     requests:methods.map((methodId,index)=>({requestId:'historical-'+index,methodId}))});
+  const receipt=JSON.parse(receiptText);
+  const originalRecordFirst=await planMolecularCompatibility(receiptText,{direction:'record-first',
+    requests:receipt.cohort.records.map((record,index)=>({requestId:'historical-record-'+index,recordCid:record.cid}))});
   const stored=await reportCafesInputCoverage();
   const decisions=[];
   for (const row of stored.rows) {
     const identity={sampleId:row.sampleId,sourceRecordSHA256:row.sourceRecordSHA256 ?? null,
-      geometryFrameSHA256:row.geometryFrameSHA256 ?? null};
+      geometryFrameSHA256:row.geometryFrameSHA256 ?? null,rights:{status:row.sourceRecordSHA256 ? 'item-license-recorded' : 'unassessed',
+        license:row.sourceRecordSHA256 ? stored.rights.license : null,doi:row.sourceRecordSHA256 ? stored.rights.doi : null,
+        sourceRecordSHA256:row.sourceRecordSHA256 ?? null}};
     const checks=row.fields.map(field=>({
       method:field.role==='density'?'read-source-ccsd-density@1':'read-source-rhf-'+field.role+'@1',
+      operation:'read-stored-input-only',
+      disposition:field.status==='stored-input-matched' ? 'stored-input-matched' : 'excluded',
       firstFailure:field.status==='stored-input-matched' ? null : field.reasons[0] ?? 'MISSING_EVIDENCE'
     }));
-    checks.push({method:'openchemlib-mmff94',firstFailure:row.sourceRecordSHA256 ?
+    checks.push({method:'pair-distance-histogram@1',operation:'method-compatibility-only',disposition:'excluded',
+      firstFailure:'RETAINED_SDF_BODY_ABSENT'});
+    checks.push({method:'openchemlib-mmff94',operation:'method-compatibility-only',disposition:'excluded',firstFailure:row.sourceRecordSHA256 ?
       'RETAINED_ISOMERIC_SMILES_ABSENT':'MISSING_EVIDENCE'});
-    decisions.push({...identity,checks});
+    decisions.push({...identity,classes:classifyRetainedMolecularRecord(row),checks});
   }
-  const methodFirst=decisions[0].checks.map(({method},index)=>{
-    const records=decisions.map(({sampleId,checks})=>({sampleId,firstFailure:checks[index].firstFailure}));
-    return {method,records,matched:records.filter(row=>row.firstFailure===null).length};
+  const methodFirst=decisions[0].checks.map(({method,operation},index)=>{
+    const records=decisions.map(({sampleId,rights,classes,checks})=>({sampleId,rights,classes,...checks[index]}));
+    return {method,operation,records,matched:records.filter(row=>row.firstFailure===null).length,
+      excluded:records.filter(row=>row.disposition==='excluded').length};
   });
-  return {schema:'reviewed-molecular-inputs@2',execution:'not-run',authority:'none',scientificAdmissions:0,
+  return {schema:'reviewed-molecular-inputs@3',execution:'not-run',authority:'none',scientificAdmissions:0,
     retainedPubChem:{receiptSHA256:retainedMolecularSample.sha256,records:original.evidence.distinctSourceRecords,
+      recordFirst:originalRecordFirst.rows.map(row=>({recordCid:row.recordCid,pairs:row.methods.map(pair=>({method:pair.methodId,firstFailure:pair.firstFailure}))})),
+      methodFirst:original.rows.map(row=>({method:row.methodId,records:row.records.map(pair=>({recordCid:pair.recordCid,firstFailure:pair.firstFailure}))})),
       pairs:original.rows.flatMap(row=>row.records.map(pair=>({method:row.methodId,firstFailure:pair.firstFailure})))},
     stored,recordFirst:decisions,methodFirst};
 }

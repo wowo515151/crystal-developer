@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { reviewMolecularInputs } from '../scripts/report-cafes-input-coverage.mjs';
+import { classifyRetainedMolecularRecord, reviewMolecularInputs } from '../scripts/report-cafes-input-coverage.mjs';
 import { retainedMolecularSample } from '../packages/sdk/src/molecular-compatibility.mjs';
 
 const receipt=readFileSync(new URL('../../'+retainedMolecularSample.path,import.meta.url),'utf8');
@@ -16,19 +16,29 @@ test('the second intake refuses caller-granted access even when the row claims a
 test('retained source, SDK, serialized agent and viewer inputs agree on the frozen three-field cohort',
   {timeout:90000},async()=>{
     const report=await reviewMolecularInputs(receipt);
-    assert.equal(report.schema,'reviewed-molecular-inputs@2');
+    assert.equal(report.schema,'reviewed-molecular-inputs@3');
     assert.equal(report.execution,'not-run');
     assert.equal(report.authority,'none');
     assert.equal(report.scientificAdmissions,0);
     assert.equal(report.retainedPubChem.records,8);
     assert.equal(report.retainedPubChem.pairs.length,16);
     assert.ok(report.retainedPubChem.pairs.every(pair=>pair.firstFailure==='SOURCE_RIGHTS_UNASSESSED'));
+    assert.equal(report.retainedPubChem.recordFirst.length,8);
+    assert.equal(report.retainedPubChem.methodFirst.length,2);
+    for(const row of report.retainedPubChem.recordFirst) {
+      assert.equal(row.pairs.length,2);
+      assert.ok(row.pairs.every(pair=>pair.firstFailure==='SOURCE_RIGHTS_UNASSESSED'));
+    }
+    for(const row of report.retainedPubChem.methodFirst) {
+      assert.equal(row.records.length,8);
+      assert.ok(row.records.every(pair=>pair.firstFailure==='SOURCE_RIGHTS_UNASSESSED'));
+    }
     const {stored,recordFirst,methodFirst}=report;
     assert.equal(stored.rights.license,'CC BY 4.0');
     assert.equal(stored.frames,100);
     assert.equal(stored.formulas,59);
     assert.equal(new Set(stored.rows.map(row=>row.moleculeId)).size,100);
-    assert.deepEqual(methodFirst.map(row=>row.matched),[100,100,100,0]);
+    assert.deepEqual(methodFirst.map(row=>row.matched),[100,100,100,0,0]);
     assert.equal(recordFirst.length,100);
     for (const [index,record] of recordFirst.entries()) {
       const row=stored.rows[index];
@@ -45,10 +55,20 @@ test('retained source, SDK, serialized agent and viewer inputs agree on the froz
       assert.notEqual(density.matrixSHA256,empty.matrixSHA256);
       assert.equal(row.stereochemistry,'unassessed');
       assert.equal(row.connectivity,'unassessed');
-      assert.equal(record.checks[3].firstFailure,'RETAINED_ISOMERIC_SMILES_ABSENT');
+      assert.equal(record.rights.status,'item-license-recorded');
+      assert.equal(record.classes.ion.class,'neutral');
+      assert.equal(record.classes.ion.status,'not-observed');
+      assert.equal(record.classes.openShell.status,'unassessed');
+      assert.equal(record.classes.openShell.evidence,'SOURCE_SPIN_CONVENTION_AND_PER_ORBITAL_SPIN_LABELS_UNAVAILABLE');
+      assert.equal(record.classes.stereoisomer.evidence,'ITEM_ISOMERIC_SMILES_OR_STEREO_LABEL_ABSENT');
+      assert.equal(record.classes.fragment.evidence,'ITEM_BOND_GRAPH_AND_FRAGMENT_MEMBERSHIP_ABSENT');
+      assert.equal(record.checks[3].firstFailure,'RETAINED_SDF_BODY_ABSENT');
+      assert.equal(record.checks[4].firstFailure,'RETAINED_ISOMERIC_SMILES_ABSENT');
       for (const [j,check] of record.checks.entries()) {
         assert.equal(check.method,methodFirst[j].method);
-        assert.deepEqual(methodFirst[j].records[index],{sampleId:row.sampleId,firstFailure:check.firstFailure});
+        assert.equal(methodFirst[j].records[index].sampleId,row.sampleId);
+        assert.equal(methodFirst[j].records[index].firstFailure,check.firstFailure);
+        assert.equal(methodFirst[j].records[index].disposition,check.disposition);
       }
     }
     const pair=stored.rows.filter(row=>['qm9_000014','qm9_000015'].includes(row.moleculeId));
@@ -58,3 +78,20 @@ test('retained source, SDK, serialized agent and viewer inputs agree on the froz
     for (const index of [0,1,2])
       assert.notEqual(pair[0].fields[index].selectedSHA256,pair[1].fields[index].selectedSHA256);
   });
+
+test('class decisions preserve evidence gaps and do not infer stereochemistry or fragments',()=>{
+  const neutral=classifyRetainedMolecularRecord({charge:0,sourceSpin:0});
+  assert.deepEqual(neutral.ion,{status:'not-observed',class:'neutral',evidence:'SOURCE_CHARGE_RECORDED',charge:0});
+  assert.equal(neutral.openShell.status,'unassessed');
+  assert.equal(neutral.openShell.sourceSpin,0);
+  assert.equal(neutral.stereoisomer.status,'unassessed');
+  assert.equal(neutral.fragment.status,'unassessed');
+  const ion=classifyRetainedMolecularRecord({charge:1,sourceSpin:null});
+  assert.deepEqual(ion.ion,{status:'observed',class:'ion',evidence:'SOURCE_CHARGE_RECORDED',charge:1});
+  assert.equal(ion.openShell.evidence,'SOURCE_SPIN_CONVENTION_AND_PER_ORBITAL_SPIN_LABELS_UNAVAILABLE');
+  const missing=classifyRetainedMolecularRecord({});
+  assert.equal(missing.ion.status,'unassessed');
+  assert.equal(missing.ion.evidence,'SOURCE_CHARGE_MISSING');
+  assert.equal(missing.stereoisomer.evidence,'ITEM_ISOMERIC_SMILES_OR_STEREO_LABEL_ABSENT');
+  assert.equal(missing.fragment.evidence,'ITEM_BOND_GRAPH_AND_FRAGMENT_MEMBERSHIP_ABSENT');
+});
