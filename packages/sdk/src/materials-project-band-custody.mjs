@@ -1,6 +1,7 @@
 import { inspectMaterialsProjectBands } from './materials-project-bands.mjs';
 import { reviewProjectionOrder } from './materials-project-projection-order.mjs';
 import { inspectJson } from '../../contracts/src/json.ts';
+import { object, parseJSON } from '../../imports/src/json.ts';
 import { sha256Text } from '../../chains/src/sha256.ts';
 
 const limits={maxBytes:1048576,maxDepth:14,maxNodes:50000,maxArrayLength:1024,maxProperties:64};
@@ -19,6 +20,46 @@ const errorCode=error=>['CANCELLED','RESOURCE_LIMIT','STALE_SELECTION','UNSUPPOR
 // Records are opaque exact UTF-8 text. Their contents and locations are never returned.
 export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
   return (await inspectWithPoint(request,signal)).receipt;
+}
+
+// The original table is indexed directly. Never reconstruct it from slice labels or inverse maps.
+export async function compareMaterialsProjectSourceRow(request,signal) {
+  const {receipt,point,checks,definition,sourceRecordText}=await inspectWithPoint(request,signal);
+  if(!point) fail('STALE_SELECTION');
+  const row=object(parseJSON(sourceRecordText),['schema','release','collection','materialId','taskId',
+    'structureSHA256','methodSHA256','coordinateConvention','energyUnit','point','projection']);
+  if(row.schema!=='mp-calculation-row@1' || !['release','collection'].every(key=>
+    typeof row[key]==='string' && row[key].trim() && row[key].length<=160) ||
+    row.coordinateConvention!=='fractional-reciprocal-includes-2pi' || row.energyUnit!=='eV') fail();
+  const original=object(row.point,['spin','sampling','bandIndex','kIndex','kFractional','energyEV','energyZero']);
+  if(['materialId','taskId','structureSHA256'].some(key=>row[key]!==receipt.identity[key]) ||
+    row.methodSHA256!==receipt.custody.methodSHA256 ||
+    ['spin','sampling','bandIndex','kIndex','energyEV','energyZero'].some(key=>original[key]!==point[key]) ||
+    !Array.isArray(original.kFractional) || original.kFractional.length!==3 ||
+    original.kFractional.some((value,i)=>value!==point.kFractional[i])) fail('STALE_SELECTION');
+
+  let compared=0;
+  if(row.projection!==null) {
+    const {siteIds,orbitals,weights,projectorDefinition}=object(row.projection,
+      ['siteIds','orbitals','weights','projectorDefinition']);
+    const axis=(items,max)=>Array.isArray(items) && items.length>0 && items.length<=max &&
+      new Set(items).size===items.length && items.every(item=>typeof item==='string' && item.trim() && item.length<=160);
+    if(!axis(siteIds,1024) || !axis(orbitals,32) || !Array.isArray(weights) ||
+      weights.length!==orbitals.length || !weights.every(values=>Array.isArray(values) &&
+        values.length===siteIds.length && values.every(Number.isFinite)) ||
+      typeof projectorDefinition!=='string' || !projectorDefinition.trim() || projectorDefinition.length>512) fail();
+    if(checks) {
+      if(projectorDefinition!==definition) fail('STALE_SELECTION');
+      for(const check of checks) {
+        const {sourceSiteIndex:site,sourceOrbitalIndex:orbital}=check;
+        if(siteIds[site]!==check.siteId || orbitals[orbital]!==check.orbital ||
+          weights[orbital][site]!==check.rawValue) fail('STALE_SELECTION');
+        compared++;
+      }
+    }
+  } else if(checks) fail('STALE_SELECTION');
+  const projection=compared?'matched':row.projection===null?'absent-in-record':'omitted-from-slice';
+  return Object.freeze({receipt,sourceRow:Object.freeze({point:'matched',projection,compared})});
 }
 
 async function inspectWithPoint(request,signal) {
@@ -45,7 +86,7 @@ async function inspectWithPoint(request,signal) {
     originalPoint:inspected.matchedSourcePoint?'matched':'unavailable-not-supplied',
     sourceVerified:false,rightsVerified:false,modelAdmissionCount:0,
     custody:Object.freeze(pins),projection:fullRaw?'verified-two-mapped-entries-and-definition':'unavailable-not-supplied'});
-  return {receipt,point:inspected.matchedSourcePoint,checks:inspected.matchedSourceChecks,
+  return {receipt,sourceRecordText,point:inspected.matchedSourcePoint,checks:inspected.matchedSourceChecks,
     definition:inspected.identity.projectorDefinition};
 }
 

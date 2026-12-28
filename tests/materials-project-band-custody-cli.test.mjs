@@ -41,6 +41,75 @@ function makeEnergyOnly(paths) {
   writeFileSync(paths[0],JSON.stringify(receipt));writeFileSync(paths[1],sourceText);
 }
 function requireText(path){return readFileSync(path,'utf8');}
+test('independent original row catches a mutually repinned slice and selection',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-row-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const {paths}=writeFixture(root);
+  const receipt=JSON.parse(requireText(paths[0])),slice=JSON.parse(requireText(paths[1]));
+  const original={schema:'mp-calculation-row@1',release:'synthetic release',collection:'private synthetic collection',
+    materialId:'mp-149',taskId:'mp-987654321',structureSHA256:sha('synthetic structure'),
+    methodSHA256:sha('synthetic method record\n'),coordinateConvention:'fractional-reciprocal-includes-2pi',
+    energyUnit:'eV',point:{spin:'nonpolarized',bandIndex:2,kIndex:4,sampling:'line',kFractional:[0,0,0],
+      energyEV:1,energyZero:'synthetic-zero'},projection:{
+      siteIds:['c','d','e','f','g','h','i','a','j','b'],orbitals:['s','py','pz','px'],
+      projectorDefinition:'synthetic basis',weights:Array.from({length:4},()=>Array(10).fill(0))}};
+  original.projection.weights[0][7]=0.2;
+  original.projection.weights[0][9]=0.8;
+  function save() {
+    const row=JSON.stringify(original);
+    writeFileSync(paths[2],row);
+    slice.sourceSHA256=receipt.expected.sourceSHA256=sha(row);
+    const encoded=JSON.stringify(slice);
+    receipt.expected.exportSHA256=sha(encoded);
+    writeFileSync(paths[0],JSON.stringify(receipt));writeFileSync(paths[1],encoded);
+  }
+  save();
+  const compare=()=>run(['--source-row',...paths]);
+  const matched=compare();
+  assert.equal(matched.status,0,matched.stderr);
+  const result=JSON.parse(matched.stdout);
+  assert.deepEqual(result.sourceRow,{point:'matched',projection:'matched',compared:2});
+  assert.equal(result.receipt.sourceVerified,false);
+  assert.doesNotMatch(matched.stdout,/private synthetic collection|weights|rawValue|synthetic basis/);
+  function rejectRepinned() {
+    save();
+    assert.equal(run(paths).status,0);
+    const rejected=compare();
+    assert.equal(rejected.status,1);
+    assert.equal(rejected.stdout,'');
+    assert.equal(JSON.parse(rejected.stderr).error.code,'STALE_SELECTION');
+  }
+  slice.taskId=receipt.expected.taskId='mp-1234';
+  rejectRepinned();
+  slice.taskId=receipt.expected.taskId=original.taskId;
+  slice.sourceIndices.kpoints[0]=receipt.expected.sourcePoint.kIndex=29;
+  rejectRepinned();
+  slice.sourceIndices.kpoints[0]=receipt.expected.sourcePoint.kIndex=4;
+  slice.projections[1][0][0][0][1]=receipt.expected.sourceChecks[1].rawValue=0.6;
+  rejectRepinned();
+  slice.projections[1][0][0][0][1]=receipt.expected.sourceChecks[1].rawValue=0.8;
+  const table=original.projection;
+  original.projection=null;
+  rejectRepinned();
+  original.projection=table;
+  [table.siteIds[7],table.siteIds[9]]=[table.siteIds[9],table.siteIds[7]];
+  rejectRepinned();
+  [table.siteIds[7],table.siteIds[9]]=[table.siteIds[9],table.siteIds[7]];
+  table.weights[3].pop();
+  save();
+  assert.equal(JSON.parse(compare().stderr).error.code,'VALIDATION_FAILED');
+  table.weights[3].push(0);
+  slice.projections=null;slice.orbitals=null;slice.sourceIndices.orbitals=null;
+  delete slice.projectorDefinition;delete receipt.expected.projectorDefinition;delete receipt.expected.sourceChecks;
+  receipt.selection.siteId=null;receipt.selection.orbital=null;
+  save();
+  assert.equal(JSON.parse(compare().stdout).sourceRow.projection,'omitted-from-slice');
+  original.projection=null;
+  save();
+  assert.deepEqual(JSON.parse(compare().stdout).sourceRow,{point:'matched',projection:'absent-in-record',compared:0});
+  delete receipt.expected.sourcePoint;
+  rejectRepinned();
+});
 function saveSelection(paths) {
   const baseline=run(paths);
   assert.equal(baseline.status,0,baseline.stderr);

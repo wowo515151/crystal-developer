@@ -451,6 +451,61 @@ headless `--pair`, and `--pair-summary` use the same check. Saved selection
 receipts remain selectors and integrity checks; they carry no provider,
 solver, rights, or model-admission authority.
 
+### Check the original calculation row
+
+Use `--source-row` before the five paths below when the third file is an
+independently retained calculation row. The SDK equivalent is
+`compareMaterialsProjectSourceRow(request, signal)`. This opt-in mode expects
+the project's compact JSON record. Keep the original bytes and receipt
+separate from the normalized slice. Ordinary custody continues to accept
+opaque notes.
+
+Record the release, collection and exact task selected by the material's
+band property. Copy one spin, band and point occurrence directly from the
+calculation, before changing the order or dropping any sites. Preserve the
+whole projector table at that occurrence in orbital-major order. Do not
+derive this record from the slice being checked. Use the digests of the same
+ordered structure and separate method record. Pin the exact UTF-8 row bytes
+as `sourceSHA256` in the slice and receipt, then hash the exported slice.
+
+The following example uses fabricated identifiers and placeholder digests.
+Replace those placeholders with the 64-character lowercase SHA-256 values.
+
+```json
+{
+  "schema": "mp-calculation-row@1",
+  "release": "synthetic-version",
+  "collection": "synthetic-line-bands",
+  "materialId": "mp-149", "taskId": "mp-987654321",
+  "structureSHA256": "<ordered structure digest>",
+  "methodSHA256": "<method record digest>",
+  "coordinateConvention": "fractional-reciprocal-includes-2pi",
+  "energyUnit": "eV",
+  "point": {
+    "spin": "nonpolarized", "sampling": "line", "bandIndex": 2, "kIndex": 4,
+    "kFractional": [0,0,0], "energyEV": 1, "energyZero": "synthetic-zero"
+  },
+  "projection": {
+    "siteIds": ["a","b"], "orbitals": ["s","px"],
+    "projectorDefinition": "synthetic basis",
+    "weights": [[0.2,0.8],[0.1,0.9]]
+  }
+}
+```
+
+The reader requires a matched original point even for energy-only slices.
+For a projected slice it looks up both independent controls directly in
+`weights[sourceOrbitalIndex][sourceSiteIndex]`. Original positions are zero-based.
+A conflict withholds the result. A match returns `sourceRow.compared: 2`
+and the minimal receipt. When the original record explicitly supplies
+`projection: null`, an energy-only result reports `absent-in-record`. When the
+original row has a table but the slice dropped it, the reader reports
+`omitted-from-slice`. Both cases compare zero weights. Keep the original record
+under separate custody. Agreement cannot establish its independence,
+authenticity, permission or scientific validity.
+
+### Run the ordinary offline custody check
+
 For an offline synthetic example, run this command from the `.source` root:
 
 ```powershell

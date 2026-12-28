@@ -1,6 +1,6 @@
 import { lstat, open } from 'node:fs/promises';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
-import { inspectMaterialsProjectBandCustodyPair,
+import { compareMaterialsProjectSourceRow, inspectMaterialsProjectBandCustodyPair,
   inspectMaterialsProjectBandsWithCustody } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
 
 const aggregateLimit=1048576;
@@ -59,8 +59,12 @@ async function inspectSet(paths) {
 
 try {
   const args=process.argv.slice(2);
-  if(args.some((arg,index)=>index>0&&(arg==='--pair-summary'||arg==='--pair'))) {
+  if(args.some((arg,index)=>index>0&&(arg==='--pair-summary'||arg==='--pair'||arg==='--source-row'))) {
     throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
+  } else if(args[0]==='--source-row') {
+    if(args.length!==6) throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
+    const request=await readSet(args.slice(1));
+    process.stdout.write(JSON.stringify(await compareMaterialsProjectSourceRow(request,controller.signal))+'\n');
   } else if((args[0]==='--pair'||args[0]==='--pair-summary')&&args.length!==11) {
     throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
   } else if(args.length===5&&args[0]!=='--pair'&&args[0]!=='--pair-summary') {
