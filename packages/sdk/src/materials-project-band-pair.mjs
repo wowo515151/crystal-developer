@@ -1,4 +1,5 @@
 import { inspectMaterialsProjectBands } from './materials-project-bands.mjs';
+import { inspectProjectionOrder } from './materials-project-projection-order.mjs';
 import { inspectJson } from '../../contracts/src/json.ts';
 
 const limits = {maxBytes:1048576,maxDepth:14,maxNodes:50000,maxArrayLength:1024,maxProperties:64};
@@ -22,10 +23,8 @@ function snapshotPhase(phase) {
   return {snapshot:JSON.parse(JSON.stringify(phase))};
 }
 
-// Inspect two supplied phases independently. A failure in one phase never
-// erases a successful sibling. Identity flags describe reuse only; they do
-// not establish phase identity or compare physical values.
-export async function inspectMaterialsProjectBandPair(phases,signal) {
+// Both modes snapshot all inputs before starting any asynchronous inspection.
+async function inspectPhases(phases, signal, inspect) {
   if(!Array.isArray(phases)||phases.length!==2) throw Object.assign(Error('Two phase inputs are required.'),{code:'VALIDATION_FAILED'});
   const requested=[];
   for(let index=0;index<2;index++) {
@@ -37,9 +36,16 @@ export async function inspectMaterialsProjectBandPair(phases,signal) {
   for(const phase of requested) {
     if(signal?.aborted||phase.cancelled) { results.push({status:'unavailable',code:'CANCELLED'}); continue; }
     if(phase.error||phase.readFailure) { results.push({status:'unavailable',code:phase.error||phase.readFailure}); continue; }
-    try { results.push({status:'inspected',value:await inspectMaterialsProjectBands(phase.snapshot,signal)}); }
+    try { results.push({status:'inspected',value:await inspect(phase.snapshot,signal)}); }
     catch(error) { results.push({status:'unavailable',code:signal?.aborted?'CANCELLED':errorCode(error)}); }
   }
+  return results;
+}
+
+// Identity flags describe reuse only. They do not establish phase identity
+// or compare physical values.
+export async function inspectMaterialsProjectBandPair(phases,signal) {
+  const results = await inspectPhases(phases,signal,inspectMaterialsProjectBands);
   const [a,b]=results;
   const reuse={source:null,structure:null,phaseIdentity:'not-established',physicalComparison:'not-performed'};
   if(a.status==='inspected'&&b.status==='inspected') {
@@ -48,4 +54,9 @@ export async function inspectMaterialsProjectBandPair(phases,signal) {
     reuse.structure=left.structureSHA256===right.structureSHA256;
   }
   return {phases:results,reuse};
+}
+
+// Report only order diagnostics. Do not attach the detailed sibling or reuse flags.
+export async function inspectProjectionOrderPair(phases, signal) {
+  return { phases:await inspectPhases(phases, signal, inspectProjectionOrder) };
 }

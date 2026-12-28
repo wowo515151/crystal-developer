@@ -79,7 +79,9 @@ try {
         reuse.source=a.value.custody.sourceSHA256===b.value.custody.sourceSHA256;
         reuse.structure=a.value.identity.structureSHA256===b.value.identity.structureSHA256;
         reuse.sameInspection=a.value.inspectionSHA256===b.value.inspectionSHA256;
-        reuse.sameSelection=JSON.stringify(a.value.selection)===JSON.stringify(b.value.selection);
+        reuse.sameSelection=['spin','bandIndex','kIndex','siteId','orbital'].every(
+          field=>a.value.selection[field]===b.value.selection[field]
+        );
         const first=a.value,second=b.value;
         const firstPoint=first.originalPoint==='matched'&&first.sourcePosition;
         const secondPoint=second.originalPoint==='matched'&&second.sourcePosition;

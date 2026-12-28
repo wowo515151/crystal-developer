@@ -3,7 +3,7 @@ import { inspectProjectionOrder } from '../../../packages/sdk/src/materials-proj
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 import { dispatchMaterialsProjectBandsAgent, inspectMaterialsProjectBands }
   from '../../../packages/sdk/src/materials-project-bands.mjs';
-import { inspectMaterialsProjectBandPair } from '../../../packages/sdk/src/materials-project-band-pair.mjs';
+import { inspectMaterialsProjectBandPair, inspectProjectionOrderPair } from '../../../packages/sdk/src/materials-project-band-pair.mjs';
 
 const limit = 1024 * 1024;
 const allowed = new Set(['CANCELLED','RESOURCE_LIMIT','UNSUPPORTED_SPIN','STALE_SELECTION']);
@@ -67,13 +67,16 @@ try {
     const sourceText = await readText(process.stdin,limit);
     const inspect = args[0]==='check-order' ? inspectProjectionOrder : inspectMaterialsProjectBands;
     output = JSON.stringify(await inspect({...receipt,sourceText},controller.signal));
-  } else if (args.length===5 && args[0]==='inspect-pair') {
+  } else if (args.length===5 && (args[0]==='inspect-pair' || args[0]==='check-order-pair')) {
+    if (args.slice(1).some(arg => !arg || arg.startsWith('--') ||
+        arg==='inspect-pair' || arg==='check-order-pair')) throw Error();
     const phases=[];
     for (const [selectionPath,slicePath] of [[args[1],args[2]],[args[3],args[4]]]) {
       try { phases.push(await readPhase(selectionPath,slicePath)); }
       catch(error) { phases.push({readFailure:error?.code??'VALIDATION_FAILED'}); }
     }
-    output=JSON.stringify(await inspectMaterialsProjectBandPair(phases,controller.signal));
+    const inspectPair = args[0]==='check-order-pair' ? inspectProjectionOrderPair : inspectMaterialsProjectBandPair;
+    output=JSON.stringify(await inspectPair(phases,controller.signal));
   } else throw Error();
   const outputLimit=args[0]==='inspect-pair' ? 2*65536+1024 : 65536;
   if (Buffer.byteLength(output)>outputLimit) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});

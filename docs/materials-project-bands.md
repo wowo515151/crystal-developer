@@ -235,6 +235,30 @@ the independent record. A transposed table that conflicts with those entries
 returns STALE_SELECTION. The basic slice reader can still display the supplied
 values. The check covers only the selected point and cannot establish origin.
 
+## Check projection order for two local inputs
+
+Run this from the source root with the bundled synthetic files in PowerShell.
+
+    $base = 'examples/materials-project-band-custody-synthetic'
+    node apps/headless/commands/materials-project-bands.mjs check-order-pair "$base/receipt.json" "$base/slice.json" "$base/receipt-diagonal-only.json" "$base/slice.json"
+    if ($LASTEXITCODE -ne 0) { throw 'Pair command failed' }
+
+Read phases in request order. The first entry distinguishes a transpose.
+The second is ambiguous. Both calls can succeed because a diagnostic can
+report uncertainty. Both inputs use the same synthetic slice. Counting
+these slots as two independent phase calculations would be incorrect.
+
+The same response is available from inspectProjectionOrderPair([a,b], signal)
+in packages/sdk/src/materials-project-band-pair.mjs. Pass an independent
+expected, selection and sourceText for each request. Both are snapshotted
+before either comparison starts. A bad input returns unavailable with a
+short code in that position. Check both statuses even after a zero exit.
+
+This mode omits coordinates, values, file paths, record IDs and digests.
+The order of the diagnoses can still identify a private comparison.
+Use invented records in support examples. The detailed inspect-pair mode
+below prints the successful sibling even if the other one fails.
+
 ## Inspect two independently supplied phase pairs
 
 Use `inspect-pair` with a receipt path and slice path for each input:

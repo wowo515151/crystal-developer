@@ -4,6 +4,10 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { inspectProjectionOrderPair } from '../packages/sdk/src/materials-project-band-pair.mjs';
 import { inspectProjectionOrder } from '../packages/sdk/src/materials-project-projection-order.mjs';
 
 const example = new URL('../examples/materials-project-band-custody-synthetic/', import.meta.url);
@@ -65,4 +69,52 @@ test('the diagnostic snapshots the slice before asynchronous digest work', async
   request.sourceText = '{}';
   assert.deepEqual(await inspection, report('transpose-distinguished'));
   await assert.rejects(inspectProjectionOrder(request, AbortSignal.abort()), {code:'CANCELLED'});
+});
+
+test('both phases bind their own witnesses before either digest and omit private fields', async () => {
+  const first = input(), second = input();
+  second.expected = JSON.parse(readFileSync(new URL('receipt-diagonal-only.json',example),'utf8')).expected;
+  const task = inspectProjectionOrderPair([first,second]);
+  second.expected.sourceChecks = [];
+  first.sourceText = '{}';
+  const success = order => ({ status:'inspected', value:report(order) });
+  assert.deepEqual(await task,{phases:[success('transpose-distinguished'),success('ambiguous-square')]});
+  for (const reverse of [false,true]) {
+    const phases=[input(),first];
+    const wanted=[success('transpose-distinguished'),{status:'unavailable',code:'STALE_SELECTION'}];
+    if (reverse) { phases.reverse(); wanted.reverse(); }
+    assert.deepEqual(await inspectProjectionOrderPair(phases),{phases:wanted});
+  }
+  const abort={status:'unavailable',code:'CANCELLED'};
+  assert.deepEqual(await inspectProjectionOrderPair([input(),input()],AbortSignal.abort('sensitive-reason')),
+    {phases:[abort,abort]});
+});
+
+test('two local receipts report only the diagnostic, even when a private sibling fails', t => {
+  const dir = mkdtempSync(join(tmpdir(),'band-pair-order-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const cli = fileURLToPath(new URL('../apps/headless/commands/materials-project-bands.mjs',import.meta.url));
+  const file = name => fileURLToPath(new URL(name,example));
+  const pair = name => [file(name),file('slice.json')];
+  const good = pair('receipt.json'), diagonal = pair('receipt-diagonal-only.json');
+  const run = args => spawnSync(process.execPath,[cli,...args],{encoding:'utf8',timeout:5000});
+  const checked = order => ({status:'inspected',value:report(order)});
+  const summary = run(['check-order-pair',...good,...diagonal]);
+  assert.equal(summary.status,0,summary.stderr);
+  assert.deepEqual(JSON.parse(summary.stdout),{phases:[checked('transpose-distinguished'),checked('ambiguous-square')]});
+  const broken = join(dir,'unpublished-task.json');
+  writeFileSync(broken,'{"private":"local-owner-sentinel"}',{flag:'wx'});
+  for(const index of [0,1]){
+    const paths=[good,good],outs=[checked('transpose-distinguished'),checked('transpose-distinguished')];
+    paths[index]=[broken,good[1]];
+    outs[index]={status:'unavailable',code:'VALIDATION_FAILED'};
+    const outcome=run(['check-order-pair',...paths.flat()]);
+    assert.equal(outcome.status,0);
+    assert.equal(outcome.stderr,'');
+    assert.deepEqual(JSON.parse(outcome.stdout),{phases:outs});
+  }
+  const wrongMode=run(['inspect-pair',good[0],good[1],diagonal[0],'check-order-pair']);
+  assert.equal(wrongMode.status,1);
+  assert.equal(wrongMode.stdout,'');
+  assert.equal(wrongMode.stderr.trim(),'BAND_SELECTION_REJECTED VALIDATION_FAILED');
 });

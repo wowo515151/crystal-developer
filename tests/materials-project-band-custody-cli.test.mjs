@@ -131,6 +131,16 @@ test('paired custody distinguishes identical inspections from distinct mapped re
   let pair=JSON.parse(result.stdout);
   assert.deepEqual(pair.reuse,{source:true,structure:true,sameInspection:true,sameSelection:true,sameMappedOccurrence:true});
 
+  const reordered=JSON.parse(requireText(b.paths[0]));
+  reordered.selection=Object.fromEntries(Object.entries(reordered.selection).reverse());
+  writeFileSync(b.paths[0],JSON.stringify(reordered));
+  result=run(['--pair',...a.paths,...b.paths]);
+  assert.equal(result.status,0,result.stderr);
+  const same=JSON.parse(result.stdout);
+  assert.equal(same.reuse.sameSelection,true);
+  assert.equal(same.reuse.sameInspection,true);
+  assert.equal(same.reuse.sameMappedOccurrence,true);
+
   prepareRepeatedEndpointPair(a.paths,b.paths);
   assert.equal(requireText(a.paths[1]),requireText(b.paths[1]));
   result=run(['--pair',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
