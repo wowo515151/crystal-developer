@@ -1,5 +1,52 @@
 # Retained molecular compatibility inspection
 
+## Check the reviewed stored-input cohort
+
+Run `node scripts/report-cafes-input-coverage.mjs` from the source root with
+the retained catalogue, staged viewer files and original followup receipt
+installed. This offline command prints counts and attribution. A nonzero
+exit signals missing or contradictory evidence. The script reads fixed paths.
+It accepts no network address, caller-specified review decision or rights
+override.
+
+The separate `reviewed-molecular-inputs@2` report is available through
+`reviewMolecularInputs(receiptText)` in that script. It preserves the original
+eight PubChem summaries under their existing pin. Both methods for each of
+those eight records still fail at item-specific rights review. There is no
+cross-provider match by formula or name.
+
+The positive controls are the retained first-shard CAFES-QM9 sample of
+Tenghui Li and Chong Sun, [Zenodo 23068308](https://zenodo.org/records/23068308),
+CC BY 4.0. The local selection extracts one frame per molecule. The new
+report compares those extractions with the transformed viewer JSON and
+records hashes and counts. Preserve the [source notice](../electronic-pipeline/fixtures/cafes-qm9/NOTICE.md)
+when sharing results. The source and staging manifests have fixed, separate
+digests. For every frame the reader checks the declared source and licence,
+the compressed and expanded bytes of both files, and the complete viewer
+payload regenerated from the source. A formula match never chooses a frame.
+
+For each frame the reader retains the tied indices at the occupied and empty
+frontiers and picks the first original column of each group. It separately
+checks the spin-summed unrelaxed CCSD density matrix. Each row identifies the
+coordinate order, basis, AO order and phase signs by digest. SDK and serialized
+agent selections must agree. The record-first and method-first views share
+the same decision for each pair. The graph method remains excluded because
+the retained fields lack an isomeric SMILES record. Connectivity and stereo
+remain unassessed. A verified stored input grants no permission to run a method.
+
+In the retained 100-frame control, all 300 stored inputs matched across 59
+formulas. The two C2H6O frames select occupied column 13 and empty column 14,
+with different ordered geometries and coefficient hashes. The regression
+checks those distinctions and rejects an edited receipt:
+
+```sh
+node --experimental-strip-types --test tests/cafes-input-coverage.test.mjs
+```
+
+These checks cover the inputs to the viewer. Browser rendering, signed
+orbital agreement after basis mapping, grid error and density normalization
+require independent field evidence. Keep the original query cohort separate.
+
 The shared headless and SDK entry point is
 `packages/sdk/src/molecular-compatibility.mjs`. `planMolecularCompatibility`
 accepts the exact retained receipt text, an ordered request list, and either

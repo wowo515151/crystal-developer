@@ -1,0 +1,182 @@
+// Offline comparison of stored inputs only. No browser, external service or field evaluator.
+import { createHash } from 'node:crypto';
+import { lstat, readFile, realpath } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+import { listNativeCafesCatalogue, listNativeCafesOrbitalLevels,
+  inspectNativeCafesCatalogue } from '../packages/sdk/src/cafes-catalogue-native.mjs';
+import { dispatchCafesCatalogueAgent } from '../packages/sdk/src/cafes-catalogue-agent.mjs';
+import { CAFES_CATALOGUE_SHA256, CAFES_SHARD_SHA256 } from '../packages/data/src/cafes-catalogue-selection.mjs';
+import { buildCafesSpatialPayload } from './cafes-spatial-payload.mjs';
+import { planMolecularCompatibility, retainedMolecularSample } from '../packages/sdk/src/molecular-compatibility.mjs';
+
+const base = new URL('../electronic-pipeline/fixtures/cafes-qm9/catalogue/', import.meta.url);
+const reportSHA256 = '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e';
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const pin = value => digest(JSON.stringify(value));
+const requireEvidence = (condition,code) => {
+  if (!condition) throw Object.assign(Error('Stored molecular evidence rejected.'),{code});
+};
+
+async function readPinned(path,sha256,size) {
+  const url = new URL(path,base);
+  const info = await lstat(url);
+  requireEvidence(info.isFile() && !info.isSymbolicLink() && info.size===size && size<=6291456 &&
+    await realpath(url)===fileURLToPath(url),'FILE_SIZE');
+  const bytes = await readFile(url);
+  requireEvidence(bytes.length===size && digest(bytes)===sha256,'FILE_DIGEST');
+  return bytes;
+}
+
+async function record(path,compressedHash,compressedSize,rawHash,rawSize) {
+  const bytes=await readPinned(path,compressedHash,compressedSize);
+  const raw=gunzipSync(bytes,{maxOutputLength:6291456});
+  requireEvidence(raw.length===rawSize && digest(raw)===rawHash,'RECORD_DIGEST');
+  return JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(raw));
+}
+
+async function parity(method,argument,expected) {
+  const result=JSON.parse(await dispatchCafesCatalogueAgent(JSON.stringify({
+    protocolVersion:1,requestId:'stored-evidence',method,arguments:[argument]
+  })));
+  requireEvidence(result.ok && result.method===method && result.requestId==='stored-evidence' &&
+    pin(result.value)===pin(expected),'AGENT_MISMATCH');
+}
+
+async function inspectFrame(sample,asset,raw) {
+  const {sampleId,moleculeId,formula}=sample;
+  const levels=await listNativeCafesOrbitalLevels(sampleId);
+  await parity('cafes.catalogue.levels',sampleId,levels);
+  const source=await record(raw.artifact,raw.gzip_sha256,raw.gzip_bytes,raw.raw_json_sha256,raw.raw_json_bytes);
+  const payload=await record(asset.artifact,asset.gzipSHA256,asset.gzipBytes,asset.rawSHA256,asset.rawBytes);
+  // The extraction digest was added at the viewer conversion boundary, after
+  // the original record was encoded. It cannot be part of its own preimage.
+  const generated=buildCafesSpatialPayload({...source,source:{...source.source,raw_json_sha256:raw.raw_json_sha256}});
+  requireEvidence(pin(generated.payload)===asset.rawSHA256 && generated.geometryFrameSHA256===asset.geometryFrameSHA256 &&
+    payload.source.sampleId===sampleId && payload.source.moleculeId===moleculeId && payload.formula===formula &&
+    payload.sourceIntegrity.sourceSampleRawSHA256===raw.raw_json_sha256 && levels.sourceRecordSHA256===raw.raw_json_sha256,
+    'FRAME_MISMATCH');
+  requireEvidence(payload.source.license==='CC BY 4.0' && payload.source.doi===levels.rights.doi &&
+    payload.source.shardSHA256===CAFES_SHARD_SHA256 && levels.catalogueSHA256===CAFES_CATALOGUE_SHA256,
+    'UNREVIEWED_SOURCE');
+  const groups=levels.frontierGroups;
+  const fields=[];
+  // Select an original column per tied group, retaining all ties. Do not mix
+  // the two methods or infer phase from any coefficient's sign.
+  for (const role of ['occupied','empty','density']) {
+    const indices=role==='density' ? [] : groups[role]?.indices ?? [];
+    if (role!=='density' && !indices.length) {
+      fields.push({role,status:'withheld',reasons:groups.reasons});
+      continue;
+    }
+    const field=role==='density' ? {kind:'ccsd-density'} : {kind:'rhf-mo',index:indices[0]};
+    const request={sampleId,field};
+    const observed=await inspectNativeCafesCatalogue(request);
+    await parity('cafes.catalogue.inspect',request,observed);
+    requireEvidence(observed.sourceRecordSHA256===levels.sourceRecordSHA256 &&
+      observed.compressedSHA256===raw.gzip_sha256 && observed.rights.doi===levels.rights.doi &&
+      observed.rights.license===levels.rights.license,'RECORD_MISMATCH');
+    const column=role==='density' ? null : payload.molecularOrbitals[field.index-1];
+    if (column) {
+      requireEvidence(observed.matrixSHA256===levels.matrixSHA256 && column.sourceIndex===field.index &&
+        column.sourceOccupation===observed.field.occupation && column.sourceOccupation===(role==='occupied'?2:0) &&
+        column.energyHartree===observed.field.energyHartree &&
+        pin(column.coefficients)===pin(source.C_HF_AO_rows_MO_columns.map(row=>row[field.index-1])),
+        'COLUMN_MISMATCH');
+    } else requireEvidence(role==='density' && observed.matrixSHA256===pin(payload.densityMatrixCCSD) &&
+      observed.field.quantity==='electron-density' && observed.field.index===null,'DENSITY_MISMATCH');
+    fields.push({role,status:'stored-input-matched',field:observed.field,groupIndices:indices,
+      matrixSHA256:observed.matrixSHA256,selectedSHA256:column ? pin(column.coefficients) : observed.matrixSHA256});
+  }
+  return {sampleId,moleculeId,formula,sourceRecordSHA256:raw.raw_json_sha256,viewerSHA256:asset.rawSHA256,
+    geometryFrameSHA256:asset.geometryFrameSHA256,atomOrderSHA256:pin(payload.atoms),
+    basis:payload.basisName,basisSHA256:pin(payload.basisDefinition),aoConvention:payload.aoConvention,
+    aoOrderAndPhaseSHA256:pin([payload.aoLabels,payload.aoSourceIndices,payload.aoPhaseSigns]),
+    charge:payload.source.charge,sourceSpin:payload.source.sourceSpin,
+    chargeClass:payload.source.charge===0?'neutral':'ion',phaseConvention:'as-stored-source-column',
+    stereochemistry:'unassessed',connectivity:'unassessed',fields};
+}
+
+export async function reportCafesInputCoverage() {
+  const inventory=await listNativeCafesCatalogue();
+  const loadIndex=async (name,expected)=>{
+    const url=new URL(name,base);
+    const info=await lstat(url);
+    requireEvidence(info.size<=1000000,'INDEX_LIMIT');
+    return JSON.parse((await readPinned(name,expected,info.size)).toString('utf8'));
+  };
+  const source=await loadIndex('catalogue.json',CAFES_CATALOGUE_SHA256);
+  const stage=await loadIndex('stage-report.json',reportSHA256);
+  const samples=new Map(source.samples.map(row=>[row.sample_id,row]));
+  const assets=new Map(stage.payloads.map(row=>[row.sampleId,row]));
+  requireEvidence(inventory.count===100 && samples.size===100 && assets.size===100 &&
+    inventory.samples.length===100 && stage.payloads.length===100 && stage.doi===inventory.rights.doi &&
+    stage.license===inventory.rights.license && stage.shardSHA256===CAFES_SHARD_SHA256,'INVENTORY_MISMATCH');
+  const rows=[];
+  for (const sample of inventory.samples) {
+    const asset=assets.get(sample.sampleId),raw=samples.get(sample.sampleId);
+    const stem=sample.sampleId.replace(':','__')+'.json.gz';
+    requireEvidence(asset?.artifact==='payloads/'+stem && raw?.artifact==='samples/'+stem,'FILE_IDENTITY');
+    try { rows.push(await inspectFrame(sample,asset,raw)); }
+    catch (error) {
+      const reason=error?.code==='ENOENT' ? 'SOURCE_UNAVAILABLE' : error?.code;
+      if (!reason || !/^[A-Z_]{3,64}$/.test(reason)) throw error;
+      rows.push({...sample,fields:['occupied','empty','density'].map(role=>({role,status:'withheld',reasons:[reason]}))});
+    }
+  }
+  const byField=['occupied','empty','density'].map(role=>{
+    const matched=rows.filter(row=>row.fields.some(field=>field.role===role && field.status==='stored-input-matched')).length;
+    return {role,requested:rows.length,matched,withheld:rows.length-matched};
+  });
+  return {schema:'cafes-input-coverage@1',rights:inventory.rights,catalogueSHA256:CAFES_CATALOGUE_SHA256,
+    reportSHA256,frames:rows.length,formulas:new Set(rows.map(row=>row.formula)).size,byField,rows,
+    scope:'First-party SDK and agent metadata versus retained viewer inputs. No field evaluation, provider request, solver, physical admission or browser run.'};
+}
+
+// Separate, fixed reviews. The legacy receipt cannot acquire a right from the
+// staged collection, even for identical formulas or an apparent CID match.
+export async function reviewMolecularInputs(receiptText) {
+  const methods=['pair-distance-histogram@1','openchemlib-mmff94'];
+  const original=await planMolecularCompatibility(receiptText,{direction:'method-first',
+    requests:methods.map((methodId,index)=>({requestId:'historical-'+index,methodId}))});
+  const stored=await reportCafesInputCoverage();
+  const decisions=[];
+  for (const row of stored.rows) {
+    const identity={sampleId:row.sampleId,sourceRecordSHA256:row.sourceRecordSHA256 ?? null,
+      geometryFrameSHA256:row.geometryFrameSHA256 ?? null};
+    const checks=row.fields.map(field=>({
+      method:field.role==='density'?'read-source-ccsd-density@1':'read-source-rhf-'+field.role+'@1',
+      firstFailure:field.status==='stored-input-matched' ? null : field.reasons[0] ?? 'MISSING_EVIDENCE'
+    }));
+    checks.push({method:'openchemlib-mmff94',firstFailure:row.sourceRecordSHA256 ?
+      'RETAINED_ISOMERIC_SMILES_ABSENT':'MISSING_EVIDENCE'});
+    decisions.push({...identity,checks});
+  }
+  const methodFirst=decisions[0].checks.map(({method},index)=>{
+    const records=decisions.map(({sampleId,checks})=>({sampleId,firstFailure:checks[index].firstFailure}));
+    return {method,records,matched:records.filter(row=>row.firstFailure===null).length};
+  });
+  return {schema:'reviewed-molecular-inputs@2',execution:'not-run',authority:'none',scientificAdmissions:0,
+    retainedPubChem:{receiptSHA256:retainedMolecularSample.sha256,records:original.evidence.distinctSourceRecords,
+      pairs:original.rows.flatMap(row=>row.records.map(pair=>({method:row.methodId,firstFailure:pair.firstFailure})))},
+    stored,recordFirst:decisions,methodFirst};
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {
+  try {
+    if (process.argv.length!==2) throw Error();
+    const text=await readFile(new URL('../../'+retainedMolecularSample.path,import.meta.url),'utf8');
+    const report=await reviewMolecularInputs(text);
+    const {frames,formulas,byField,rights,catalogueSHA256,scope}=report.stored;
+    console.log(JSON.stringify({schema:report.schema,frames,formulas,rights,catalogueSHA256,byField,
+      methods:report.methodFirst.map(({method,matched,records})=>({method,matched,total:records.length})),
+      historicalPairs:report.retainedPubChem.pairs.length,
+      historicalRightsUnassessed:report.retainedPubChem.pairs.filter(pair=>pair.firstFailure==='SOURCE_RIGHTS_UNASSESSED').length,
+      scope},null,2));
+    if (byField.some(row=>row.withheld)) process.exitCode=1;
+  } catch {
+    console.error('The pinned evidence could not be checked. Review the retained files and receipt.');
+    process.exitCode=1;
+  }
+}
