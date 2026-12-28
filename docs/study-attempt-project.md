@@ -1,4 +1,4 @@
-# Study attempt history v2
+# Study attempt history v3
 
 `study-attempt-project.mjs` stores a checked summary of a prior typed study settlement through `WorkbenchProjectSession`. The caller supplies `expectedBinding`, `expectedNodeIds`, the full settlement record and its recorded digest as a separate prior receipt. `inspectBoundStudySettlement` validates that receipt before any project write.
 
@@ -6,6 +6,16 @@ The project stores the originating project and base revision, study and
 attempt identity, settlement digest, cancellation flag and ordered node rows.
 Each row holds a status, dispatch phase and optional artifact digest. The
 writer omits node values, operator receipts, private database pins and bodies.
+New saves may also include a typed reuse observation: ordered reused and
+dispatched node IDs plus the prior-to-current input revision summary. Supply
+the result returned by the checkpointed host to `saveStudyAttempt` as its
+sixth argument. The observation is an integrity-checked, caller-supplied
+historical declaration. It grants no authority and never resumes work.
+Older v2 records have no observation; the reader reports
+`not-recorded-legacy`, distinct from a v3 observation with empty `reused`.
+It rejects duplicate or out-of-plan node IDs, reused/dispatched overlap,
+invalidated/eligible overlap, inconsistent node partitions and an A-to-B
+input revision that does not bind to the saved current inputs.
 On reopen the reader reconstructs the settlement metadata and reruns
 `inspectBoundStudySettlement`. Changing a row and rehashing only its outer
 envelope fails this check. Repeated attempt identities withhold all copies.
@@ -25,7 +35,7 @@ The 250 ms readback deadline bounds observation of an acknowledged save.
 An unavailable readback gives no verification of storage.
 
 ```js
-const saved = await saveStudyAttempt(session, receipt, projectId, revision, isSelected);
+const saved = await saveStudyAttempt(session, receipt, projectId, revision, isSelected, runResult);
 const sealed = await exportStudyAttemptPackage(
   session, projectId, saved.revision, isSelected, allowExport, signal
 );
@@ -41,6 +51,14 @@ return synchronous true for both the `prepare` decision and the final
 editor selection alone gives no export permission. Check the returned
 publication flag after a save. A stale selection or cancelled export
 withholds the package. Reopen always reports permission as unassessed.
+
+The native `inspectStudyAttemptRecords`, SDK
+`inspectStudyAttemptHistoryRecords`, serialized
+`studies.inspectStudyAttemptHistory`, and workbench history panel use the same
+bounded validator. The panel clears its display when project identity or
+revision changes and supports cancellation. All inspection results state
+`authority: none`, `executed: false`, and `resumeAllowed: false`. A newly
+selected project still requires fresh execution authorization for every node.
 
 ## Compare an interrupted attempt with an edited recovery
 

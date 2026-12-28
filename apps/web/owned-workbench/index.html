@@ -120,6 +120,13 @@
       <label>Existing project ID <input id="project-id" maxlength="160"></label>
       <button id="open">Open project</button>
       <p id="project-state">No project open.</p>
+      <section aria-labelledby="study-history-heading">
+        <h3 id="study-history-heading">Saved study attempt history</h3>
+        <p>Read integrity-checked saved receipts and selective-reuse observations. This is informational history only; inspection grants no execution, authorization or resume.</p>
+        <button id="study-history-inspect" type="button">Inspect current project history</button>
+        <button id="study-history-cancel" type="button" disabled>Cancel inspection</button>
+        <pre id="study-history-output" role="status">No history inspected.</pre>
+      </section>
       <h3>Restore a research package</h3>
       <p>Inspect pasted package text, then explicitly restore it as a new project. Imported evidence remains untrusted and is never executed or replayed.</p>
       <div id="project-restore-panel"></div>

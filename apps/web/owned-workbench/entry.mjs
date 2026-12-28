@@ -10,6 +10,7 @@ import { FinancialArithmetic } from '../../../packages/economics/src/decimal.ts'
 import { projectDeclaredMgoRecovery } from '../../../packages/chains/src/mgo-recovery-projection.ts';
 import { EconomicsEngine } from '../../../packages/economics/src/evaluate.ts';
 import { createOwnedProjectStore, ownedCatalogueContracts, ownedProjectSchemaPins } from '../../../packages/projects/src/owned-project-contracts.ts';
+import { inspectStudyAttemptHistoryRecords } from '../../../packages/sdk/src/chain-invalidation-native.mjs';
 import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.ts';
 import { WorkbenchProjectSession } from '../../headless/src/project-session.ts';
 import { exportCandidateTerminalResearchPackage, inspectCandidateTerminalEvidence, saveCandidateTerminalEvidence } from '../../headless/src/candidate-terminal-project.ts';
@@ -148,6 +149,38 @@ const detectorView = mountDeclaredDetector(byId('declared-detector-panel'), {
 });
 window.addEventListener('pagehide', event => { if (!event.persisted) detectorView.dispose(); });
 let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null, chainDView, chainBView;
+let studyHistoryGeneration = 0, studyHistoryController = null;
+function clearStudyAttemptHistory(message = 'No history inspected.') {
+  studyHistoryGeneration++;
+  studyHistoryController?.abort(); studyHistoryController = null;
+  byId('study-history-output').textContent = message;
+  byId('study-history-cancel').disabled = true;
+}
+byId('study-history-inspect').addEventListener('click', async () => {
+  const current = active(), projectId = current.state.project.id, revision = current.state.project.revision;
+  clearStudyAttemptHistory('Inspecting saved receipts…');
+  const generation = studyHistoryGeneration, controller = new AbortController();
+  studyHistoryController = controller; byId('study-history-cancel').disabled = false;
+  try {
+    const result = await inspectStudyAttemptHistoryRecords(current.document.authoredRecords, controller.signal);
+    requireValue(studyHistoryGeneration === generation && session === current && current.state.project.id === projectId &&
+      current.state.project.revision === revision, 'Project changed; inspect again.');
+    const entries = result.entries.map(entry => entry.status === 'invalid' ? { status: 'invalid' } : ({
+      status: entry.status, studyId: entry.record.binding.studyId, attemptId: entry.record.binding.attemptId,
+      baseRevision: entry.record.baseRevision, cancelled: entry.record.cancelled,
+      reuseObservation: entry.reuseObservation,
+      authority: 'none', executed: false, resumeAllowed: false
+    }));
+    byId('study-history-output').textContent = JSON.stringify({ projectId, revision, entries,
+      authority: 'none', executed: false, resumeAllowed: false }, null, 2);
+  } catch (error) {
+    if (studyHistoryGeneration === generation) byId('study-history-output').textContent =
+      error?.code === 'CANCELLED' ? 'Inspection cancelled.' : error?.code === 'STALE_STUDY' ? 'Project changed; inspect again.' : 'History inspection unavailable.';
+  } finally {
+    if (studyHistoryGeneration === generation) { studyHistoryController = null; byId('study-history-cancel').disabled = true; }
+  }
+});
+byId('study-history-cancel').addEventListener('click', () => clearStudyAttemptHistory('Inspection cancelled.'));
 const gpuJsView = mountGpuJsWorkbench(byId('gpujs-workbench-panel'), {
   save: async (result, selected) => {
     requireValue(!busy && !evidenceSaving && selected(), 'Project is busy or changed.');
@@ -497,6 +530,7 @@ function context(current, revision) {
   requireValue(session === current && current.state.project.revision === revision, 'Project changed; reopen before saving');
 }
 function showProjectState(current, refreshExternal = true) {
+  clearStudyAttemptHistory();
   clearStudyComparison();
   cafesView?.projectChanged(current);
   retainedPlaneView.projectChanged();

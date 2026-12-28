@@ -128,9 +128,12 @@ project export requests permission both before preparation and for the exact
 package digest before release. The archive retains prior project revisions,
 so inspect what it contains before approving that export. The SDK input strings
 and native checkpoint custody are not written into study metadata. Reopening
-only inspects package structure and settlement integrity; it supplies no
-authority to execute or resume a study. A denied whole project release fails
-closed.
+also reads the saved, versioned reuse observation through the same chain
+validator used by native and serialized-agent inspection. Legacy records
+without that field remain visibly distinct from an observed empty reuse list.
+Reopening only inspects package structure and settlement integrity; it supplies
+no authority to execute or resume a study. A denied whole project release
+fails closed.
 
 Before recovery, compare both sets of bound requests with the shared planner.
 

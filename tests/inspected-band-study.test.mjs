@@ -14,7 +14,7 @@ import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/pro
 import { MemoryProjectBackend } from '../packages/projects/src/store.ts';
 import { guardedStudySlot } from '../packages/projects/src/study-receipt-sqlite.mjs';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
-import { saveStudyAttempt, exportStudyAttemptPackage, inspectStudyAttemptPackage }
+import { saveStudyAttempt, inspectStudyAttemptRecords, exportStudyAttemptPackage, inspectStudyAttemptPackage }
   from '../apps/headless/src/study-attempt-project.mjs';
 import { createInspectedBandStudy, explainInspectedBandProjectionChange, loadInspectedBandStudy, planInspectedBandEdits }
   from '../examples/inspected-band-study.mjs';
@@ -256,9 +256,26 @@ test('two inspected branches survive scoped edit, trusted recovery, rights denia
   const receipt = native(recovered);
   const inspected = await inspectBoundStudySettlement(receipt);
   assert.equal(inspected.cancelled, false);
-  const saved = await saveStudyAttempt(session, receipt, projectId, session.state.project.revision, () => true);
+  const agentInspection = JSON.parse(await dispatchChainInvalidationAgent(JSON.stringify({ protocolVersion: 1,
+    requestId: 'projection-reuse-readback', method: 'studies.inspectBoundStudySettlement', arguments: [receipt] })));
+  assert.equal(agentInspection.ok, true);
+  assert.deepEqual(agentInspection.value, inspected,
+    'the serialized agent sees the same integrity-checked result produced by selective reuse');
+  const saved = await saveStudyAttempt(session, receipt, projectId, session.state.project.revision, () => true, recovered);
   assert.equal(saved.readback, 'verified-untrusted');
   assert.equal(saved.publicationAllowed, true);
+  const savedRows = await inspectStudyAttemptRecords(session.document.authoredRecords);
+  const savedEntry = savedRows.entries.find(row => row.status === 'integrity-checked-untrusted');
+  assert.deepEqual(savedEntry.reuseObservation, { status: 'observed', schema: 'typed-study-reuse-observation@1',
+    reused: ['Energy'], dispatched: ['Projection', 'Pair'], inputRevision: recovered.inputRevision });
+  assert.equal(savedRows.authority, 'none');
+  assert.equal(savedRows.executed, false);
+  assert.equal(savedRows.resumeAllowed, false);
+  const historyAgent = JSON.parse(await dispatchChainInvalidationAgent(JSON.stringify({ protocolVersion: 1,
+    requestId: 'history-reuse-readback', method: 'studies.inspectStudyAttemptHistory',
+    arguments: [{ records: session.document.authoredRecords }] })));
+  assert.equal(historyAgent.ok, true);
+  assert.deepEqual(historyAgent.value, savedRows, 'serialized agent readback preserves the same non-authoritative history');
 
   const decisions = [];
   const packaged = await exportStudyAttemptPackage(session, projectId, session.state.project.revision, () => true, decision => {
@@ -285,6 +302,8 @@ test('two inspected branches survive scoped edit, trusted recovery, rights denia
   assert.equal(reopened.authority, 'none');
   assert.equal(reopened.executed, false);
   assert.equal(reopened.evidence.resumeAllowed, false);
+  assert.deepEqual(reopened.evidence.entries[0].reuseObservation, savedEntry.reuseObservation,
+    'export/reopen retains observed reuse separately from legacy absence');
   const denied = [];
   await assert.rejects(exportStudyAttemptPackage(session, projectId, session.state.project.revision,
     () => true, decision => { denied.push(decision); return decision.action === 'prepare'; }),

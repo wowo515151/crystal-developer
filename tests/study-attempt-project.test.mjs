@@ -46,6 +46,36 @@ test('save, export and reopen receipt-only v2 history through the real project a
   assert.equal(reopened.authority, 'none');
   assert.equal(reopened.executed, false);
   assert.equal(reopened.replayPerformed, false);
+  assert.deepEqual(reopened.evidence.entries[0].reuseObservation, { status: 'not-recorded-legacy' });
+});
+
+test('versioned reuse observations distinguish zero reuse and reject ambiguous or failed A-to-B claims', async () => {
+  const session = await project(), source = receipt('attempt-current'), projectId = session.state.project.id;
+  const observed = { reused: [], dispatched: ['nodeA'], inputRevision: null };
+  await saveStudyAttempt(session, source, projectId, 1, () => true, observed);
+  const inspected = await inspectStudyAttemptRecords(session.document.authoredRecords);
+  assert.deepEqual(inspected.entries[0].reuseObservation,
+    { status: 'observed', schema: 'typed-study-reuse-observation@1', ...observed });
+  assert.notDeepEqual(inspected.entries[0].reuseObservation, { status: 'not-recorded-legacy' });
+
+  const current = session.document.authoredRecords[0];
+  const rewrite = observation => {
+    const body = { ...current, reuseObservation: observation };
+    delete body.sha256;
+    return { ...body, sha256: hashObject(body) };
+  };
+  const invalid = [
+    rewrite({ schema: 'typed-study-reuse-observation@1', reused: ['outsidePlan'], dispatched: ['nodeA'], inputRevision: null }),
+    rewrite({ schema: 'typed-study-reuse-observation@1', reused: ['nodeA'], dispatched: ['nodeA'], inputRevision: null }),
+    rewrite({ schema: 'typed-study-reuse-observation@1', reused: [], dispatched: ['nodeA','nodeA'], inputRevision: null }),
+    rewrite({ schema: 'typed-study-reuse-observation@1', reused: [], dispatched: ['nodeA'], inputRevision: {
+      previousCustody: { attemptId: 'attempt-prior', checkpointSHA256: digest('prior checkpoint') },
+      previousInputsSHA256: digest('A inputs'), currentInputsSHA256: digest('not-bound current inputs'),
+      changedInputs: ['projection'], invalidated: [{ nodeId: 'nodeA', inputs: ['projection'] }], eligible: []
+    } })
+  ];
+  assert.deepEqual((await inspectStudyAttemptRecords(invalid)).entries.map(entry => entry.status),
+    ['invalid','invalid','invalid','invalid']);
 });
 
 test('rejects invalid, duplicate, stale and deselected attempts while allowing a newer attempt', async () => {

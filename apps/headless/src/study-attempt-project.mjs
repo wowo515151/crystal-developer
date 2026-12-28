@@ -2,11 +2,14 @@ import { canonical, freeze } from '../../../packages/imports/src/json.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { inspectBoundStudySettlement } from '../../../packages/sdk/src/chain-invalidation-native.mjs';
+import { inspectStudyAttemptHistoryRecords, validateStudyAttemptHistoryRecord,
+  studyAttemptHistoryKinds } from '../../../packages/chains/src/study-attempt-history.mjs';
 import { createOwnedProjectStore } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend } from '../../../packages/projects/src/store.ts';
 import { createProjectResearchPackage, inspectProjectResearchPackageArtifacts } from './project-research-package.ts';
 
-const kind = 'typed-study-attempt-history@2';
+const kind = studyAttemptHistoryKinds.current;
+const legacyKind = studyAttemptHistoryKinds.legacy;
 const hash = value => sha256Text(canonical(value));
 const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const id = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,159}$/.test(value);
@@ -19,38 +22,19 @@ const bounded = value => inspectJson(value, { maxBytes: 524288, maxDepth: 32, ma
 
 async function checkMetadata(record) {
   bounded(record);
-  check(exact(record, ['kind', 'version', 'projectId', 'baseRevision', 'binding', 'recordedSHA256', 'cancelled', 'rows', 'sha256'])
-    && record.kind === kind && record.version === 2 && id(record.projectId)
-    && Number.isSafeInteger(record.baseRevision) && record.baseRevision >= 1
-    && digest(record.recordedSHA256) && typeof record.cancelled === 'boolean'
-    && digest(record.sha256));
-  const binding = record.binding;
-  check(exact(binding, ['studyId', 'attemptId', 'sourceSHA256', 'methodSHA256', 'runtimeSHA256', 'environmentSHA256',
-    'permissionsSHA256', 'definitionSHA256', 'inputsSHA256'])
-    && id(binding.studyId) && id(binding.attemptId)
-    && ['sourceSHA256', 'methodSHA256', 'runtimeSHA256', 'environmentSHA256', 'permissionsSHA256', 'definitionSHA256', 'inputsSHA256']
-      .every(key => digest(binding[key])));
-  check(Array.isArray(record.rows) && record.rows.length > 0 && record.rows.length <= 16
-    && record.rows.every(row => exact(row, ['id', 'status', 'phase', 'artifactSHA256'])));
-  const settlement = { schema: 'typed-study-settlement@1', binding, cancelled: record.cancelled, rows: record.rows };
-  const inspected = await inspectBoundStudySettlement({ expectedBinding: binding,
-    expectedNodeIds: record.rows.map(row => row.id), record: settlement, recordedSHA256: record.recordedSHA256 });
-  check(inspected.cancelled === record.cancelled && canonical(inspected.rows) === canonical(record.rows), 'INTEGRITY_MISMATCH');
-  const { sha256, ...body } = record;
-  check(await hash(body) === sha256, 'INTEGRITY_MISMATCH');
-  return freeze(JSON.parse(JSON.stringify(record)));
+  check(id(record.projectId) && Number.isSafeInteger(record.baseRevision) && record.baseRevision >= 1);
+  return validateStudyAttemptHistoryRecord(record);
 }
 
 export async function inspectStudyAttemptRecords(records) {
-  const { entries } = await inspectHistory(records);
-  return freeze({ entries, authority: 'none', executed: false, resumeAllowed: false });
+  return inspectStudyAttemptHistoryRecords(records);
 }
 
 async function inspectHistory(records) {
   inspectJson(records, { maxBytes: 8 *  1024 * 1024, maxDepth: 64, maxNodes: 200000,
     maxArrayLength: 10000, maxProperties: 1024 });
   check(Array.isArray(records) && records.length <= 1000);
-  const selected = records.filter(row => row && typeof row === 'object' && row.kind === kind);
+  const selected = records.filter(row => row && typeof row === 'object' && [kind, legacyKind].includes(row.kind));
   check(selected.length <= 32, 'RESOURCE_LIMIT');
   // Snapshot the entire chosen set before the first asynchronous digest.
   const snapshot = JSON.parse(JSON.stringify(selected));
@@ -88,12 +72,14 @@ async function readbackWithin(session, projectId, milliseconds) {
 }
 
 /** The complete settlement receipt is supplied from outside the candidate row and is never persisted. */
-export async function saveStudyAttempt(session, priorReceipt, projectId, revision, isSelected) {
+export async function saveStudyAttempt(session, priorReceipt, projectId, revision, isSelected, runObservation) {
   check(id(projectId) && Number.isSafeInteger(revision) && revision >= 1 && current(session, projectId, revision, isSelected), 'STALE_STUDY');
   bounded(priorReceipt);
   check(exact(priorReceipt, ['expectedBinding', 'expectedNodeIds', 'record', 'recordedSHA256']), 'VALIDATION_FAILED');
   const receipt = JSON.parse(JSON.stringify(priorReceipt));
   const inspected = await inspectBoundStudySettlement(receipt);
+  const observation = runObservation == null ? null : JSON.parse(JSON.stringify(runObservation));
+  if (observation) bounded(observation);
   check(current(session, projectId, revision, isSelected), 'STALE_STUDY');
   const { entries, claims } = await inspectHistory(session.document.authoredRecords);
   check(entries.length < 32, 'RESOURCE_LIMIT');
@@ -101,9 +87,12 @@ export async function saveStudyAttempt(session, priorReceipt, projectId, revisio
   check(!claims.some(row => row.binding.studyId === receipt.expectedBinding.studyId
     && row.binding.attemptId === receipt.expectedBinding.attemptId), 'DUPLICATE');
   check(!claims.some(row => row.binding.studyId === receipt.expectedBinding.studyId && row.baseRevision >= revision), 'STALE_STUDY');
-  const body = { kind, version: 2, projectId, baseRevision: revision, binding: receipt.expectedBinding,
-    recordedSHA256: inspected.settlementSHA256, cancelled: inspected.cancelled,
-    rows: inspected.rows.map(row => ({ id: row.id, status: row.status, phase: row.phase, artifactSHA256: row.artifactSHA256 })) };
+  const rows = inspected.rows.map(row => ({ id: row.id, status: row.status, phase: row.phase, artifactSHA256: row.artifactSHA256 }));
+  const body = { kind: observation ? kind : legacyKind, version: observation ? 3 : 2,
+    projectId, baseRevision: revision, binding: receipt.expectedBinding,
+    recordedSHA256: inspected.settlementSHA256, cancelled: inspected.cancelled, rows };
+  if (observation) body.reuseObservation = { schema: 'typed-study-reuse-observation@1',
+    reused: observation.reused, dispatched: observation.dispatched, inputRevision: observation.inputRevision };
   const candidate = await checkMetadata({ ...body, sha256: await hash(body) });
   check(current(session, projectId, revision, isSelected), 'STALE_STUDY');
   const appended = await session.appendAuthoredRecords(revision, [candidate], () => current(session, projectId, revision, isSelected));
@@ -148,7 +137,7 @@ export async function exportStudyAttemptPackage(session, projectId, revision, is
   };
   permit('prepare',null);
   const sealed = await createProjectResearchPackage(session.store, projectId, {
-    packageId: 'study-attempt-history-v2', createdAt: new Date().toISOString(),
+    packageId: 'study-attempt-history-v3', createdAt: new Date().toISOString(),
     producer: { id: 'owned-workbench', version: '1' }, dependencyInventory: 'unknown',
   }, sha256Text);
   abortIfNeeded(signal);
@@ -177,13 +166,17 @@ export async function inspectStudyAttemptPackage(text) {
   const entries = evidence.entries.map(entry => {
     if (entry.status === 'invalid') return entry;
     const { record } = entry;
-    const saved = revisions.get(record.baseRevision + 1);
-    if (record.projectId !== opened.original.id || !revisions.has(record.baseRevision) || !saved) {
+    const prior = revisions.get(record.baseRevision), saved = revisions.get(record.baseRevision + 1);
+    if (record.projectId !== opened.original.id || !prior || !saved) {
       return { status: 'invalid' };
     }
     const expected = canonical(record);
-    return saved.authoredRecords.some(row => row?.kind === kind && row.sha256 === record.sha256 &&
-      canonical(row) === expected) ? entry : { status: 'invalid' };
+    const before = prior.authoredRecords, after = saved.authoredRecords;
+    const isExactAppend = Array.isArray(before) && Array.isArray(after) && after.length === before.length + 1
+      && before.every((row, index) => canonical(row) === canonical(after[index]))
+      && [kind, legacyKind].includes(after.at(-1)?.kind) && after.at(-1).sha256 === record.sha256
+      && canonical(after.at(-1)) === expected;
+    return isExactAppend ? entry : { status: 'invalid' };
   });
   return freeze({ packageSHA256: opened.manifest.integrity.sha256, projectId: opened.original.id,
     revision: latest.revision, evidence: { ...evidence, entries },
