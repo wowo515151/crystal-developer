@@ -18,7 +18,8 @@ export function inspectRefinedBandVelocityEvidence(input) {
   inspectJson(input,{maxBytes:196608,maxDepth:14,maxNodes:15000});
   if(!exact(input,'axes,context,derivative,levels,schema,velocity')||input.schema!=='refined-band-velocity-evidence@1') fail('INVALID_PACKET');
   const {context,axes,levels,derivative,velocity}=input;
-  const allowedSpinStates=Object.hasOwn(spinPairs,context?.spinConvention)?spinPairs[context.spinConvention]:undefined;
+  const allowedSpinStates=typeof context?.spinConvention==='string'&&Object.hasOwn(spinPairs,context.spinConvention)
+    ?spinPairs[context.spinConvention]:undefined;
   if(!exact(context,'bandIndex,continuityEvidence,crystalId,crystalSHA256,degeneracyState,energyZero,frameKind,kCartesian,pathOnly,reciprocalConvention,reciprocalUnit,referenceFrameId,sourceEvidenceNote,sourceId,sourceSHA256,spinConvention,spinState,stateContinuity,stateId')||
     !id(context.crystalId)||!pin(context.crystalSHA256)||!id(context.sourceId)||!pin(context.sourceSHA256)||!label(context.sourceEvidenceNote)||
     !id(context.referenceFrameId)||context.frameKind!=='crystal-cartesian'||!vec(context.kCartesian)||context.kCartesian.every(x=>x===0)||

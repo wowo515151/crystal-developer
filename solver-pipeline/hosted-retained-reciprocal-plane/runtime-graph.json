@@ -57,7 +57,7 @@
     "packages/core/src/species.ts": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
     "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
     "packages/data/src/catalogue.ts": "464e298d010c83e040c60311ea91d83bf8c9e69f43c686ea80dd4d4c2b203779",
-    "packages/data/src/electron-motion-claim-metadata.ts": "9e16bf58b5070459f39bfb1103b1709cedef88792d4db0a4c5604b1bc7633251",
+    "packages/data/src/electron-motion-claim-metadata.ts": "ff14ecdae35bb820c49e24368b07551ebafe50c7cb5fc3452cb8d18ca66a6c96",
     "packages/data/src/literature-reference.ts": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6",
     "packages/data/src/pack.ts": "9000dc00cd5ac9f5516e62b52f827d569962af086a1646e5a689f09e9d3a8b67",
     "packages/data/src/planning-reference-audit.ts": "bd6bf19fe0619537a10c09688676f6a58108deb0be75ed607b852299497848d8",
@@ -104,7 +104,7 @@
     "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
     "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
     "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
-    "scripts/owned-workbench-manifest.json": "370c1dc5f3bf5efc6646b7206a0845fb35adf7aa2027b434f2a8ae15b097fde4",
+    "scripts/owned-workbench-manifest.json": "e68178168d615cce620f28108ed14ad2bcd12c6c8489e9b842b4c817c4861a0b",
     "tests/retained-plane-project-free-fixture.mjs": "8f990a495acf6e4a3ff6d401eb38f14a9ae01b699b8e5f16bd5ee70f500164b4",
     "tests/retained-plane-workbench-fixture.mjs": "28a2c876c4a6a9e5c1e883cb83e0e3343449193ca4be1147878340343c47ade3",
     "tests/retained-reciprocal-plane/cases.mjs": "210cea71c07778a59850e79cac1af92acecee740d87cb5c59c75600f5134ca77",
@@ -125,7 +125,7 @@
     "tests/retained-state-density.test.mjs": "1b2f64cc844b6153c7a0f1d2def7f32a1cc10c1fffaa9ad6514b4a6366ced497",
     "packages/sdk/src/motion-inversion-review.mjs": "f89faf21bdb6667e37dca75cbf72be1b28fbad17c8523644b8b265852b330201",
     "apps/web/owned-workbench/motion-inversion-panel.mjs": "32721b5a1a8dfc42f878f2fc2997bc22006ec41da34eda6af8427261271603dd",
-    "packages/sdk/src/refined-band-velocity.mjs": "1d21241a962913de438f0476102480a31af37cc9ef76f72a0c5e006cd6551a3f",
+    "packages/sdk/src/refined-band-velocity.mjs": "098ba12b083a5a0845dd1fb1dd759127e41dab8427beb75cfe5950a1ef7c8852",
     "apps/web/owned-workbench/retained-selection-controls.mjs": "1e025c8d971a7b03031522096aa126b5f442b6961c8f03e9b19d0902856933d6"
   },
   "edges": {

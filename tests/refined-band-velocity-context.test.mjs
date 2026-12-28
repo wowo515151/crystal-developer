@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { canonical } from '../packages/imports/src/json.ts';
 import { sha256Text } from '../packages/chains/src/sha256.ts';
+import { inspectElectronMotionClaimMetadata } from '../packages/data/src/electron-motion-claim-metadata.ts';
 import { inspectMotionInversionReview } from '../packages/sdk/src/motion-inversion-review.mjs';
 import { inspectRefinedBandVelocityEvidence } from '../packages/sdk/src/refined-band-velocity.mjs';
 
@@ -104,5 +105,25 @@ test('keeps evidence-note limits and rejects overlong notes without prototype ex
     evidence.context.spinConvention=spinConvention;
     evidence.context.spinState=spinConvention;
     assert.throws(()=>inspectRefinedBandVelocityEvidence(evidence),error=>error.code==='INVALID_CONTEXT');
+  }
+});
+
+test('requires primitive spin labels and identity pins at both context boundaries', async () => {
+  const base=await synthetic();
+  assert.equal(inspectElectronMotionClaimMetadata(base.branches[0].claim).status,'arithmetic-consistent');
+  for (const spinConvention of [['spinless'], {toString:null}]) {
+    const claim=structuredClone(base.branches[0].claim);
+    claim.context.spinConvention=spinConvention;
+    claim.context.spinState='spinless';
+    assert.doesNotThrow(()=>assert.equal(inspectElectronMotionClaimMetadata(claim).status,'withheld'));
+    const evidence=structuredClone(base.branches[0].velocityEvidence);
+    evidence.context.spinConvention=spinConvention;
+    evidence.context.spinState='spinless';
+    assert.throws(()=>inspectRefinedBandVelocityEvidence(evidence),error=>error.code==='INVALID_CONTEXT');
+  }
+  for (const field of ['crystalSHA256','sourceSHA256']) {
+    const claim=structuredClone(base.branches[0].claim);
+    claim.context[field]=['a'.repeat(64)];
+    assert.equal(inspectElectronMotionClaimMetadata(claim).status,'withheld');
   }
 });

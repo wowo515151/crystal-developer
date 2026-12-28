@@ -157,8 +157,8 @@ export function inspectElectronMotionClaimMetadata(input: unknown): ElectronMoti
     hold('missing-or-unknown-state-context');
     return empty(context);
   }
-  if (!label(context.crystalId, 160) || !/^[a-f0-9]{64}$/.test(context.crystalSHA256) ||
-      !label(context.sourceId, 160) || !/^[a-f0-9]{64}$/.test(context.sourceSHA256) || !label(context.sourceEvidenceNote) ||
+  if (!label(context.crystalId, 160) || typeof context.crystalSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(context.crystalSHA256) ||
+      !label(context.sourceId, 160) || typeof context.sourceSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(context.sourceSHA256) || !label(context.sourceEvidenceNote) ||
       !label(context.referenceFrameId, 160) || context.frameKind !== 'crystal-cartesian' ||
       !tuple(context.kCartesian) || context.reciprocalUnit !== 'angstrom^-1' ||
       !['includes-2pi', 'excludes-2pi'].includes(context.reciprocalConvention) ||
@@ -171,7 +171,8 @@ export function inspectElectronMotionClaimMetadata(input: unknown): ElectronMoti
   const spinPairs: Record<string, string[]> = {
     spinless: ['spinless'], collinear: ['up', 'down'], 'total-spinor': ['total-spinor-no-axis']
   };
-  const spinStates = Object.hasOwn(spinPairs, context.spinConvention) ? spinPairs[context.spinConvention] : undefined;
+  const spinStates = typeof context.spinConvention === 'string' && Object.hasOwn(spinPairs, context.spinConvention)
+    ? spinPairs[context.spinConvention] : undefined;
   if (!spinStates?.includes(context.spinState)) hold('unknown-or-inconsistent-spin-convention');
   if (context.pathOnly) hold('path-only-data-insufficient');
   if (context.degeneracyState !== 'nondegenerate') hold('degenerate-or-unknown-state');

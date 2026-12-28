@@ -2085,9 +2085,9 @@
     },
     {
       "path": "packages/data/src/electron-motion-claim-metadata.ts",
-      "gitBlob": "02590e71acc53bc5d1c6e87436748fff0d795c84",
-      "sha256": "9e16bf58b5070459f39bfb1103b1709cedef88792d4db0a4c5604b1bc7633251",
-      "bytes": 18140
+      "gitBlob": "889c2c3016263d0bfd05741d1ecf6eb29165ef27",
+      "sha256": "ff14ecdae35bb820c49e24368b07551ebafe50c7cb5fc3452cb8d18ca66a6c96",
+      "bytes": 18279
     },
     {
       "path": "packages/data/src/external-periodic-structure.ts",
@@ -2589,9 +2589,9 @@
     },
     {
       "path": "packages/sdk/src/refined-band-velocity.mjs",
-      "gitBlob": "e5aa304d330d9c056665f9cc509c4671fbd41612",
-      "sha256": "1d21241a962913de438f0476102480a31af37cc9ef76f72a0c5e006cd6551a3f",
-      "bytes": 7379
+      "gitBlob": "3576301d905cbe115d7c1bd67fc9e8fb81a2006c",
+      "sha256": "098ba12b083a5a0845dd1fb1dd759127e41dab8427beb75cfe5950a1ef7c8852",
+      "bytes": 7426
     },
     {
       "path": "packages/sdk/src/silicon-transport-agent.mjs",
@@ -2769,8 +2769,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "228870476e6b84aaeeea55e69778fe921ddf22f1",
-      "sha256": "370c1dc5f3bf5efc6646b7206a0845fb35adf7aa2027b434f2a8ae15b097fde4",
+      "gitBlob": "7f59b849aa7629c2b112da65ad62c2e02d54170b",
+      "sha256": "e68178168d615cce620f28108ed14ad2bcd12c6c8489e9b842b4c817c4861a0b",
       "bytes": 73006
     },
     {
