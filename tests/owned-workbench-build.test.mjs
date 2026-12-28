@@ -65,6 +65,7 @@ test('full CAFES catalogue uses its narrow 565-file cap and rejects 566-file art
   assert.equal(verified.files + 1, built.files);
   assert.ok(verified.files > 512 && verified.files <= 565);
   assert.ok(verified.bytes <= 64 * 1024 * 1024);
+  assert.ok(verified.bytes + readFileSync(join(output, 'workbench-build.json')).length <= 64 * 1024 * 1024);
   assert.ok(verified.routes.has('/crystal-developer/cafes-catalogue-assets/NOTICE.md'));
   for (let i = 0; i < 50; i++) assert.ok(verified.routes.has(`/crystal-developer/cafes-catalogue-assets/payloads/pair-${i}.bin`));
   const expanded = join(directory, 'expanded-catalogue'); mkdirSync(expanded);

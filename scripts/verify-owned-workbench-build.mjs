@@ -69,6 +69,7 @@ export function verifyOwnedWorkbenchBuild(directory, expectedSHA256) {
       routes.set('/crystal-developer/' + item.path + '?cafes-fixed-native-v1', routes.get('/crystal-developer/' + item.path));
     if (item.path.startsWith('orbital-source-assets/')) routes.set('/' + item.path, { type, body });
   }
+  check(total + manifestBytes.length <= ownedServingLimits.bytes, 'Artifact type or total size rejected');
   const ocl = ['dataviewer/solvers/adapters/openchemlib-worker.mjs',
     'assets/solvers/openchemlib.js', 'assets/solvers/resources.json', 'assets/solvers/openchemlib-LICENSE.txt'];
   const present = ocl.filter(name => routes.has('/crystal-developer/' + name));
