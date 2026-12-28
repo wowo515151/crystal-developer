@@ -47,9 +47,21 @@ export function guardedStudySlot(database, ledger, studyId, allow) {
     WHERE study=? AND attempt=? AND pin=? AND pending=0`);
   const confirm = ledger.prepare(`UPDATE cd_study_receipt_v1 SET pending=0
     WHERE study=? AND attempt=? AND pin=? AND pending=1`);
-  function finish(pin, signal) {
+  const stored = database.prepare(`SELECT body FROM cd_study_checkpoint_v1
+    WHERE study=? AND attempt=? AND pin=? AND length(CAST(body AS BLOB)) <= 2097152`);
+  function finish(pin, text, signal) {
     access('confirm-receipt',pin,signal);
-    requireState(confirm.run(studyId,pin.attemptId,pin.checkpointSHA256).changes===1,'STALE_CHECKPOINT');
+    // The policy callback can yield ownership. Hold the body stable from the
+    // last byte comparison through the ledger update, with no more callbacks.
+    database.exec('BEGIN IMMEDIATE');
+    try {
+      const actual = stored.get(studyId,pin.attemptId,pin.checkpointSHA256);
+      requireState(actual?.body===text,'STALE_CHECKPOINT');
+      requireState(confirm.run(studyId,pin.attemptId,pin.checkpointSHA256).changes===1,'STALE_CHECKPOINT');
+    } finally {
+      // This transaction only reserved the body. The ledger commits separately.
+      database.exec('ROLLBACK');
+    }
   }
   function selectPin(pending, signal) {
     access(pending ? 'reconcile-receipt' : 'read-receipt',null,signal);
@@ -61,7 +73,7 @@ export function guardedStudySlot(database, ledger, studyId, allow) {
   function read(pending, signal) {
     const pin = selectPin(pending,signal);
     const saved = slot.read(pin,signal);
-    if (pending) finish(pin,signal);
+    if (pending) finish(pin,saved.text,signal);
     else {
       const latest = load.get(studyId);
       requireState(latest?.pending===0 && latest.attemptId===pin.attemptId &&
@@ -104,7 +116,7 @@ export function guardedStudySlot(database, ledger, studyId, allow) {
       return (text,value,previousPin,signal) => {
         const next = receipt(value);
         if (!save(text,next,previousPin,signal)) return false;
-        finish(next,signal);
+        finish(next,text,signal);
         return true;
       };
     }

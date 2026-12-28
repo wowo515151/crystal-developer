@@ -119,6 +119,13 @@ data or turn a missing or rejected receipt into a new study.
 
 Each publication reserves the next pin against the previous confirmed
 receipt, commits the validated checkpoint and confirms that exact pin.
+After the confirmation policy returns, the host reserves the body database
+with SQLite's immediate transaction and compares the study, attempt, digest
+and exact validated text again. The reservation lasts through the separate
+ledger confirmation. A changed body leaves the receipt pending. If another
+writer owns the database, preserve the pending state for review. A connection
+must support a write reservation for confirmation, including reconciliation.
+
 There is no cross-file transaction. If the writer exits between commits,
 `read` reports `PENDING_RECEIPT`. After establishing that the writer has
 stopped, an authorized host can call `guarded.reconcile(signal)` once.
