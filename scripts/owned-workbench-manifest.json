@@ -139,7 +139,7 @@
     },
     {
       "path": "apps/web/cafes-field/view.mjs",
-      "sha256": "cb82831839a282ebf493f99c01bc1ed0c9e97d8aea1fdabe66fec10a7d086ede"
+      "sha256": "77b41a2fd0a340046c191a1f99963d5380b70abd879b44bfe37f5a569a22e386"
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
@@ -467,7 +467,7 @@
     },
     {
       "path": "apps/web/owned-workbench/thermal-substrate-screen-view.mjs",
-      "sha256": "8b0aaa088f51537ec2afaad376a4ee9bf2acf1fbc94b22874886f0e0915b6635"
+      "sha256": "09d83e693049da475713c3e9e139e0fb07d6db35ff29c42f5e63a5ae0e4e7cfe"
     },
     {
       "path": "apps/web/project-feedback.mjs",
@@ -939,7 +939,7 @@
     },
     {
       "path": "packages/chains/src/declared-thermal-substrate-service.ts",
-      "sha256": "a56099862b490d3dca71db9da8d286d9969702bf0749ffed0f1a6cba747b16c4"
+      "sha256": "044bc8b6c843babd4cccd2d7836b264f491a5999353cc37279bac70255fcde63"
     },
     {
       "path": "packages/chains/src/discovery-attrition.mjs",
@@ -1231,7 +1231,7 @@
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
-      "sha256": "9b39dc2cebc8920a6f38fed2fa44482bb9c39e2dfd40c3a71c0314e64f4737f8"
+      "sha256": "2f68d755eb8f1380b62128cfef2e2fb6b987781446f14964ceb501d66f26f4e1"
     },
     {
       "path": "packages/data/src/cafes-catalogue-selection.mjs",
@@ -1248,6 +1248,10 @@
     {
       "path": "packages/data/src/cafes-grid-evidence.mjs",
       "sha256": "60c59c29e3e85a1bf8dd384b12f2d6e833737d9b338204bacbf8e47589369b3a"
+    },
+    {
+      "path": "packages/data/src/cafes-parity-reduction.mjs",
+      "sha256": "57f4f6a2928ff8a4b8ae91fa351ce5602218690f0f32538e736847903100a0b1"
     },
     {
       "path": "packages/data/src/catalogue.ts",

@@ -1,6 +1,7 @@
 import { createCafesDerivedField } from './cafes-derived-field.mjs';
 import { CAFES_CATALOGUE_SHA256, CAFES_SHARD_SHA256 } from './cafes-catalogue-selection.mjs';
 import { classifyCafesFrontierGroups } from './cafes-frontier-groups.mjs';
+import { attestCafesParitySourceRow, createCafesParityPlan } from './cafes-parity-reduction.mjs';
 const reportSHA = '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e';
 const fail = (code, reason) => { throw Object.assign(new Error('CAFES browser field unavailable.'), { code, reason }); };
 const check = signal => { if (signal?.aborted) fail('CANCELLED'); };
@@ -45,8 +46,8 @@ async function catalogue(signal) {
   if (source?.license !== 'CC BY 4.0' || report?.license !== 'CC BY 4.0') fail('DATA_CORRUPT', 'LICENSE');
   if (source.shardSHA256 !== CAFES_SHARD_SHA256 || report.shardSHA256 !== CAFES_SHARD_SHA256
     || source.samples.length !== 100 || report.payloads.length !== 100) fail('DATA_CORRUPT');
-  const rows = report.payloads.map(p => {
-    const s = source.samples.find(s => s.sample_id === p.sampleId), file = p.sampleId?.replace(':', '__') + '.json.gz';
+  const rows = report.payloads.map((p, index) => {
+    const s = source.samples[index], file = p.sampleId?.replace(':', '__') + '.json.gz';
     if (!/^qm9_\d{6}:frame-\d{6}$/.test(p.sampleId || '') || p.artifact !== 'payloads/' + file
       || s?.status !== 'retained' || s.molecule_id !== p.moleculeId || s.formula !== p.formula
       || s.nao !== p.basisFunctions || s.nmo !== p.molecularOrbitalCount || s.nmo !== s.nao
@@ -151,3 +152,23 @@ export async function listBrowserCafesFields(signal) {
 }
 export const inspectBrowserCafesField = inspect;
 export const inspectBrowserCafesFieldParity = inspect.parity;
+
+// Metadata-only, aggregate-ready roster; it does not call the field evaluator.
+export async function buildBrowserCafesCatalogueParityPlan(signal) {
+  const rows = await catalogue(signal), out = [];
+  for (let order = 0; order < rows.length; order++) {
+    const row = rows[order];
+    try {
+      const { raw } = await sourceReader.readPinned(row, signal);
+      if (raw.length !== row.rawBytes || await sha(raw) !== row.rawSHA) fail('DATA_CORRUPT');
+      const payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
+      out.push(await attestCafesParitySourceRow(row, payload, sha, order));
+    } catch (error) {
+      check(signal);
+      out.push({ catalogueOrder: order, sampleId: row.sampleId, formula: row.formula, sourceStatus: 'unavailable',
+        sourceRecordSHA256: row.rawSHA, compressedPayloadSHA256: row.sha, geometryFrameSHA256: row.frame,
+        ccsdArraySHA256: null, basisFunctions: row.basisFunctions, sourceSpin: null, spinSemantics: null });
+    }
+  }
+  return createCafesParityPlan(out);
+}

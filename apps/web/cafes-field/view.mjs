@@ -1,4 +1,6 @@
-import { listBrowserCafesFields, inspectBrowserCafesField, listBrowserCafesOrbitalLevels } from '../../../packages/data/src/cafes-browser-catalogue.mjs';
+import { listBrowserCafesFields, inspectBrowserCafesField, listBrowserCafesOrbitalLevels,
+  buildBrowserCafesCatalogueParityPlan } from '../../../packages/data/src/cafes-browser-catalogue.mjs';
+import { reduceCafesParityReceipts } from '../../../packages/data/src/cafes-parity-reduction.mjs';
 import { matchCafesFields, matchCafesText } from '../../../packages/data/src/cafes-catalogue-selection.mjs';
 
 /** Standalone inspection, with optional host-owned project retention. */
@@ -10,6 +12,8 @@ export function mountCafesField(root, project = null) {
     <label>Formula or sample ID <input type="search" data-part="filter" maxlength="64" disabled></label>
     <label><input type="checkbox" data-part="compatible" disabled> Only samples supporting the chosen field and index</label>
     <p data-part="coverage" role="status"></p>
+    <button type="button" data-part="parity-plan" disabled>Review 100-record parity coverage</button>
+    <p data-part="parity-status" role="status">Field comparison has not run.</p>
     <label>Source sample <select data-part="sample"></select></label>
     <label>Field <select data-part="field"><option value="rhf-mo">RHF MO</option><option value="ccsd-density">CCSD density</option></select></label>
     <label>Source MO index <input data-part="mo" type="number" min="1" value="1"></label>
@@ -198,6 +202,21 @@ export function mountCafesField(root, project = null) {
   };
   updateIndex();
   el('cancel').onclick = () => { if (saving) return; invalidate(); status('Inspection cancelled.'); };
+  el('parity-plan').onclick = async () => {
+    if (saving) return;
+    const token = epoch, abort = new AbortController();
+    el('parity-plan').disabled = true;
+    el('parity-status').textContent = 'Checking source metadata only; no field values are evaluated.';
+    try {
+      const summary = reduceCafesParityReceipts(await buildBrowserCafesCatalogueParityPlan(abort.signal), {});
+      if (!current(token)) return;
+      el('parity-status').textContent = summary.recordCount + ' records; ' + summary.plannedSelections +
+        ' planned channels. Field evaluations: 0. Scientific qualification: withheld.';
+      show(summary);
+    } catch {
+      if (current(token)) el('parity-status').textContent = 'Parity source metadata unavailable; missing records remain counted.';
+    } finally { if (current(token)) el('parity-plan').disabled = false; }
+  };
   el('levels').onclick = async () => {
     if (saving || el('levels').disabled) return;
     invalidate();
@@ -257,10 +276,12 @@ export function mountCafesField(root, project = null) {
       const list = await listBrowserCafesFields(controller.signal);
       if (!current(token)) return;
       rows = list;
+      el('parity-plan').disabled = false;
       listMatches(); status('Catalogue listed. Field assets are checked on inspection.');
     } catch (error) {
       if (current(token)) {
         rows = [];
+        el('parity-plan').disabled = true;
         el('sample').replaceChildren();
         el('coverage').textContent = '';
         updateIndex();
