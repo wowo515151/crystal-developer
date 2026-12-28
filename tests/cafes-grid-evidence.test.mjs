@@ -90,3 +90,30 @@ test('grid identity changes with origin while global orbital phase remains canon
   assert.equal(left.gridComparisonSHA256, stale.gridComparisonSHA256);
   assert.notEqual(left.gridDefinitionSHA256, stale.gridDefinitionSHA256);
 });
+
+test('caller mutation while digest is pending cannot split fingerprint identity from quadrature snapshot', async () => {
+  const values = Float64Array.from({ length: 16 }, (_, index) => index / 8);
+  const gridAxes = axes.map(row => [...row]), gridOrigin = [...origin], shape = [4, 2, 2];
+  const expected = await summarizeCafesGridEvidence({ values: Float64Array.from(values), axes: gridAxes.map(row => [...row]),
+    origin: [...gridOrigin], dimensions: [...shape], coordinateUnits: 'angstrom', kind: 'ccsd-density', hashBytes });
+  let enterDigest, releaseDigest;
+  const entered = new Promise(resolve => { enterDigest = resolve; });
+  const gate = new Promise(resolve => { releaseDigest = resolve; });
+  let digestCount = 0;
+  const delayedHash = async bytes => {
+    digestCount++;
+    if (digestCount === 1) { enterDigest(); await gate; }
+    return hashBytes(bytes);
+  };
+  const pending = summarizeCafesGridEvidence({ values, axes: gridAxes, origin: gridOrigin, dimensions: shape,
+    coordinateUnits: 'angstrom', kind: 'ccsd-density', hashBytes: delayedHash });
+  await entered;
+  values.fill(800);
+  gridAxes[0][0] *= 3;
+  gridOrigin[0] = 19;
+  shape[0] = 2;
+  releaseDigest();
+  const actual = await pending;
+  assert.equal(digestCount, 2);
+  assert.deepEqual(actual, expected);
+});
