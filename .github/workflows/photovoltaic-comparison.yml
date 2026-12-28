@@ -39,6 +39,8 @@ jobs:
           node scripts/generate-contracts.mjs --check
           node scripts/check-contracts.mjs
           git diff --exit-code
+      - name: Verify photovoltaic checker evidence and active consumer guards
+        run: node --test tests/photovoltaic-checker-evidence.test.mjs
       - name: Check native PV comparison and cost adapter
         run: node scripts/check-photovoltaic-comparison.mjs
       - name: Retain bounded software evidence only
