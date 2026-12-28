@@ -4,6 +4,16 @@
   "sourceBase": "3dfc54ae90694853efc69e6af39dadc1829e2769",
   "files": [
     {
+      "path": "LICENSE",
+      "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39",
+      "bytes": 1063
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES",
+      "sha256": "5098ae93d8a4a8bdb4d7b9bb5e7e9b22aa7bb16b9ddf3e8918b2f60ea3a97bfa",
+      "bytes": 7934
+    },
+    {
       "path": "apps/headless/commands/chain-d-replay.mjs",
       "sha256": "6b40464574e01592b4d647fbb0caf30f05ebc70da15cf730a0a44e2f509cc007",
       "bytes": 4175
@@ -139,6 +149,11 @@
       "bytes": 6558
     },
     {
+      "path": "apps/headless/src/retained-plane-record.ts",
+      "sha256": "1d91f87f43d32331e5e74a5e4efbb46bc873d87fa0f00428b46f325de9355626",
+      "bytes": 8289
+    },
+    {
       "path": "apps/headless/src/shared-material-study-session.ts",
       "sha256": "df79eedef19ddc0f876b0d076e3db6c07f6851ef1ef6227916638c1442e80758",
       "bytes": 14269
@@ -170,8 +185,8 @@
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
-      "sha256": "367c1d5dea611813ad996efb1c06038aab257307c1325f1d8bba8205d821adf8",
-      "bytes": 12446
+      "sha256": "eea30a4e2c441b3f910882fd88251aae3713c3d3545e45e8c6039a6123955980",
+      "bytes": 16435
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",
@@ -349,6 +364,18 @@
       "bytes": 24744
     },
     {
+      "path": "apps/web/owned-workbench/absorber-comparison-example.mjs",
+      "sha256": "53fe1fb0808ae70c0a675082e75339c6bb187d4612869974a92e38dddff48e01",
+      "gitBlob": "224a1f6c0712c1376f8ed57cf19f3c0261945187",
+      "bytes": 2761
+    },
+    {
+      "path": "apps/web/owned-workbench/absorber-comparison-view.mjs",
+      "sha256": "0eaf81ede91199a6245011744422eb078a3f197254f1400c5c98ab3ac843f230",
+      "gitBlob": "3d1b74410b9595e22aa85d874a9d9ab55e2783e8",
+      "bytes": 8846
+    },
+    {
       "path": "apps/web/owned-workbench/aln-nanocrystalline-thermal-view.mjs",
       "sha256": "bc068b2d2aebbd56e42fd4285d57bd7410507ecfe7e3eca9c580684e998f03e1",
       "bytes": 3546
@@ -385,8 +412,8 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "sha256": "6d38ea532727db63881c8cc61faf616bff66e26927d5c797fab23268433d7a79",
-      "bytes": 103890
+      "sha256": "06cf26189a11666db3d76ac67e44d169604405c8da25afc774631397f1c2e1e4",
+      "bytes": 104422
     },
     {
       "path": "apps/web/owned-workbench/fixtures/retained-spinor-projection-v2.json",
@@ -430,8 +457,8 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "sha256": "fea1be74ec62f3b7b399b541d3d927cfa1e08463c50327714bef60981ddaef08",
-      "bytes": 73852
+      "sha256": "b3b9251937e6a0565a6170886f279b63e046b74b8ff9ea9963d441735901a3c8",
+      "bytes": 73967
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -617,6 +644,11 @@
       "path": "apps/web/owned-workbench/thermal-substrate-screen-view.mjs",
       "sha256": "09d83e693049da475713c3e9e139e0fb07d6db35ff29c42f5e63a5ae0e4e7cfe",
       "bytes": 4381
+    },
+    {
+      "path": "apps/web/owned-workbench/wannier90-hr-view.mjs",
+      "sha256": "b71ffec8bc216b83ff45d55ad02d9fc8719d2cbd278f6f5225ab289820143eb4",
+      "bytes": 2584
     },
     {
       "path": "apps/web/owned-workbench/workbench.css",
@@ -874,11 +906,6 @@
       "bytes": 114778
     },
     {
-      "path": "LICENSE",
-      "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39",
-      "bytes": 1063
-    },
-    {
       "path": "literature-pipeline/adopted-pin.json",
       "sha256": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
       "bytes": 4506
@@ -925,8 +952,8 @@
     },
     {
       "path": "packages/applications/src/photovoltaic-comparison-boundary.mjs",
-      "sha256": "e5812b081f950729174d275e92dc1f1823eba67e6e19208870381e88dabb0d2e",
-      "bytes": 768
+      "sha256": "ea57630b2754dc568f40ad782a03fd0d812b3f9868a8c8a52f243fe9cddb0edb",
+      "bytes": 932
     },
     {
       "path": "packages/applications/src/sapphire-dispersion.ts",
@@ -959,14 +986,20 @@
       "bytes": 1813
     },
     {
+      "path": "packages/candidates/reference/mgo-magnesite-calcination-analog.json",
+      "sha256": "26a3e76b8ad536d3830ef9f9fdb078bee0c684c60cdedd1f07fa6466b37df7e3",
+      "gitBlob": "85f4094d235e6496bf588b5b375358c6f7b76c4a",
+      "bytes": 1914
+    },
+    {
       "path": "packages/candidates/reference/terminal-demo-v2.json",
       "sha256": "33e0511bc98c1093087d2c4296c4456352bc1c7e66e116181a1285c55efdc201",
       "bytes": 9358
     },
     {
       "path": "packages/candidates/src/proposals.ts",
-      "sha256": "2af6ddd569425f5735ff1c3c0a5f462c57c116e18a44ce9a7994c7e1507213e7",
-      "bytes": 24103
+      "sha256": "c882ee96d7ff367435dcbcc44ee1f77c0c1221d9ac01b7b5b521372291aee028",
+      "bytes": 24694
     },
     {
       "path": "packages/candidates/src/screen.ts",
@@ -975,8 +1008,14 @@
     },
     {
       "path": "packages/candidates/src/terminal-hypotheses.ts",
-      "sha256": "a592927c2db0c56f05e9c0eefdf864f74e3f4fbfee416e56073d1ca5dcc4c624",
-      "bytes": 34468
+      "sha256": "64e25f17ec3bdf19edd0136114b0574c9d3f62a9613a7786c21a968944a970ba",
+      "bytes": 34982
+    },
+    {
+      "path": "packages/candidates/src/terminal-source-fit.ts",
+      "sha256": "a1464cbaf0befd3670d04b04cdbf961010bc9889dc16d06f640e3306afcc9256",
+      "gitBlob": "204854261e4ef7eae70c36eb4a819360b245828a",
+      "bytes": 11153
     },
     {
       "path": "packages/ceramics/data/mgo-li-2006-independent.json",
@@ -1040,8 +1079,8 @@
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "6e7b5b12163773223bc51bd9aaebf7b5eb2a177f1d81987ee3928d9648d45f3a",
-      "bytes": 33018
+      "sha256": "b339d767333fec1953cbc6f8f9300bdf7933231c6ea705a1f8f4ab5601c597e9",
+      "bytes": 33055
     },
     {
       "path": "packages/chains/src/chain-a-controller.ts",
@@ -1794,6 +1833,12 @@
       "bytes": 9042
     },
     {
+      "path": "packages/data/src/te-bi2te3-reference.mjs",
+      "sha256": "a15c01dda22eea2db906a75a659327932f1296a808adf83f415539f3c05ed70c",
+      "gitBlob": "f0ebf2a074e029fa24a6f49736d740b43ec1c962",
+      "bytes": 5890
+    },
+    {
       "path": "packages/data/src/te-nguyen-snse-reference.mjs",
       "sha256": "ffeff62037b81b2e5d2acd24277696a65260009f86364911cb461b39435be7c9",
       "bytes": 13720
@@ -1807,6 +1852,11 @@
       "path": "packages/data/src/transport-comparison-metadata.ts",
       "sha256": "8c55909e851ce2f8f223be236db804bd99948319aacf69e4b2e9954c6f298954",
       "bytes": 13603
+    },
+    {
+      "path": "packages/data/src/wannier90-hr-review.mjs",
+      "sha256": "ab7df252161e3b2765a749c7c2fa6e844e1e2b3d7e310eeb72fa40056c572720",
+      "bytes": 8443
     },
     {
       "path": "packages/detectors/src/context.ts",
@@ -1880,8 +1930,8 @@
     },
     {
       "path": "packages/models/src/features.ts",
-      "sha256": "99e0f70c31472f0a603237749d3d8462bab3f915f26b50984ef4c30ecfda2368",
-      "bytes": 13011
+      "sha256": "8ccb1fcb3ec415caa96c519930eb860bd773ef1729b6cdfcbe4e43eb213758ef",
+      "bytes": 13302
     },
     {
       "path": "packages/models/src/manifest.ts",
@@ -1999,9 +2049,21 @@
       "bytes": 3055
     },
     {
+      "path": "packages/sdk/src/absorber-comparison-agent.mjs",
+      "sha256": "6216df610f1bcf4bbb50d1b6fadba8d8e9d60920e4901ba052c56dcc513bb56c",
+      "gitBlob": "f0d1298a5a5863c5240df7f0b086afe2396140fc",
+      "bytes": 394
+    },
+    {
+      "path": "packages/sdk/src/absorber-comparison.mjs",
+      "sha256": "1898c4ab6b5ba4b6c48699318677679daa946d88ee24bd6ee606170b1b940ea3",
+      "gitBlob": "37cf0c7d5d6726c96d0ea1b4dad79ce88507e43d",
+      "bytes": 16467
+    },
+    {
       "path": "packages/sdk/src/absorber-study.mjs",
-      "sha256": "fc689216d196ad6c46b0532abfd4154e0d343fc7dd437d15d8a6421c0138672c",
-      "bytes": 14434
+      "sha256": "b6976165a4a4b495958b4279ae4dc63abddd36f18c2b4f22d977a3e1fce10966",
+      "bytes": 15526
     },
     {
       "path": "packages/sdk/src/chain-invalidation-browser.mjs",
@@ -2017,6 +2079,11 @@
       "path": "packages/sdk/src/dftb-parameter-preflight.mjs",
       "sha256": "137f3ea9ed3e2ffa764e221216bd6118f8d61e5fa9a51ccdc898749ec7356a18",
       "bytes": 13308
+    },
+    {
+      "path": "packages/sdk/src/dftb-retained-compatibility.mjs",
+      "sha256": "ef6690cebbfdaa1c2ee3d8577e773d2e63db7e288b8062d13547529dda2335af",
+      "bytes": 11069
     },
     {
       "path": "packages/sdk/src/discovery-attrition-native.mjs",
@@ -2114,9 +2181,20 @@
       "bytes": 1980
     },
     {
+      "path": "packages/sdk/src/terminal-source-fit.ts",
+      "sha256": "2d9b6440cf05c3730999ce93aa6d629c2f641c990bf8b50dd836c0bb3c895a6c",
+      "gitBlob": "85c29386afd0e89fdd6fe346b5bc041c58d79821",
+      "bytes": 6639
+    },
+    {
       "path": "packages/sdk/src/thermoelectric-screen.mjs",
       "sha256": "d7efb3605a32cb37240919e4175b72c0fb5797b2934cc7025fff9b651566560e",
       "bytes": 12794
+    },
+    {
+      "path": "packages/sdk/src/wannier90-hr-review-native.mjs",
+      "sha256": "e053e1e5fcc0d3e84c9f7dba8d837bdf928fca29b57eb8e4bdd3fa344265abc5",
+      "bytes": 808
     },
     {
       "path": "packages/solar/src/illumination.ts",
@@ -2215,9 +2293,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "2db4aff4162372ce5cfda0e61b470e3e6d2a122b428f2efc1c26fdef8e161dd9",
-      "bytes": 76045,
-      "gitBlob": "ee5901f8ba032dabb7e509d60fbd35f3b8e5a5e1"
+      "sha256": "8d701310ecbcf25ee2cfc111442634e6590100ce7d1fb1c97f112f850cf985f3",
+      "bytes": 77346,
+      "gitBlob": "df6096916b7a5fb00a1a64015c90ddf62dcbbba0"
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",
@@ -2248,36 +2326,6 @@
       "path": "tests/models/fixtures.ts",
       "sha256": "56dae294490e255e9cbb48e7e3dd108c1031c8e81cf31ff84bc84124c8943a5b",
       "bytes": 10618
-    },
-    {
-      "path": "THIRD_PARTY_NOTICES",
-      "sha256": "5098ae93d8a4a8bdb4d7b9bb5e7e9b22aa7bb16b9ddf3e8918b2f60ea3a97bfa",
-      "bytes": 7934
-    },
-    {
-      "path": "apps/headless/src/retained-plane-record.ts",
-      "sha256": "1d91f87f43d32331e5e74a5e4efbb46bc873d87fa0f00428b46f325de9355626",
-      "bytes": 8289
-    },
-    {
-      "path": "packages/sdk/src/dftb-retained-compatibility.mjs",
-      "sha256": "ef6690cebbfdaa1c2ee3d8577e773d2e63db7e288b8062d13547529dda2335af",
-      "bytes": 11069
-    },
-    {
-      "path": "apps/web/owned-workbench/wannier90-hr-view.mjs",
-      "sha256": "b71ffec8bc216b83ff45d55ad02d9fc8719d2cbd278f6f5225ab289820143eb4",
-      "bytes": 2584
-    },
-    {
-      "path": "packages/data/src/wannier90-hr-review.mjs",
-      "sha256": "ab7df252161e3b2765a749c7c2fa6e844e1e2b3d7e310eeb72fa40056c572720",
-      "bytes": 8443
-    },
-    {
-      "path": "packages/sdk/src/wannier90-hr-review-native.mjs",
-      "sha256": "e053e1e5fcc0d3e84c9f7dba8d837bdf928fca29b57eb8e4bdd3fa344265abc5",
-      "bytes": 808
     }
   ],
   "assets": [

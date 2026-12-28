@@ -20,7 +20,7 @@
     },
     {
       "bytes": 7098,
-      "sha256": "3778cf397b145489c1a12ba766e44edf387bf519a840bc2dfdb6e61005f66cf6",
+      "sha256": "33dc6216778455a8234c3461a1b523baf6b1608b1140c8edd290f70b6ea672f0",
       "path": "apps/headless/src/generated-discovery-source-inventory.json"
     },
     {
@@ -74,8 +74,8 @@
       "path": "packages/candidates/reference/terminal-demo-v2.json"
     },
     {
-      "bytes": 24103,
-      "sha256": "2af6ddd569425f5735ff1c3c0a5f462c57c116e18a44ce9a7994c7e1507213e7",
+      "bytes": 24694,
+      "sha256": "c882ee96d7ff367435dcbcc44ee1f77c0c1221d9ac01b7b5b521372291aee028",
       "path": "packages/candidates/src/proposals.ts"
     },
     {
@@ -84,8 +84,8 @@
       "path": "packages/candidates/src/screen.ts"
     },
     {
-      "bytes": 34468,
-      "sha256": "a592927c2db0c56f05e9c0eefdf864f74e3f4fbfee416e56073d1ca5dcc4c624",
+      "bytes": 34982,
+      "sha256": "64e25f17ec3bdf19edd0136114b0574c9d3f62a9613a7786c21a968944a970ba",
       "path": "packages/candidates/src/terminal-hypotheses.ts"
     },
     {
@@ -94,8 +94,8 @@
       "path": "packages/ceramics/src/elastic.ts"
     },
     {
-      "bytes": 33018,
-      "sha256": "6e7b5b12163773223bc51bd9aaebf7b5eb2a177f1d81987ee3928d9648d45f3a",
+      "bytes": 33055,
+      "sha256": "b339d767333fec1953cbc6f8f9300bdf7933231c6ea705a1f8f4ab5601c597e9",
       "path": "packages/chains/src/candidate-proposal-service.ts"
     },
     {
@@ -112,6 +112,11 @@
       "bytes": 566,
       "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c",
       "path": "packages/chains/src/sha256.ts"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/Element.schema.json",
+      "sha256": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
+      "bytes": 1432
     },
     {
       "bytes": 6092,
@@ -259,8 +264,8 @@
       "path": "packages/models/src/composition-descriptors.ts"
     },
     {
-      "bytes": 13011,
-      "sha256": "99e0f70c31472f0a603237749d3d8462bab3f915f26b50984ef4c30ecfda2368",
+      "bytes": 13302,
+      "sha256": "8ccb1fcb3ec415caa96c519930eb860bd773ef1729b6cdfcbe4e43eb213758ef",
       "path": "packages/models/src/features.ts"
     },
     {
@@ -329,9 +334,24 @@
       "path": "packages/runner/src/scheduler.ts"
     },
     {
-      "bytes": 3871,
-      "sha256": "f90d0cc5de7727069aba332fbfaab3d8504dc6430bfc769a24de1326674506c9",
+      "bytes": 4111,
+      "sha256": "a33c1148d7a62fdb9d121baa945e89ed24838bf1ba97b71a27e45b16cca3cc6e",
       "path": "packages/sdk/src/candidate-proposal-agent.mjs"
+    },
+    {
+      "path": "packages/sdk/src/dftb-parameter-preflight.mjs",
+      "sha256": "137f3ea9ed3e2ffa764e221216bd6118f8d61e5fa9a51ccdc898749ec7356a18",
+      "bytes": 13308
+    },
+    {
+      "path": "packages/sdk/src/dftb-retained-compatibility-agent.mjs",
+      "sha256": "a3215828055a05e65acb821ac74529bf3d11515060b96d4f46d5c33d3a4478a5",
+      "bytes": 1737
+    },
+    {
+      "path": "packages/sdk/src/dftb-retained-compatibility.mjs",
+      "sha256": "ef6690cebbfdaa1c2ee3d8577e773d2e63db7e288b8062d13547529dda2335af",
+      "bytes": 11069
     },
     {
       "path": "packages/sdk/src/discovery-attrition-agent.mjs",
@@ -417,26 +437,6 @@
       "bytes": 605,
       "sha256": "c23f7bec7581f5618b74b5f7883fe9fe0beaabfd2a571f3da60da411d7de05ae",
       "path": "tests/thermoelectric/oracles.json"
-    },
-    {
-      "path": "packages/sdk/src/dftb-retained-compatibility-agent.mjs",
-      "sha256": "a3215828055a05e65acb821ac74529bf3d11515060b96d4f46d5c33d3a4478a5",
-      "bytes": 1737
-    },
-    {
-      "path": "packages/sdk/src/dftb-retained-compatibility.mjs",
-      "sha256": "ef6690cebbfdaa1c2ee3d8577e773d2e63db7e288b8062d13547529dda2335af",
-      "bytes": 11069
-    },
-    {
-      "path": "packages/sdk/src/dftb-parameter-preflight.mjs",
-      "sha256": "137f3ea9ed3e2ffa764e221216bd6118f8d61e5fa9a51ccdc898749ec7356a18",
-      "bytes": 13308
-    },
-    {
-      "path": "packages/contracts/schemas/v1/Element.schema.json",
-      "sha256": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
-      "bytes": 1432
     }
   ],
   "assets": []

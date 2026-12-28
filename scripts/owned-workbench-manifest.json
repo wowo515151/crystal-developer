@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "6d38ea532727db63881c8cc61faf616bff66e26927d5c797fab23268433d7a79"
+    "sha256": "06cf26189a11666db3d76ac67e44d169604405c8da25afc774631397f1c2e1e4"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "fea1be74ec62f3b7b399b541d3d927cfa1e08463c50327714bef60981ddaef08"
+    "sha256": "b3b9251937e6a0565a6170886f279b63e046b74b8ff9ea9963d441735901a3c8"
   },
   "modules": [
     {
@@ -66,12 +66,12 @@
       "sha256": "60cb8bd1c743bd76ced2c2291c2d034caba409c1e1138ac01d8a20dba4bdd2d2"
     },
     {
-      "sha256": "f38526620485296963d7cc5d882225c4e3f467b11c808858dc985f02c86df186",
-      "path": "apps/headless/src/mgo-nominal-calcination-draft.ts"
+      "path": "apps/headless/src/mgo-nominal-calcination-draft.ts",
+      "sha256": "f38526620485296963d7cc5d882225c4e3f467b11c808858dc985f02c86df186"
     },
     {
-      "sha256": "63130b53d6bce14507b99cbbc8cc3cba40c1eb3cf9b05bc253a622bc4a7e0a51",
-      "path": "apps/headless/src/mgo-process-flow-save.ts"
+      "path": "apps/headless/src/mgo-process-flow-save.ts",
+      "sha256": "63130b53d6bce14507b99cbbc8cc3cba40c1eb3cf9b05bc253a622bc4a7e0a51"
     },
     {
       "path": "apps/headless/src/nomad-structure-reference-save.ts",
@@ -102,8 +102,8 @@
       "sha256": "d5ceeeb2438cf906068f2740b261c748979d0cf0b73f85615e46421198a09e15"
     },
     {
-      "sha256": "3bc8815dbf2ecf3be3194331ba37b5204b11a58938b5256ee4ca467e26f3bdf4",
-      "path": "apps/headless/src/r1-process.ts"
+      "path": "apps/headless/src/r1-process.ts",
+      "sha256": "3bc8815dbf2ecf3be3194331ba37b5204b11a58938b5256ee4ca467e26f3bdf4"
     },
     {
       "path": "apps/headless/src/research-import-staging.ts",
@@ -147,7 +147,7 @@
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
-      "sha256": "367c1d5dea611813ad996efb1c06038aab257307c1325f1d8bba8205d821adf8"
+      "sha256": "eea30a4e2c441b3f910882fd88251aae3713c3d3545e45e8c6039a6123955980"
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",
@@ -276,6 +276,14 @@
     {
       "path": "apps/web/orbital-source/view.mjs",
       "sha256": "ccda4057423785486ccc5951a687be80624bdf783df0c2391587fedd52d04d75"
+    },
+    {
+      "path": "apps/web/owned-workbench/absorber-comparison-example.mjs",
+      "sha256": "53fe1fb0808ae70c0a675082e75339c6bb187d4612869974a92e38dddff48e01"
+    },
+    {
+      "path": "apps/web/owned-workbench/absorber-comparison-view.mjs",
+      "sha256": "0eaf81ede91199a6245011744422eb078a3f197254f1400c5c98ab3ac843f230"
     },
     {
       "path": "apps/web/owned-workbench/aln-nanocrystalline-thermal-view.mjs",
@@ -699,7 +707,7 @@
     },
     {
       "path": "packages/applications/src/photovoltaic-comparison-boundary.mjs",
-      "sha256": "e5812b081f950729174d275e92dc1f1823eba67e6e19208870381e88dabb0d2e"
+      "sha256": "ea57630b2754dc568f40ad782a03fd0d812b3f9868a8c8a52f243fe9cddb0edb"
     },
     {
       "path": "packages/applications/src/sapphire-dispersion.ts",
@@ -726,12 +734,16 @@
       "sha256": "d900077434044cb8b02b03e3e4af2048f2a0babd1f7e77b19fbac1a10b7b30a7"
     },
     {
+      "path": "packages/candidates/reference/mgo-magnesite-calcination-analog.json",
+      "sha256": "26a3e76b8ad536d3830ef9f9fdb078bee0c684c60cdedd1f07fa6466b37df7e3"
+    },
+    {
       "path": "packages/candidates/reference/terminal-demo-v2.json",
       "sha256": "33e0511bc98c1093087d2c4296c4456352bc1c7e66e116181a1285c55efdc201"
     },
     {
       "path": "packages/candidates/src/proposals.ts",
-      "sha256": "2af6ddd569425f5735ff1c3c0a5f462c57c116e18a44ce9a7994c7e1507213e7"
+      "sha256": "c882ee96d7ff367435dcbcc44ee1f77c0c1221d9ac01b7b5b521372291aee028"
     },
     {
       "path": "packages/candidates/src/screen.ts",
@@ -739,7 +751,11 @@
     },
     {
       "path": "packages/candidates/src/terminal-hypotheses.ts",
-      "sha256": "a592927c2db0c56f05e9c0eefdf864f74e3f4fbfee416e56073d1ca5dcc4c624"
+      "sha256": "64e25f17ec3bdf19edd0136114b0574c9d3f62a9613a7786c21a968944a970ba"
+    },
+    {
+      "path": "packages/candidates/src/terminal-source-fit.ts",
+      "sha256": "a1464cbaf0befd3670d04b04cdbf961010bc9889dc16d06f640e3306afcc9256"
     },
     {
       "path": "packages/ceramics/data/mgo-li-2006-independent.json",
@@ -791,7 +807,7 @@
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "6e7b5b12163773223bc51bd9aaebf7b5eb2a177f1d81987ee3928d9648d45f3a"
+      "sha256": "b339d767333fec1953cbc6f8f9300bdf7933231c6ea705a1f8f4ab5601c597e9"
     },
     {
       "path": "packages/chains/src/chain-a-controller.ts",
@@ -1294,8 +1310,8 @@
       "sha256": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6"
     },
     {
-      "sha256": "4b0f270561f9678540cfb4066aca62bf5dab98a219e91fc8331e161a052d9798",
-      "path": "packages/data/src/mgo-process-flow-reference.ts"
+      "path": "packages/data/src/mgo-process-flow-reference.ts",
+      "sha256": "4b0f270561f9678540cfb4066aca62bf5dab98a219e91fc8331e161a052d9798"
     },
     {
       "path": "packages/data/src/mgo-process-reference.ts",
@@ -1394,6 +1410,10 @@
       "sha256": "671afff64f3aecaf7bc8891891525b08a2a2a746307d21d26cb7164c7286a20b"
     },
     {
+      "path": "packages/data/src/te-bi2te3-reference.mjs",
+      "sha256": "a15c01dda22eea2db906a75a659327932f1296a808adf83f415539f3c05ed70c"
+    },
+    {
       "path": "packages/data/src/te-nguyen-snse-reference.mjs",
       "sha256": "ffeff62037b81b2e5d2acd24277696a65260009f86364911cb461b39435be7c9"
     },
@@ -1467,7 +1487,7 @@
     },
     {
       "path": "packages/models/src/features.ts",
-      "sha256": "99e0f70c31472f0a603237749d3d8462bab3f915f26b50984ef4c30ecfda2368"
+      "sha256": "8ccb1fcb3ec415caa96c519930eb860bd773ef1729b6cdfcbe4e43eb213758ef"
     },
     {
       "path": "packages/models/src/manifest.ts",
@@ -1530,8 +1550,8 @@
       "sha256": "25e645eeee2543b4b6fe959c8ba0b0d69f4dedb6ca04b995fe5b5c975e5c4a7b"
     },
     {
-      "sha256": "05517abd5354b4d8de22cf715450292c47d9d6b0115fdff95e8d7f356b038169",
-      "path": "packages/runner/src/bridge.ts"
+      "path": "packages/runner/src/bridge.ts",
+      "sha256": "05517abd5354b4d8de22cf715450292c47d9d6b0115fdff95e8d7f356b038169"
     },
     {
       "path": "packages/runner/src/browser-histogram-host.mjs",
@@ -1562,8 +1582,16 @@
       "sha256": "2598ae49df3cec77a65a26e391ab9e65acec8f2933e889fd57e5575f9400ed7c"
     },
     {
+      "path": "packages/sdk/src/absorber-comparison-agent.mjs",
+      "sha256": "6216df610f1bcf4bbb50d1b6fadba8d8e9d60920e4901ba052c56dcc513bb56c"
+    },
+    {
+      "path": "packages/sdk/src/absorber-comparison.mjs",
+      "sha256": "1898c4ab6b5ba4b6c48699318677679daa946d88ee24bd6ee606170b1b940ea3"
+    },
+    {
       "path": "packages/sdk/src/absorber-study.mjs",
-      "sha256": "fc689216d196ad6c46b0532abfd4154e0d343fc7dd437d15d8a6421c0138672c"
+      "sha256": "b6976165a4a4b495958b4279ae4dc63abddd36f18c2b4f22d977a3e1fce10966"
     },
     {
       "path": "packages/sdk/src/chain-invalidation-browser.mjs",
@@ -1656,6 +1684,10 @@
     {
       "path": "packages/sdk/src/silicon-transport-agent.mjs",
       "sha256": "453d00148f6b491bb9829c4432d5e16bb0a43e0e2bd5c77ea1ccff11a3243560"
+    },
+    {
+      "path": "packages/sdk/src/terminal-source-fit.ts",
+      "sha256": "2d9b6440cf05c3730999ce93aa6d629c2f641c990bf8b50dd836c0bb3c895a6c"
     },
     {
       "path": "packages/sdk/src/thermoelectric-screen.mjs",
