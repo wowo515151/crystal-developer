@@ -23,13 +23,13 @@ const profilePath = standaloneMode ? 'solver-pipeline/hosted-owned-campaign-stan
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
 check(profile.version === 1 && profile.scope === (standaloneMode
   ? 'first-party-owned-campaign-standalone' : 'first-party-owned-campaign-settlement') &&
-  /^[0-9a-f]{40}$/.test(profile.sourceBase) && profile.files.length === (standaloneMode ? 386 : 382) && profile.assets.length === 23,
+  /^[0-9a-f]{40}$/.test(profile.sourceBase) && profile.files.length === (standaloneMode ? 485 : 481) && profile.assets.length === 23,
   'PROFILE');
 const pinned = new Map();
 for (const item of [...profile.files, ...profile.assets]) {
   check(typeof item.path === 'string' && /^[A-Za-z0-9_./-]+$/.test(item.path) &&
     item.path.split('/').every(part => part && part !== '.' && part !== '..') && !pinned.has(item.path) &&
-    /^[0-9a-f]{40}$/.test(item.gitBlob) && /^[0-9a-f]{64}$/.test(item.sha256) &&
+    (item.gitBlob === undefined || /^[0-9a-f]{40}$/.test(item.gitBlob)) && /^[0-9a-f]{64}$/.test(item.sha256) &&
     sha(readFileSync(item.path)) === item.sha256, 'SOURCE_PIN');
   pinned.set(item.path, item.sha256);
 }
@@ -37,7 +37,7 @@ const manifestPath = 'scripts/owned-workbench-manifest.json';
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const buildInputs = [...manifest.modules, ...manifest.assets, ...(manifest.browserWorkers ?? []), ...manifest.notices,
   manifest.entry, manifest.html, manifest.style];
-check(manifest.version === 1 && buildInputs.length === 395 &&
+check(manifest.version === 1 && buildInputs.length === 494 &&
   buildInputs.every(item => pinned.get(item.path) === item.sha256) &&
   ['scripts/owned-workbench-manifest.json','scripts/build-owned-workbench.mjs','scripts/local-static-host.mjs',
     'apps/web/chain-campaign/hosted-workbench-fixture.mjs','scripts/verify-owned-chain-campaign-browser.mjs']

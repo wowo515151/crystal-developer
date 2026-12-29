@@ -59,8 +59,9 @@ self.onmessage = async ({ data }) => {
       ? (actualAdapter.isFallbackAdapter ? 'reported-fallback' : 'reported-not-fallback') : 'not-exposed';
     const adapter = { vendor: cleanText(info?.vendor), architecture: cleanText(info?.architecture), device: cleanText(info?.device), description: cleanText(info?.description),
       fallbackAdapterStatus };
-    const identityMaterial = Object.values(adapter).join('\n');
-    if (!identityMaterial.trim()) fail('GPUJS_DEVICE_IDENTITY_UNAVAILABLE');
+    const identityFields = [adapter.vendor, adapter.architecture, adapter.device, adapter.description];
+    if (!identityFields.some(value => value.length > 0)) fail('GPUJS_DEVICE_IDENTITY_UNAVAILABLE');
+    const identityMaterial = [...identityFields, fallbackAdapterStatus].join('\n');
     const deviceIdentitySHA256 = await digest(identityMaterial);
     const lowerIdentity = identityMaterial.toLowerCase();
     const adapterClass = fallbackAdapterStatus === 'reported-fallback' ? 'reported-fallback'

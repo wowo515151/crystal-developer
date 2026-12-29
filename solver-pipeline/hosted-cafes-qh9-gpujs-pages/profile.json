@@ -163,9 +163,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js",
-      "gitBlob": "3a36a9322a66669a5fe0f5aa1c4f342e7c1cc2b7",
-      "sha256": "b41e1774311282c81c1fd8bd451b570dc44883e839548398c7c47cf8266c10fc",
-      "bytes": 7041
+      "gitBlob": "aea25baa20204be41b436c46e61b5ee597531a77",
+      "sha256": "42792f5551f0fdd71e40cd3f8ba2334b7382a73ce78d4a38955acde82a2fc66f",
+      "bytes": 7188
     },
     {
       "path": "dataviewer/solvers/app.mjs",

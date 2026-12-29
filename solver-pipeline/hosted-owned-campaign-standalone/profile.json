@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "first-party-owned-campaign-standalone",
-  "sourceBase": "3a51f23ff41b2d14bc9d43521f7693a4addd933a",
+  "sourceBase": "eb918900b8e66fc30856ad9b39ecce4bc4e5a93f",
   "files": [
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -97,6 +97,11 @@
       "path": "apps/headless/src/orbital-evidence-project-core.ts",
       "gitBlob": "94ae3ae07ce91228051a2471132424a41e3a7026",
       "sha256": "f45749ce18b1361101e21c0607f8b4c75b324a20103e8143222314b221bb1a21"
+    },
+    {
+      "path": "apps/headless/src/periodic-band-source-selection.ts",
+      "gitBlob": "0344df6c3d7efa1869b83c31ba2bc71355850b64",
+      "sha256": "59399e6ff45f4c43fea893646b703f6e6c9992afc50da3d11f5133e4d730833d"
     },
     {
       "path": "apps/headless/src/portable-source-study-replay.ts",
@@ -396,8 +401,8 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "sha256": "20560409047374f9473dfcd4ed63ec5573d57a5da396d031172e39913fb3a1f1",
-      "bytes": 27068
+      "sha256": "07e076c379f1699912fad665450388765802846859a0ae457542f6299238eb3c",
+      "bytes": 34885
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -426,8 +431,8 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "gitBlob": "bc09835183a7dabdd741014c2dc843f031b240b2",
-      "sha256": "df3ade32ba1912d3d03119b9a653553c551ac21b7adb195f827d0fec7e11a8c0"
+      "gitBlob": "9c1008c0adad9d0a14160b37ee166f74c3bc619e",
+      "sha256": "244c58002edd4505b13af5ed7d58ed73129bfe9e64268aae57e89ea91fe090dc"
     },
     {
       "path": "apps/web/owned-workbench/fixtures/retained-spinor-projection-v2.json",
@@ -461,9 +466,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "31101fa83ebd1d73a52a8928ae435a4c54666901",
-      "sha256": "30a444ed180be6f53aa6001975a27c426c9b6e1a3b2a101171e5406ec4f585c4",
-      "bytes": 76702
+      "gitBlob": "40b7f2e811c0016b9243549036a85ece057b8c02",
+      "sha256": "7dbd41b7e610ff72607aee4a4cbe597b54be31b4c7732bd69a01cdc24959294b",
+      "bytes": 83195
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -534,6 +539,11 @@
       "path": "apps/web/owned-workbench/nist-srm3452-view.mjs",
       "gitBlob": "5189e031df8de6e15b2b02b1b3e37fe28ffc3895",
       "sha256": "97d65b11affd53483a680b5543af964b57c14ed79c6a02219d75233cbc4f7e47"
+    },
+    {
+      "path": "apps/web/owned-workbench/periodic-reference-inspector-view.mjs",
+      "gitBlob": "aba57dfa210133a56dcc5d0da7011d26c42e180e",
+      "sha256": "89fc7051ec4a3d1b9cde624770d73987ee83a6cbd3a3d3999820961764053844"
     },
     {
       "path": "apps/web/owned-workbench/periodic-transport-report.mjs",
@@ -656,6 +666,11 @@
       "sha256": "09d83e693049da475713c3e9e139e0fb07d6db35ff29c42f5e63a5ae0e4e7cfe"
     },
     {
+      "path": "apps/web/owned-workbench/vasp-procar-ingress-view.mjs",
+      "gitBlob": "d4fdb6cf732a0d2ca75e0474b7e08ad7d9e625e6",
+      "sha256": "837394c1408f72cb363cbe1ecbbcd31baa620d2d8f502a7eb5ebc50cb6263466"
+    },
+    {
       "path": "apps/web/owned-workbench/wannier90-hr-view.mjs",
       "sha256": "b71ffec8bc216b83ff45d55ad02d9fc8719d2cbd278f6f5225ab289820143eb4",
       "gitBlob": "273125f2756d76872123251b0518587c969cc81a"
@@ -742,8 +757,8 @@
     },
     {
       "path": "dataviewer/orbitals/library.mjs",
-      "gitBlob": "70df0ada8a79f0363be3ba709b5f8e7e89144813",
-      "sha256": "b027ff1a50d178ebb07c52ef579ac4eb60d1a64f2c4594127bf6d5ec791e970a"
+      "gitBlob": "119fdd04b13ab33bfb0da02cd452cdc51fa39d08",
+      "sha256": "466fa0035792aa4b5e124ae1ca60a8e0e2e617f87bb5263df4ea691fd60685a9"
     },
     {
       "path": "dataviewer/orbitals/stored-gaussian.mjs",
@@ -752,8 +767,8 @@
     },
     {
       "path": "dataviewer/orbitals/stored-qh9.mjs",
-      "gitBlob": "8f473ef745d52e6decaa67ce89f8e1bcbb09a1ed",
-      "sha256": "9d6cf8d685489b59edb2b5cc68ef6d1091c8e8a4491167c0555643ba167ce54e"
+      "gitBlob": "e34cfcc1820f8d0b40fbc2be551819bac6a4bb60",
+      "sha256": "f7842a6c52ba32a54e00b558dc6378503d5982d6358801694c222007cbb9bf7a"
     },
     {
       "path": "dataviewer/orbitals/volume.mjs",
@@ -762,8 +777,8 @@
     },
     {
       "path": "dataviewer/solvers/adapter-contract.mjs",
-      "gitBlob": "accb33bde7bf569be35b2111b97a2b35a66cbdce",
-      "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640"
+      "gitBlob": "fa199f8cfafd4c58cc6bb1dce187e1de8d97f1cc",
+      "sha256": "88c42d5fe2d1c4251093e2790f7c2a10693e790051222e51f561548185f6de90"
     },
     {
       "path": "dataviewer/solvers/adapters/browser-worker-capacity.mjs",
@@ -839,6 +854,11 @@
       "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
       "gitBlob": "acdc1e012732c8ec2727f190929f567e9d51965f",
       "sha256": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs",
+      "gitBlob": "56416039b84e9db16fad1b7b3f732e0fcfa9b313",
+      "sha256": "0386e7edc88e898ed5573661101b657f65a925aaf23165a02d235e430563d61f"
     },
     {
       "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
@@ -1691,8 +1711,8 @@
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
-      "gitBlob": "0bc5ef26cf019cd621eb1c3e549f6b03304beec9",
-      "sha256": "2f68d755eb8f1380b62128cfef2e2fb6b987781446f14964ceb501d66f26f4e1"
+      "gitBlob": "a114d1cc95538e6caa68d33bfdc0782f0454f051",
+      "sha256": "07aae733b4f2e859b444a294d6a76f543135e146eda7ca36320be090ad4b9683"
     },
     {
       "path": "packages/data/src/cafes-catalogue-selection.mjs",
@@ -1701,8 +1721,8 @@
     },
     {
       "path": "packages/data/src/cafes-derived-field.mjs",
-      "gitBlob": "6f68007fcf386f62cafb8c30f7c87d0b5f99eca1",
-      "sha256": "2b0ff7280dda7079b5d1aaff60e233747e63f4ded9b83a83bc5278853b1a2178"
+      "gitBlob": "52083725c7b9216fb2b0c3279b668679e187e93f",
+      "sha256": "9d5274924afc619ef48bacf887d3c415e72aa6aeca4615e832cd328b34fc142f"
     },
     {
       "path": "packages/data/src/cafes-frontier-groups.mjs",
@@ -1800,6 +1820,11 @@
       "sha256": "9000dc00cd5ac9f5516e62b52f827d569962af086a1646e5a689f09e9d3a8b67"
     },
     {
+      "path": "packages/data/src/periodic-band-source-selection.ts",
+      "gitBlob": "eaf74363e7834049be621678835dd04ac427ef87",
+      "sha256": "2d0655f569f45ed85da5d2e04ba9039b14b7f3c1bad3abc3abb45cd7e9e56423"
+    },
+    {
       "path": "packages/data/src/planning-reference-audit.ts",
       "gitBlob": "91bf6e511c2fd6a6bc9cba2283a413d4bb9cd0a9",
       "sha256": "bd6bf19fe0619537a10c09688676f6a58108deb0be75ed607b852299497848d8"
@@ -1819,9 +1844,14 @@
       "sha256": "cee489cf3b9bfb14a7a424b52b37ae71ee6037f8f445272ba7a9117739f40fa2"
     },
     {
+      "path": "packages/data/src/published-band-screening-anchors.ts",
+      "gitBlob": "f8ae3520001496569f9ceb62b2129c4f49d1596f",
+      "sha256": "cd283d3c4b61a01d77f7a614891e55cd362757a7740f65a5294654060477f0a2"
+    },
+    {
       "path": "packages/data/src/qe-projwfc-printed.mjs",
-      "sha256": "6637342fc36489461ea58814ce3830227af579e9e0186ca1a41ea283947b4f2a",
-      "bytes": 9592
+      "sha256": "95126e1a4c22493a9de653d72642cdf06e383b40431c1378fb7152bbe158db49",
+      "bytes": 10266
     },
     {
       "path": "packages/data/src/query.ts",
@@ -1903,6 +1933,11 @@
       "path": "packages/data/src/transport-comparison-metadata.ts",
       "sha256": "8c55909e851ce2f8f223be236db804bd99948319aacf69e4b2e9954c6f298954",
       "bytes": 13603
+    },
+    {
+      "path": "packages/data/src/vasp-procar-printed.mjs",
+      "gitBlob": "1f9119070f3d813e38cf03d9703eef8f365214e3",
+      "sha256": "8aecec9f5d48e24decd015111d081f6a2f9bd62445382561c4ede3a9fe3098e2"
     },
     {
       "path": "packages/data/src/wannier90-hr-review.mjs",
@@ -2162,6 +2197,11 @@
       "bytes": 16879
     },
     {
+      "path": "packages/sdk/src/materials-project-band-package.mjs",
+      "sha256": "50e437dd07a2b94cd7bc88e21cad4ff54be7172dec2db02c66b5e8d29c5e918e",
+      "bytes": 19812
+    },
+    {
       "path": "packages/sdk/src/materials-project-band-pair.mjs",
       "sha256": "7ab1f2e93458d708689908b075801554366c141a7a2da45a52aff7b3903f71ab",
       "bytes": 6417
@@ -2190,6 +2230,11 @@
       "path": "packages/sdk/src/motion-inversion-review.mjs",
       "sha256": "f89faf21bdb6667e37dca75cbf72be1b28fbad17c8523644b8b265852b330201",
       "bytes": 10762
+    },
+    {
+      "path": "packages/sdk/src/periodic-band-source-selection-native.mjs",
+      "gitBlob": "11a5307ab85e24596f9e480cff9bc43aaf830dde",
+      "sha256": "bfa812c32f68847304a00adee1b4ac6d1478f96b8199900374edd814f9fc454f"
     },
     {
       "path": "packages/sdk/src/periodic-orbital-coverage.mjs",
@@ -2249,6 +2294,11 @@
       "path": "packages/sdk/src/thermoelectric-screen.mjs",
       "sha256": "d7efb3605a32cb37240919e4175b72c0fb5797b2934cc7025fff9b651566560e",
       "bytes": 12794
+    },
+    {
+      "path": "packages/sdk/src/vasp-procar-printed.mjs",
+      "gitBlob": "ec1ad18171bc8f4b5acdacea5307f42d0d0c70df",
+      "sha256": "5ea4910d03ff8808c447bade21dee494457a60bf81e3f3768e826d1b1728a24e"
     },
     {
       "path": "packages/sdk/src/wannier90-hr-review-native.mjs",
@@ -2352,9 +2402,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "3a67f1005be4bdbe65c50caf49a3134d2351ca66",
-      "sha256": "557589faf8dbf2273a548d13a8443f06362fcdc404d2808cc449026855398fd6",
-      "bytes": 79457
+      "gitBlob": "a4bd4420d4c7da6c42f9cdf214df4000f239325a",
+      "sha256": "43107dd08fa5d21d1674f9da01ea2aed4e9a6486bc5c961b0986db241e9030b0",
+      "bytes": 81111
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",
@@ -2363,8 +2413,9 @@
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",
-      "gitBlob": "1443683f5530ae9405b6f60f74d5f454e7f41afe",
-      "sha256": "74a2fdd46b51d79d1d0adf2684f591fe67e7876e951089b7f60ffc9e343d3607"
+      "gitBlob": "cf34f96826a7a835189a82264a7482f80aca25f3",
+      "sha256": "fb44327860e149954a205409ff576f8fd9d642881ab94d4219eaf4bb63b7f542",
+      "bytes": 17816
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

@@ -90,6 +90,18 @@ test('worker uses only the existing fixed same-origin GPU.js runtime and records
   assert.doesNotMatch(worker,/fetch\s*\(|https?:\/\//);
 });
 
+test('fallback status alone cannot satisfy worker adapter identity metadata', () => {
+  const worker=readFileSync(new URL('../dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js',import.meta.url),'utf8');
+  assert.match(worker,/const identityFields = \[adapter\.vendor, adapter\.architecture, adapter\.device, adapter\.description\]/);
+  assert.match(worker,/if \(!identityFields\.some\(value => value\.length > 0\)\) fail\('GPUJS_DEVICE_IDENTITY_UNAVAILABLE'\)/);
+  const identityFields=['','','',''];
+  const fallbackAdapterStatus='not-exposed';
+  const identityMaterial=[...identityFields,fallbackAdapterStatus].join('\n');
+  assert.equal(identityFields.some(value=>value.length>0),false);
+  assert.equal(identityMaterial.trim(),fallbackAdapterStatus,
+    'the fallback label remains in the digest material but cannot count as device identity');
+});
+
 test('full-grid GPU projections are not returned from a cached earlier device receipt', () => {
   const library=readFileSync(new URL('../dataviewer/orbitals/library.mjs',import.meta.url),'utf8');
   assert.match(library,/if \(!freshStoredPayload && !projectStoredQh9Mo && cache\.has\(key\)\)/);
