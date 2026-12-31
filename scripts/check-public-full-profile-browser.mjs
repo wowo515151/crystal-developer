@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, lstatSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { isPublicProfileVerification, isPublicPagesProfileCheck } from './public-profile-verification-identity.mjs';
+import { inspectOrbitalLaunch } from './check-cafes-pages-launch.mjs';
 
 const releaseCheck = isPublicPagesProfileCheck(process.env);
 assert.ok(isPublicProfileVerification(process.env) || releaseCheck, 'exact public verification or Pages release identity required');
@@ -106,6 +107,12 @@ try {
     await page.getByText('NOT AVAILABLE', { exact: true }).waitFor();
     assert.ok(await page.getByText(/exact bundled source rights/u).count());
   }
+  const profile = JSON.parse(readFileSync('solver-pipeline/hosted-cafes-qh9-gpujs-pages/profile.json', 'utf8'));
+  const orbitalLaunch = await inspectOrbitalLaunch(page, base, profile, {
+    source: process.env.GITHUB_SHA, releaseSHA256: sha256(releaseBytes), inventorySHA256: sha256(inventoryBytes)
+  }, { release, inventory, manifest });
+  if (orbitalLaunch.status === 'unverified')
+    console.warn('::warning title=Orbital launch unverified::Check ' + orbitalLaunch.stage + ' before the Chrome trial.');
   assert.deepEqual(external, []);
   assert.deepEqual(fields, []);
 
@@ -125,7 +132,7 @@ try {
   const evidence = { source: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID,
     origin: pagesUrl ?? 'hosted-runner-loopback', datasets: 101, fields: 9338, withheldRoutes: 2,
     releaseSHA256: sha256(releaseBytes),
-    inventorySHA256, scope: 'emitted UI selection and unavailable routes only' };
+    inventorySHA256, orbitalLaunch, scope: 'UI selection, withheld routes and orbital launch metadata only' };
   if (releaseCheck) {
     mkdirSync('dataviewer-evidence', { recursive: true });
     writeFileSync('dataviewer-evidence/public-profile-browser.json', JSON.stringify(evidence, null, 2) + '\n');

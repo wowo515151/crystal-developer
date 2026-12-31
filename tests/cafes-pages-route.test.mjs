@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { versionDataViewerText } from '../scripts/version-dataviewer-assets.mjs';
+import { inspectOrbitalLaunch } from '../scripts/check-cafes-pages-launch.mjs';
 import { loadCafesQh9DeploymentEvidence } from '../dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs';
 
 const root = 'https://example.invalid/review/';
@@ -88,4 +89,103 @@ test('Pages refuses stale, mixed, malformed and foreign asset identities before 
     [workerUrl, moduleUrl], [moduleUrl, workerUrl + '#hidden'], [moduleUrl + '?v=wrong', workerUrl + '?v=wrong'],
     [moduleUrl + '?v=' + 'b'.repeat(40), workerUrl + '?v=' + 'b'.repeat(40)]])
     await assert.rejects(check(a, b), { code: 'DEPLOYMENT_EVIDENCE_INVALID' });
+});
+
+function hostedFixture() {
+  const profile = JSON.parse(readFileSync(new URL('../solver-pipeline/hosted-cafes-qh9-gpujs-pages/profile.json', import.meta.url)));
+  const pins = { source: commit, releaseSHA256: 'b'.repeat(64), inventorySHA256: 'c'.repeat(64) };
+  const geometry = profile.selection.samples.map(sample => ({
+    cafesSource: { sampleId: sample.sampleId }, fields: [[sample.sourceIndex, 2, 0], 'density'],
+    fieldDefaults: { file: 'data/cafes-qm9/' + sample.payloadPath.split('/').at(-1), bytes: sample.payloadBytes,
+      sha256: sample.payloadSHA256, geometryFrameSHA256: sample.geometryFrameSHA256 }
+  }));
+  const runtime = { bundleBlob: profile.runtimeInputs[0].gitBlob,
+    noticeBlobs: profile.runtimeInputs.slice(1).map(pin => pin.gitBlob),
+    files: profile.runtimeInputs.map(({path, bytes}, i) => ({
+      path, bytes: i === 3 ? 1165 : bytes, sha256: String(i).repeat(64)
+    })) };
+  const payloads = geometry.map(({fieldDefaults:row}) => ({
+    path: 'dataviewer/orbitals/' + row.file, bytes: row.bytes, sha256: row.sha256
+  }));
+  const site = { release: { browserSolverPackages: { selectedSolverAssets: { gpuJs: runtime } } },
+    inventory: { files: [...structuredClone(runtime.files), ...payloads] }, manifest: { datasets: geometry } };
+  const inputs = profile.selection.samples.map(({sampleId, sourceIndex}) => ({sampleId, sourceIndex, indices: [0, 1]}));
+  const clicks = [];
+  const page = {
+    url: () => root + profile.entryPath + profile.selection.exactQuery,
+    goto: async href => assert.equal(href, page.url()),
+    locator: selector => ({
+      click: async () => clicks.push(selector),
+      isVisible: async () => selector === '#run-button',
+      isEnabled: async () => selector === '#run-button',
+      isChecked: async () => selector !== '#cafes-capture-trace',
+      inputValue: async () => JSON.stringify({ samples: inputs })
+    }),
+    evaluate: async (_check, args) => {
+      assert.equal(args.commit, commit);
+      assert.deepEqual(args.input.samples, inputs);
+      return { ...pins, samples: 2, artifacts: 7 };
+    }
+  };
+  return { page, site, inputs, clicks, run: () => inspectOrbitalLaunch(page, root, profile, pins, site) };
+}
+
+test('the hosted launch observer selects the pair without running a solver or collecting a trace', async () => {
+  const { run, clicks } = hostedFixture();
+  assert.deepEqual(await run(), { status: 'launch-checked', samples: 2, artifacts: 7,
+    runtimeFiles: 5, executionVerified: false });
+  assert.deepEqual(clicks, ['#cafes-gpu-two-sample']);
+});
+
+test('the hosted observer catches absent runtime notices, ambiguous frames and wrong printed orbitals', async () => {
+  for (const change of [
+    site => site.inventory.files.splice(3, 1),
+    site => { site.inventory.files[4].bytes++; },
+    site => { site.inventory.files.at(-1).sha256 = 'd'.repeat(64); },
+    site => { site.manifest.datasets[0].fields = ['density']; },
+    site => { site.manifest.datasets[1].fieldDefaults.geometryFrameSHA256 = 'f'.repeat(64); },
+    site => site.manifest.datasets.push(site.manifest.datasets[0]),
+    site => { site.release.browserSolverPackages.selectedSolverAssets.gpuJs.noticeBlobs.reverse(); }
+  ]) {
+    const { site, run, clicks } = hostedFixture();
+    change(site);
+    assert.deepEqual(await run(), { status: 'unverified', stage: 'retained-inputs', executionVerified: false });
+    assert.deepEqual(clicks, []);
+  }
+});
+
+test('hosted diagnostics distinguish control, data and build errors without disclosing page text', async () => {
+  for (const [stage, edit] of [
+    ['route', ({page}) => { page.url = () => root + 'older/'; }],
+    ['controls', ({inputs}) => { inputs[1].sourceIndex = 2; }],
+    ['asset-check', ({page}) => { page.evaluate = async () => { throw Error('private error details'); }; }],
+    ['build-identity', ({page}) => {
+      const observe = page.evaluate;
+      page.evaluate = async (...args) => ({ ...await observe(...args), source: 'f'.repeat(40) });
+    }]
+  ]) {
+    const f = hostedFixture();
+    edit(f);
+    assert.deepEqual(await f.run(), { status: 'unverified', stage, executionVerified: false });
+    assert.ok(f.clicks.every(s => s === '#cafes-gpu-two-sample'));
+  }
+});
+
+test('the hosted observer uses the actual two-sample controls and leaves Run alone', () => {
+  const observer = readFileSync(new URL('../scripts/check-cafes-pages-launch.mjs', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../dataviewer/solvers/index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../dataviewer/solvers/app.mjs', import.meta.url), 'utf8');
+  for (const id of ['cafes-gpu-two-sample', 'run-button', 'cafes-capture-trace', 'input-json']) {
+    assert.ok(observer.includes("page.locator('#" + id + "')"), id);
+    assert.equal(html.split('id="' + id + '"').length, 2, id);
+    assert.ok(app.includes("$('" + id + "')"), id);
+  }
+  assert.equal(observer.match(/\.click\(/gu)?.length, 1);
+  assert.match(observer, /locator\('#cafes-gpu-two-sample'\)\.click\(/u);
+  assert.doesNotMatch(observer, /new Worker|\.run\(|requestDevice|requestAdapter|\.check\(/u);
+  const browser = readFileSync(new URL('../scripts/check-public-full-profile-browser.mjs', import.meta.url), 'utf8');
+  const probe = browser.indexOf('await inspectOrbitalLaunch(');
+  assert.ok(probe > 0 && browser.indexOf('assert.deepEqual(external, [])') > probe);
+  assert.ok(browser.indexOf('assert.deepEqual(fields, [])') > probe);
+  assert.match(browser, /inventorySHA256, orbitalLaunch, scope:/u);
 });

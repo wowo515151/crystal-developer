@@ -70,8 +70,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(sha256sum solver-pipeline/hosted-cafes-qh9-gpujs-pages/profile.json | cut -d ' ' -f 1)" == 'e444bb6229dedab78b7290ec95abadc19b62195974f3e98509905fe63f3f2a93' ]]
-          [[ "$(sha256sum scripts/verify-cafes-qh9-gpujs-pages-profile.mjs | cut -d ' ' -f 1)" == 'bee20261bc9d11e3394762756a5aca9d0a964f905295a2d0963c24cd96a97955' ]]
+          [[ "$(sha256sum solver-pipeline/hosted-cafes-qh9-gpujs-pages/profile.json | cut -d ' ' -f 1)" == 'd30cdd85aba3a923011a293dcbd31f4cc46533c9b528ad414280648cac596531' ]]
+          [[ "$(sha256sum scripts/verify-cafes-qh9-gpujs-pages-profile.mjs | cut -d ' ' -f 1)" == 'ae6c6d38a5e7cf7016b24dab5a08f724fbb6e2d48013c23797580097ba5464dc' ]]
           node scripts/verify-cafes-qh9-gpujs-pages-profile.mjs
           node --test tests/cafes-grid-receipt.test.mjs tests/cafes-pages-route.test.mjs
       - name: Test first-party DataViewer clients, hosted-runner guards, and sphere projection notice

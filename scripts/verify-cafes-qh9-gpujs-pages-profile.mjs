@@ -18,6 +18,7 @@ export const requiredPaths = Object.freeze([
   'scripts/audit-cafes-worker-trace.mjs',
   'tests/cafes-grid-receipt.test.mjs', 'tests/cafes-pages-route.test.mjs',
   'scripts/version-dataviewer-assets.mjs',
+  'scripts/check-cafes-pages-launch.mjs', 'scripts/check-public-full-profile-browser.mjs',
   'dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs',
   'dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs',
   'dataviewer/solvers/adapters/browser-worker-capacity.mjs',

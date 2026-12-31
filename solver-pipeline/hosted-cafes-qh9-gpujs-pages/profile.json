@@ -270,10 +270,22 @@
       "bytes": 75241
     },
     {
+      "path": "scripts/check-cafes-pages-launch.mjs",
+      "gitBlob": "1969b3a816c704b6253c358c8fea9dba192766fb",
+      "sha256": "0cc5e0841cea9441eaa8e80c32d422d4b2fe88479bdc115a13276c896320baff",
+      "bytes": 4405
+    },
+    {
       "path": "scripts/check-public-dataviewer-source-origin.mjs",
       "gitBlob": "7fa14cf4111527c18c046f25601607ea25da3219",
       "sha256": "0833a857b51659bdefbf8b965486aa709f3b7fe06eb61ac1b87fca9c1dedb888",
       "bytes": 2206
+    },
+    {
+      "path": "scripts/check-public-full-profile-browser.mjs",
+      "gitBlob": "70536731af4412cf99e3f94d36aa70f77d78add0",
+      "sha256": "f06fd3227b0ba4de9b823ec54f582d4b84df60078b592b034c1b2830729035ef",
+      "bytes": 8584
     },
     {
       "path": "scripts/public-electronic-rights-projection.mjs",
@@ -301,9 +313,9 @@
     },
     {
       "path": "tests/cafes-pages-route.test.mjs",
-      "gitBlob": "61d3a762bd31b73f7b00883b0315f656d66243fc",
-      "sha256": "52d3a4190abd0757db14062c48e8c54963bc5876f8ad08884abe4898de77ce0b",
-      "bytes": 4981
+      "gitBlob": "40155a3a208c58636dc6bb664197d926ecbd9f16",
+      "sha256": "d84e68c7cf33a0158f0848c629b00766a4be2a0a1a82ea159fbed0f6681dbcf1",
+      "bytes": 10582
     }
   ]
 }
