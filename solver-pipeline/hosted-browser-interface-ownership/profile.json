@@ -810,8 +810,8 @@
     },
     {
       "path": "tests/first-party-pair-distance-histogram-adapter.test.mjs",
-      "gitBlob": "a40942a56237543531a26ada25b6f1d6050edffd",
-      "sha256": "6fe1ecf0aaf0fcf135d63aad3431f8976ced201ea2b189196adbde46e4fd3856"
+      "gitBlob": "fcc7ed3e23a19dd1fd641143a7cf3bb835af34fc",
+      "sha256": "61f2288eb810800e272ae4f5410faa5aa20c57bf4053c7579455bff841a12b65"
     },
     {
       "path": "tests/first-party-pair-distance-histogram-request-binding.test.mjs",

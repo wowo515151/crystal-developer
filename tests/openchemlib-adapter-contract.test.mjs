@@ -35,8 +35,12 @@ function installFakeWorker(t) {
 test('MMFF94 table selection is validated and transported without starting a worker runtime', async t => {
   const workers = installFakeWorker(t);
   const resolveWith = async (input, result) => {
+    const beforeAdmission = workers.length;
     const pending = runOpenChemLibMMFF94(input);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(workers.length, beforeAdmission + 1, 'shared admission created one new worker');
     const worker = workers.at(-1);
+    assert.ok(worker.message, 'request was posted before simulating completion');
     assert.ok(worker, 'a valid request creates one fake worker');
     assert.equal(worker.options.type, 'module');
     assert.equal(worker.options.name, 'openchemlib-mmff94');
@@ -67,8 +71,12 @@ test('MMFF94 table selection is validated and transported without starting a wor
   assert.equal(workers.length, workersBeforeInvalid, 'a pre-aborted request creates no worker');
 
   const controller = new AbortController();
+  const beforeAdmission = workers.length;
   const cancelled = runOpenChemLibMMFF94({ smiles: 'O', forceFieldTable: 'MMFF94s+' }, { signal: controller.signal });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(workers.length, beforeAdmission + 1, 'shared admission created one new worker');
   const activeWorker = workers.at(-1);
+  assert.ok(workers.at(-1).message, 'request was posted before simulating completion');
   controller.abort();
   await assert.rejects(cancelled, { name: 'AbortError' });
   assert.equal(activeWorker.terminated, true, 'mid-run cancellation terminates the fake worker');

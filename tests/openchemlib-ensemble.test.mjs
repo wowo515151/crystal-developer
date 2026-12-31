@@ -113,8 +113,12 @@ test('rejects unsupported count, iteration work, and molecule size before rankin
 test('preserves the old count-one worker message and validates immutable JSON inputs', async t => {
   const workers = installFakeWorker(t);
   for (const input of [Object.freeze({ smiles: 'CC', maxIterations: 4000 }), Object.freeze({ smiles: 'CC', maxIterations: 4000, conformerCount: 1 })]) {
+    const beforeAdmission = workers.length;
     const promise = runOpenChemLibMMFF94(input);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(workers.length, beforeAdmission + 1, 'shared admission created one new worker');
     const worker = workers.at(-1);
+    assert.ok(worker.message, 'request was posted before simulating completion');
     assert.deepEqual(worker.message, { smiles: 'CC', maxIterations: 4000, forceFieldTable: 'MMFF94' });
     worker.dispatch('message', { ok: true, result: { marker: 'count-one' } });
     assert.deepEqual(await promise, { marker: 'count-one' });
@@ -122,8 +126,12 @@ test('preserves the old count-one worker message and validates immutable JSON in
   }
   for (const count of [2, 3, 4]) {
     const input = Object.freeze({ smiles: 'CC', maxIterations: 1000, conformerCount: count });
+    const beforeAdmission = workers.length;
     const promise = runOpenChemLibMMFF94(input);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(workers.length, beforeAdmission + 1, 'shared admission created one new worker');
     const worker = workers.at(-1);
+    assert.ok(worker.message, 'request was posted before simulating completion');
     assert.equal(worker.message.conformerCount, count);
     worker.dispatch('message', { ok: true, result: count });
     assert.equal(await promise, count);
@@ -148,8 +156,12 @@ test('terminates timed-out or aborted ensemble workers and clears the deadline',
   };
   globalThis.clearTimeout = value => { if (value === handle) cleared = true; else originalClearTimeout(value); };
   try {
+    const beforeAdmission = workers.length;
     const timeoutPromise = runOpenChemLibMMFF94({ smiles: 'CC', conformerCount: 2 });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(workers.length, beforeAdmission + 1, 'shared admission created one new worker');
     const worker = workers.at(-1);
+    assert.ok(worker.message, 'request was posted before simulating completion');
     assert.equal(deadlineMs, 45_000);
     assert.equal(typeof deadlineCallback, 'function');
     deadlineCallback();
@@ -161,8 +173,12 @@ test('terminates timed-out or aborted ensemble workers and clears the deadline',
 
     cleared = false; deadlineCallback = null; deadlineMs = null;
     const controller = new AbortController();
+    const beforeAbortAdmission = workers.length;
     const abortPromise = runOpenChemLibMMFF94({ smiles: 'CC', conformerCount: 3 }, { signal: controller.signal });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(workers.length, beforeAbortAdmission + 1, 'shared admission created one new worker');
     const abortWorker = workers.at(-1);
+    assert.ok(abortWorker.message, 'request was posted before simulating completion');
     assert.equal(deadlineMs, 45_000);
     controller.abort();
     await assert.rejects(abortPromise, { name: 'AbortError' });

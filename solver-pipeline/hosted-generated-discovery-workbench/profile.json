@@ -698,8 +698,8 @@
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
-      "sha256": "abeedcb1d9e04cfd753e0869fc2b09eddad9a655bb835044c12629446c228e8e",
-      "bytes": 42300
+      "sha256": "a8130dd9472db592d064df84290a63cb6bce5b418a9401dc0fcb258e0905681b",
+      "bytes": 42836
     },
     {
       "path": "dataviewer/clients/provider-pacing.mjs",
@@ -2367,7 +2367,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "52aa742ee93a8c9a70cb3bf4d95e3ed11318d90883cee568290d828e817e6800",
+      "sha256": "65aec7cf0c3f218c5754355aeb145eac430beabd957d41f2e06773aa7e80d604",
       "bytes": 81111
     },
     {

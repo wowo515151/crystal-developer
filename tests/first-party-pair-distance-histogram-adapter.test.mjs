@@ -42,6 +42,10 @@ test('abort rejects promptly while the active computation retains its lease', as
   const controller = new AbortController();
   try {
     const pending = runFirstPartyPairDistanceHistogram(input, { signal: controller.signal });
+    // This case cancels posted work. A request still waiting for a slot has no active lease.
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(harness.workers.length, 1);
+    assert.ok(harness.workers[0].request);
     controller.abort();
     await assert.rejects(pending, error => error.name === 'AbortError');
     assert.equal(harness.workers.length, 1);
@@ -77,6 +81,8 @@ test('controlled timeout rejects promptly and ignores a late worker result', asy
   };
   try {
     const pending = runFirstPartyPairDistanceHistogram(input);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(harness.workers.length, 1);
     const worker = harness.workers[0];
     assert.ok(worker);
     assert.equal(timers.length, 1);

@@ -64,6 +64,11 @@ test('finite cells retain existing conversion and periodic display; species and 
   assert.deepEqual(record.metadata.latticeVectors,vectors);
   assert.deepEqual(inspectOptimadeGeometry(record).structure.dimensionTypes,[1,1,1]);
   assert.match(record.data,/Si 1.000000 2.000000 3.750000/u);
+  const direct=await load(attrs({lattice_vectors:vectors,fractional_site_positions:null}));
+  assert.match(direct.data,/Si 0.125000 2.500000/u);
+  for (const bad of [[],false,[[0,1]]]) {
+    await assert.rejects(load(attrs({lattice_vectors:vectors,fractional_site_positions:bad})),/fractional source positions are malformed/u);
+  }
   await assert.rejects(load(attrs({species:[{name:'Si',chemical_symbols:['Si'],concentration:[0.5]}]})),/disordered/u);
   await assert.rejects(createOptimadeClient(optimadeProviders['optimade-mp']).load('different',{
     fetchImpl:async()=>response({data:{id:'nullable-entry',attributes:attrs()}})}),/ID did not match/u);
@@ -91,5 +96,10 @@ test('NOMAD exact-entry ownership and formula guards remain with nullable geomet
   assert.equal(malformed.metadata.sourceLatticeVectorsMalformed,true);
   assert.equal(Object.hasOwn(malformed.metadata,'sourceLatticeVectors'),false);
   assert.equal(JSON.stringify(malformed.metadata).includes(malformedPayload),false);
+  const badRows=fetchGraph({optimade:attrs({lattice_vectors:[[4,0],[0,4,0],[0,0,5]]})});
+  const diagnostic=await client.loadSelectedNomadEntry(id,'Si',{fetchImpl:badRows});
+  assert.equal(diagnostic.metadata.sourceLatticeVectorsMalformed,true);
+  assert.equal(Object.hasOwn(diagnostic.metadata,'latticeVectors'),false);
+  assert.equal(Object.hasOwn(diagnostic.metadata,'sourceLatticeVectors'),false);
   await assert.rejects(client.loadSelectedNomadEntry(id,'Si',{fetchImpl:fetchGraph({upload_id:'other'})}),/identity|upload|match/iu);
 });

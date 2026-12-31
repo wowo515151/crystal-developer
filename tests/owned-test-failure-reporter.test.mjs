@@ -12,7 +12,7 @@ function failure(entryFile, testNumber, message = 'SYNTHETIC_PRIVATE_MESSAGE', s
   return { type: 'test:fail', data: { entryFile, testNumber, error: { message, stack } } };
 }
 
-test('annotations expose only approved file, index, and fixed title', async () => {
+test('annotations expose only approved file, index, category and fixed title', async () => {
   const file = 'tests/first-party-linear-rigid-rotor-integration.test.mjs';
   const output = await render([failure(file, 7, 'PRIVATE_ASSERTION_TEXT', 'PRIVATE_STACK_TEXT')]);
   assert.match(output, /::error file=tests\/first-party-linear-rigid-rotor-integration\.test\.mjs,title=OWNED_TEST_FAILURE::OWNED_TEST_FAILURE file=tests\/first-party-linear-rigid-rotor-integration\.test\.mjs test-index=7/u);
@@ -58,4 +58,31 @@ test('annotation count remains bounded and summary records truncation', async ()
   assert.equal((output.match(/::error /gu) ?? []).length, 32);
   assert.match(output, /OWNED_TEST_FAILURE_SUMMARY failures_seen=35 failure_count_capped=false annotations=32 annotations_truncated=true annotation_cap=32/u);
   assert.equal(output.includes('PRIVATE_ASSERTION_TEXT'), false);
+});
+
+test('failure categories use only fixed labels and never evaluate error accessors', async () => {
+  const file = 'tests/owned-test-failure-reporter.test.mjs';
+  const renderError = error => render([{ type: 'test:fail', data: { entryFile: file,
+    testNumber: 9, details: { error } } }]);
+  let accessed = false;
+  const accessor = { get code() { accessed = true; return 'ERR_ASSERTION'; } };
+  for (const [error, expected] of [
+    [{ cause: { code: 'ERR_ASSERTION', message: 'PRIVATE' } }, 'assertion'],
+    [{ failureType: 'testTimeoutFailure' }, 'deadline'],
+    [{ cause: new TypeError('PRIVATE') }, 'type'],
+    [{ code: 'ENOENT' }, 'missing-file'],
+    [{ code: 'ERR_MODULE_NOT_FOUND' }, 'missing-module'],
+    [{ failureType: 'unhandledRejection' }, 'unhandled-rejection'],
+    [{ failureType: 'uncaughtException' }, 'uncaught-exception'],
+    [{ failureType: 'cancelledByParent' }, 'cancelled'],
+    [new RangeError('PRIVATE'), 'range'],
+    [{ cause: accessor }, 'unclassified'],
+    [{ code: 'PRIVATE\n::error::private', failureType: 'PRIVATE' }, 'unclassified'],
+  ]) {
+    const output = await renderError(error);
+    assert.ok(output.includes('test-index=9 category=' + expected + '\n'));
+    assert.equal((output.match(/::error /gu) ?? []).length, 1);
+    assert.doesNotMatch(output, /private/iu);
+  }
+  assert.equal(accessed, false);
 });

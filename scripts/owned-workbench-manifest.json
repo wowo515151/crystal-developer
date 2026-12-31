@@ -535,7 +535,7 @@
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
-      "sha256": "abeedcb1d9e04cfd753e0869fc2b09eddad9a655bb835044c12629446c228e8e"
+      "sha256": "a8130dd9472db592d064df84290a63cb6bce5b418a9401dc0fcb258e0905681b"
     },
     {
       "path": "dataviewer/clients/provider-pacing.mjs",

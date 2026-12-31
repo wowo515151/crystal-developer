@@ -64,8 +64,10 @@ const dualCoordinateAbsoluteToleranceAngstrom = 1e-6;
 const dualCoordinateRelativeTolerance = 1e-10;
 
 function sourceGeometryBinding(attributes, symbols, positions, hasUsableCell) {
-  const cartesianPresent = Object.hasOwn(attributes, 'cartesian_site_positions');
-  const fractionalPresent = Object.hasOwn(attributes, 'fractional_site_positions');
+  // A JSON null denotes an unavailable representation. Validate every
+  // supplied array, even when the other representation already suffices.
+  const cartesianPresent = Object.hasOwn(attributes, 'cartesian_site_positions') && attributes.cartesian_site_positions !== null;
+  const fractionalPresent = Object.hasOwn(attributes, 'fractional_site_positions') && attributes.fractional_site_positions !== null;
   const cartesian = attributes.cartesian_site_positions;
   const fractional = attributes.fractional_site_positions;
   const validRows = value => Array.isArray(value) && value.length === symbols.length
@@ -132,7 +134,7 @@ function coordinateText(value) {
 }
 
 function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl = retrievalUrl, retrievalMode, license = provider.license,
-  nativeEntryId = null, nativeUploadId = null, nativeMainfile = null } = {}) {
+  nativeEntryId = null, nativeUploadId = null, nativeMainfile = null, diagnoseMalformedCell = false } = {}) {
   const native = Boolean(nativeEntryId);
   if (!item?.id || !item?.attributes) throw new Error(`${provider.name}: no structure returned for this ID`);
   const attr = item.attributes;
@@ -145,7 +147,9 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
     // Unknown dimensions do not establish periodicity or a contradiction.
     return dimensions?.[axis] !== 1 && [0, 1, 2].every(i => row[i] === null);
   });
-  if (lattice != null && !completeLattice && !native) {
+  // Only the exact-entry inspector can return an explicit malformed-cell
+  // diagnostic. A normal structure load must reject a malformed provider row.
+  if (lattice != null && !completeLattice && !(native && diagnoseMalformedCell)) {
     throw new Error(`${provider.name}: structure has no valid 3×3 lattice_vectors`);
   }
   const finiteLattice = completeLattice && lattice.every(row => row.every(Number.isFinite));
@@ -260,7 +264,7 @@ function nativeNomadSearchResult(provider, hit) {
       description: 'Public NOMAD Entry search result. The viewer will request geometry only from a Graph response bound to this exact entry and upload.' } };
 }
 
-async function loadNomadGraphOptimade(provider, cached, { signal, fetchImpl } = {}) {
+async function loadNomadGraphOptimade(provider, cached, { signal, fetchImpl, diagnoseMalformedCell = false } = {}) {
   if (!cached || !nomadEntryIdPattern.test(cached.entryId) || typeof cached.uploadId !== 'string' || !cached.uploadId) {
     throw new Error('NOMAD fallback entry identity is missing or invalid; search again to refresh the result.');
   }
@@ -284,7 +288,7 @@ async function loadNomadGraphOptimade(provider, cached, { signal, fetchImpl } = 
   const license = typeof archive.metadata.license === 'string' && archive.metadata.license.trim() ? archive.metadata.license.trim().slice(0, 240) : 'Review entry metadata';
   return normalizedOptimadeStructure(provider, { id: cached.entryId, attributes: attr }, {
     retrievalUrl: graphUrl, sourceUrl: nomadGuiEntryUrl(cached.entryId), retrievalMode: 'NOMAD public Entries API + exact-entry Graph metadata.optimade',
-    license, nativeEntryId: cached.entryId, nativeUploadId: cached.uploadId, nativeMainfile: cached.mainfile,
+    license, nativeEntryId: cached.entryId, nativeUploadId: cached.uploadId, nativeMainfile: cached.mainfile, diagnoseMalformedCell,
   });
 }
 
@@ -342,7 +346,7 @@ export function createOptimadeClient(provider) {
       const cached = { entryId: hits[0].entry_id, uploadId: hits[0].upload_id,
         mainfile: typeof hits[0].mainfile === 'string' ? hits[0].mainfile.slice(0, 240) : null,
         reducedFormula: hitFormula };
-      const loaded = await loadNomadGraphOptimade(provider, cached, { signal, fetchImpl });
+      const loaded = await loadNomadGraphOptimade(provider, cached, { signal, fetchImpl, diagnoseMalformedCell: true });
       if (signal?.aborted) throw signal.reason ?? new DOMException('The selected NOMAD retrieval was cancelled.', 'AbortError');
       return loaded;
     },

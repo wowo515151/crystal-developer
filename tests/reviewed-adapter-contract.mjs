@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 // The original reference fixtures were bound to this historical Git blob.
 // The current contract adds bounded conformer views, force vectors and pair
-// measurements. The original numerical reference cases remain unchanged.
+// measurements, and paired CAFES evidence. The original numerical reference cases remain unchanged.
 export const historicalAdapterContract = Object.freeze({
   commit: '03d4d662a1db6badd9b545ff37770eb4abf774e4',
   blob: '635d7cabaffce9025628a6b193e40985c7dd2a46',
@@ -13,8 +13,8 @@ export const historicalAdapterContract = Object.freeze({
 export function assertReviewedAdapterContract() {
   const text = readFileSync(new URL('../dataviewer/solvers/adapter-contract.mjs', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   const bytes = Buffer.from(text);
-  assert.equal(bytes.length, 44950);
-  assert.equal(createHash('sha256').update(bytes).digest('hex'), 'a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640');
+  assert.equal(bytes.length, 48941);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), '1904c2831c73a47d04bf6ab71e36a6908cd5cc20b1a901ec18533c57b31d8b0e');
   assert.match(text, /function validateForceVectors\(/u);
   assert.match(text, /function validateConformerViews\(/u);
   assert.match(text, /function validatePairMeasurement\(/u);

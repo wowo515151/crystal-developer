@@ -116,6 +116,28 @@ function positiveIndex(value) {
     : 'unavailable';
 }
 
+// Read only fixed own data properties. Never interpolate runner messages, names or stacks.
+function failureCategory(data) {
+  const field = (obj, key) => obj && typeof obj === 'object'
+    ? Object.getOwnPropertyDescriptor(obj, key)?.value : undefined;
+  try {
+    const error = field(field(data, 'details'), 'error') ?? field(data, 'error');
+    const cause = field(error, 'cause') ?? error;
+    if (field(cause, 'code') === 'ERR_ASSERTION') return 'assertion';
+    if (field(cause, 'code') === 'ERR_MODULE_NOT_FOUND') return 'missing-module';
+    if (field(cause, 'code') === 'ENOENT') return 'missing-file';
+    switch (field(error, 'failureType')) {
+      case 'testTimeoutFailure': return 'deadline';
+      case 'cancelledByParent': return 'cancelled';
+      case 'unhandledRejection': return 'unhandled-rejection';
+      case 'uncaughtException': return 'uncaught-exception';
+    }
+    if (cause instanceof TypeError) return 'type';
+    if (cause instanceof RangeError) return 'range';
+  } catch { /* Nonstandard errors receive the same fixed label. */ }
+  return 'unclassified';
+}
+
 export default async function* ownedTestFailureReporter(source) {
   let failuresSeen = 0;
   let failureCountCapped = false;
@@ -137,7 +159,7 @@ export default async function* ownedTestFailureReporter(source) {
     if (file !== null) fields.push(`file=${escapeCommandText(file)}`);
     fields.push(`title=${escapeCommandText(TITLE)}`);
     const fileLabel = file === null ? UNKNOWN_FILE : file;
-    const message = `${TITLE} file=${fileLabel} test-index=${index}`;
+    const message = `${TITLE} file=${fileLabel} test-index=${index} category=${failureCategory(data)}`;
     yield `::error ${fields.join(',')}::${escapeCommandText(message)}\n`;
   }
 
