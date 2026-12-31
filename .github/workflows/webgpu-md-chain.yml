@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-webgpu-md-chain/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'e5217dc3711602556b8c58a150922acbd13840aadbabd38646e6a06c5acd57ec' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'd126d20d1c4567ee753cfe81444869d5158c368d538e28fce61bf7e99e9882d6' ]]
           jq -e '.version == 1 and (.files | length) == 400 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/webgpu-md-chain.yml')
           while IFS= read -r file; do

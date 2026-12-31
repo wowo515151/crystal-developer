@@ -110,7 +110,9 @@ export function verifyCafesQh9GpuPagesProfile(root = rootDefault) {
   for (const needle of ["new URL('./gpujs-qh9-orbital-worker.js', import.meta.url)",
     'maxQueued: 2', 'timeoutMs: 30000', "setTimeout(() => quarantineHost('GPUJS_CLEANUP'), 30000)"])
     if (!host.includes(needle)) fail(`missing bounded host behavior ${needle}`);
-  for (const needle of ["./gpujs-runtime/gpu-browser.min.js", "mode: 'webgpu'", 'dispatchWorkgroups',
+  for (const needle of ["powerPreference: 'low-power'", 'requestIntelAdapter', 'fallback !== false',
+    'if (!selectedAdapters.has(this))', 'if (!await navigator.gpu.requestAdapter())',
+    "./gpujs-runtime/gpu-browser.min.js", "mode: 'webgpu'", 'dispatchWorkgroups',
     'GPUQueue.prototype', 'GPUBuffer.prototype', 'hardwareGainEligible: false', 'fallbackAdapterStatus', 'reported-fallback'])
     if (!worker.includes(needle)) fail(`missing worker runtime binding ${needle}`);
   for (const needle of ["['gansu-rhf-host.mjs', 'gpujs-matmul-host.mjs', 'gpujs-qh9-orbital-host.mjs'",

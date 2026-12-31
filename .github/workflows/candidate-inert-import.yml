@@ -42,7 +42,7 @@ jobs:
           git sparse-checkout init --no-cone
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == aea4370610c7e5e32180cb8bafffda07c89b53bbf9aa9762217467a4e80b0b54 ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 04af8a2df372dccf64d0d3068857535484e09ed01a7a897437184c4861712272 ]]
           paths=("/$profile" /scripts/check-candidate-inert-import.mjs)
           while IFS= read -r file; do
             case "$file" in

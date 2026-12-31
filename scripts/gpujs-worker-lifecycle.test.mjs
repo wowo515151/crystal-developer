@@ -17,7 +17,10 @@ async function scenario(failDestroy) {
     async destroy() { entered = true; await barrier; if (failDestroy) throw Error('fixture'); }
   }
   const self = { GPU, location: { href: 'https://example.invalid/worker.js' }, postMessage: x => messages.push(x) };
-  runInNewContext(source, { self, navigator: { gpu: { requestAdapter: async () => ({}) } },
+  runInNewContext(source, { self, navigator: { gpu: { requestAdapter: async ({ powerPreference }) => {
+    assert.equal(powerPreference, 'low-power');
+    return { info: { vendor: 'intel', isFallbackAdapter: false } };
+  } } },
     GPUComputePassEncoder: Pass, GPUQueue: Queue, GPUBuffer: Buffer, URL, importScripts() {} });
   const done = self.onmessage({ data: { n: 2, a: [[1,2],[3,4]], b: [[5,6],[7,8]] } });
   for (let i = 0; i < 10 && !entered; i++) await Promise.resolve();

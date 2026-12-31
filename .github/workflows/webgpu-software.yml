@@ -52,7 +52,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           [[ "$(sha256sum scripts/verify-webgpu-software.mjs | cut -d' ' -f1)" == 'd1fa0f4e4d46236c10ded3f094896a12f8c1964e1b483bb746e39e4801305cd4' ]]
-          [[ "$(sha256sum scripts/webgpu-environment-page.mjs | cut -d' ' -f1)" == 'b4546dede97b642b3bb22f1f70f34524f54f17550319945db31660ab3a228776' ]]
+          [[ "$(sha256sum scripts/webgpu-environment-page.mjs | cut -d' ' -f1)" == 'f66ebabdc6f689cc2bda469b8ea5c54187d44e77730e1634758f9ddde02caed4' ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
       - name: Probe explicit software Chrome adapter and bounded compute
         env:

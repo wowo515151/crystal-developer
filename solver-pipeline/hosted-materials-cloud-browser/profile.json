@@ -158,7 +158,7 @@
     "dataviewer/solvers/adapters/first-party-pair-distance-histogram-worker.mjs": "c3a0287c8a16966bfd0d1fcd61d7633970a0d4965b2e38eac8bbb7f631de52b1",
     "dataviewer/solvers/adapters/first-party-symmetric-eigen.mjs": "dd0e5f586a17b38b8fb535bde566ac6abb6e015d94164c83ace5a564857700c3",
     "dataviewer/solvers/adapters/gpujs-matmul-host.mjs": "f7cd04a85903a903dd1efbd9dd8f71b2f3d9cc2427df89e617e625c30499c9db",
-    "dataviewer/solvers/adapters/gpujs-matmul-worker.js": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e",
+    "dataviewer/solvers/adapters/gpujs-matmul-worker.js": "0fd51c6841ef5dd41a538ca86a0c710a7f62c9151e6826a73492ef5a5d66c43b",
     "dataviewer/solvers/adapters/molstar-view-contract.mjs": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4",
     "dataviewer/solvers/adapters/openchemlib-adapter.mjs": "c0ef664f5018ca5cb7e044b1eb44425d0c494cf00c716201df5f5854db98308e",
     "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs": "a446edc5e0744b22f22f78cdcd9eaea0b76a905ce561b447501ba6d15bcb600a",

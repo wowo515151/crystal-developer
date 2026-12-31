@@ -429,8 +429,8 @@
     },
     {
       "path": "apps/web/owned-workbench/gpujs-workbench-view.mjs",
-      "sha256": "e6816940f31629349948b7bb623596de1e2952e96c11634e8287166103d5696b",
-      "bytes": 15515
+      "sha256": "d19dfbc8b35c5a781ad7bf76f899f9ac1509258f70a670995d530bfd0e011848",
+      "bytes": 16601
     },
     {
       "path": "apps/web/owned-workbench/heat-spreader-example.mjs",
@@ -838,8 +838,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
-      "sha256": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e",
-      "bytes": 2492
+      "sha256": "0fd51c6841ef5dd41a538ca86a0c710a7f62c9151e6826a73492ef5a5d66c43b",
+      "bytes": 3728
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs",
@@ -2367,7 +2367,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "449704baeb14e84181a31faa06c4bd0b4a36d8e7a498a58d5e8c97476399e243",
+      "sha256": "ca305ebce6c2ebb559fd639e6f924ea9969383eaca160f4676062f9b16c86732",
       "bytes": 81111
     },
     {

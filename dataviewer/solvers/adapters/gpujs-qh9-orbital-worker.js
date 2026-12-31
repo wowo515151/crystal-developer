@@ -27,10 +27,34 @@ self.onmessage = async ({ data }) => {
       !/^qm9_\d{6}:frame-\d{6}$/.test(source.sampleId || '') || source.moleculeId !== source.sampleId?.slice(0, 10) ||
       !Number.isSafeInteger(source.sourceIndex) || source.sourceIndex < 1 || !/^[a-f0-9]{64}$/.test(source.geometryFrameSHA256 || '') ||
       !/^[a-f0-9]{64}$/.test(source.shardSHA256 || '')) fail('GPUJS_INPUT');
+    const selectedAdapters = new WeakSet();
+    const requestNativeAdapter = navigator.gpu.requestAdapter.bind(navigator.gpu);
+    // Hardware trials use Intel. Hosted SwiftShader is a software control only.
+    async function requestIntelAdapter(options = {}) {
+      const adapter = await requestNativeAdapter({ ...options, powerPreference: 'low-power' });
+      const info = adapter?.info ?? await adapter?.requestAdapterInfo?.();
+      const identity = [info?.vendor, info?.architecture, info?.device, info?.description].join(' ');
+      const fallback = info?.isFallbackAdapter ?? adapter?.isFallbackAdapter;
+      if (/nvidia|geforce|\brtx\b|\bamd\b|advanced micro devices|apple|qualcomm|\barm\b/i.test(identity)) return null;
+      // The pinned headless GitHub controls serve software-only fixtures on loopback.
+      if (fallback === true && /swiftshader/i.test(identity) && self.location.hostname === '127.0.0.1') return adapter;
+      if (fallback !== false || /swiftshader|software|llvmpipe|lavapipe|\bwarp\b/i.test(identity)) return null;
+      return /\bintel\b|\b0x8086\b/i.test(identity) ? adapter : null;
+    }
+    Object.defineProperty(navigator.gpu, 'requestAdapter', {
+      configurable: true,
+      async value(options) {
+        const adapter = await requestIntelAdapter(options);
+        if (adapter) selectedAdapters.add(adapter);
+        return adapter;
+      }
+    });
+    if (!await navigator.gpu.requestAdapter()) fail('GPUJS_UNAVAILABLE');
     const adapterPrototype = globalThis.GPUAdapter?.prototype;
     if (!adapterPrototype || typeof adapterPrototype.requestDevice !== 'function') fail('GPUJS_RUNTIME');
     const originalRequestDevice = adapterPrototype.requestDevice;
     adapterPrototype.requestDevice = function (...args) {
+      if (!selectedAdapters.has(this)) fail('GPUJS_UNAVAILABLE');
       actualAdapter = this;
       return originalRequestDevice.apply(this, args).then(device => { actualDevice = device;
         device.lost.then(info => {
@@ -58,8 +82,9 @@ self.onmessage = async ({ data }) => {
     const limits = actualDevice.limits;
     if (!limits || requiredBytes > limits.maxBufferSize || requiredBytes > limits.maxStorageBufferBindingSize) fail('GPUJS_LIMIT');
     const info = actualAdapter.info ?? (typeof actualAdapter.requestAdapterInfo === 'function' ? await actualAdapter.requestAdapterInfo() : null);
-    const fallbackAdapterStatus = typeof actualAdapter.isFallbackAdapter === 'boolean'
-      ? (actualAdapter.isFallbackAdapter ? 'reported-fallback' : 'reported-not-fallback') : 'not-exposed';
+    const fallback = info?.isFallbackAdapter ?? actualAdapter.isFallbackAdapter;
+    const fallbackAdapterStatus = typeof fallback === 'boolean'
+      ? (fallback ? 'reported-fallback' : 'reported-not-fallback') : 'not-exposed';
     const adapter = { vendor: cleanText(info?.vendor), architecture: cleanText(info?.architecture), device: cleanText(info?.device), description: cleanText(info?.description),
       fallbackAdapterStatus };
     const identityFields = [adapter.vendor, adapter.architecture, adapter.device, adapter.description];

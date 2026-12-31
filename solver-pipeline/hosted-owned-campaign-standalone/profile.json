@@ -451,8 +451,8 @@
     },
     {
       "path": "apps/web/owned-workbench/gpujs-workbench-view.mjs",
-      "gitBlob": "fb97f01a237218f7961d04191792a0c66c1dd7d0",
-      "sha256": "e6816940f31629349948b7bb623596de1e2952e96c11634e8287166103d5696b"
+      "gitBlob": "dd7b5511a43c25b95a2ec4261ce9348a47d2e92d",
+      "sha256": "d19dfbc8b35c5a781ad7bf76f899f9ac1509258f70a670995d530bfd0e011848"
     },
     {
       "path": "apps/web/owned-workbench/heat-spreader-example.mjs",
@@ -852,8 +852,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
-      "gitBlob": "acdc1e012732c8ec2727f190929f567e9d51965f",
-      "sha256": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e"
+      "gitBlob": "0cff3e01a1ce010b2af0df0c31148984f5afd014",
+      "sha256": "0fd51c6841ef5dd41a538ca86a0c710a7f62c9151e6826a73492ef5a5d66c43b"
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs",
@@ -2402,8 +2402,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "1e746c1077ebe528f565720fad9da9d2d5ecfcc2",
-      "sha256": "449704baeb14e84181a31faa06c4bd0b4a36d8e7a498a58d5e8c97476399e243",
+      "gitBlob": "07968432b996464a0bc637364d1a22ee735c5748",
+      "sha256": "ca305ebce6c2ebb559fd639e6f924ea9969383eaca160f4676062f9b16c86732",
       "bytes": 81111
     },
     {

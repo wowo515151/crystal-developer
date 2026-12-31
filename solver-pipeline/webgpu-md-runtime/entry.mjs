@@ -22,7 +22,34 @@ async function evaluateBounded(request, inputSHA256, signal) {
   let ctx, state, neighbors, pair, scope = false;
   const cancelled = () => { if (signal?.aborted) throw new DOMException('Cancelled','AbortError'); };
   try {
-    cancelled(); ctx = await WebGPUContext.create(); cancelled();
+    cancelled();
+    if (Object.hasOwn(navigator.gpu, 'requestAdapter')) throw Error('GPU_BUSY');
+    const selectedAdapters = new WeakSet();
+    const requestNativeAdapter = navigator.gpu.requestAdapter.bind(navigator.gpu);
+    // Hardware trials use Intel. Hosted SwiftShader is a software control only.
+    async function requestIntelAdapter(options = {}) {
+      const adapter = await requestNativeAdapter({ ...options, powerPreference: 'low-power' });
+      const info = adapter?.info ?? await adapter?.requestAdapterInfo?.();
+      const identity = [info?.vendor, info?.architecture, info?.device, info?.description].join(' ');
+      const fallback = info?.isFallbackAdapter ?? adapter?.isFallbackAdapter;
+      if (/nvidia|geforce|\brtx\b|\bamd\b|advanced micro devices|apple|qualcomm|\barm\b/i.test(identity)) return null;
+      // The pinned headless GitHub controls serve software-only fixtures on loopback.
+      if (fallback === true && /swiftshader/i.test(identity) && self.location.hostname === '127.0.0.1') return adapter;
+      if (fallback !== false || /swiftshader|software|llvmpipe|lavapipe|\bwarp\b/i.test(identity)) return null;
+      return /\bintel\b|\b0x8086\b/i.test(identity) ? adapter : null;
+    }
+    Object.defineProperty(navigator.gpu, 'requestAdapter', {
+      configurable: true,
+      async value(options) {
+        const adapter = await requestIntelAdapter(options);
+        if (adapter) selectedAdapters.add(adapter);
+        return adapter;
+      }
+    });
+    try { ctx = await WebGPUContext.create(); }
+    finally { delete navigator.gpu.requestAdapter; }
+    if (!selectedAdapters.has(ctx.adapter)) throw Error('WEBGPU_UNAVAILABLE');
+    cancelled();
     const n=request.particles.length;
     const limits=ctx.device.limits;
     // Fixed bounded allocations include a complete N-by-N neighbor list.

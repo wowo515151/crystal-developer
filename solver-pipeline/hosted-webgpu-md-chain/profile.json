@@ -423,9 +423,9 @@
     },
     {
       "path": "apps/web/owned-workbench/gpujs-workbench-view.mjs",
-      "gitBlob": "7ec9b5cceaaf01caa167be6fe5787955933658d9",
-      "sha256": "8dfe4f0cfd48d0400d3baf1a340dafa27c894c033196a651a22ad0102d1e0391",
-      "bytes": 10383
+      "gitBlob": "dd7b5511a43c25b95a2ec4261ce9348a47d2e92d",
+      "sha256": "d19dfbc8b35c5a781ad7bf76f899f9ac1509258f70a670995d530bfd0e011848",
+      "bytes": 16601
     },
     {
       "path": "apps/web/owned-workbench/heat-spreader-example.mjs",
@@ -969,9 +969,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
-      "gitBlob": "acdc1e012732c8ec2727f190929f567e9d51965f",
-      "sha256": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e",
-      "bytes": 2492
+      "gitBlob": "0cff3e01a1ce010b2af0df0c31148984f5afd014",
+      "sha256": "0fd51c6841ef5dd41a538ca86a0c710a7f62c9151e6826a73492ef5a5d66c43b",
+      "bytes": 3728
     },
     {
       "path": "dataviewer/solvers/adapters/lammps-lj-contract.mjs",
@@ -2259,9 +2259,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "c8eea140b56927d1cb1ae274e9b1a81cf3a66c48",
-      "sha256": "9482b8cd72d18b87b02690861f758ad18b6ae019cd72d8c014e9f6d9e1f2fd71",
-      "bytes": 58594
+      "gitBlob": "07968432b996464a0bc637364d1a22ee735c5748",
+      "sha256": "ca305ebce6c2ebb559fd639e6f924ea9969383eaca160f4676062f9b16c86732",
+      "bytes": 81111
     },
     {
       "path": "scripts/run-genuine-chain-b-choice-lineage-phase.mjs",
@@ -2385,9 +2385,9 @@
     },
     {
       "path": "solver-pipeline/webgpu-md-runtime/entry.mjs",
-      "gitBlob": "1d2abecc3f515aac0e60e3d2af4eb668ae405229",
-      "sha256": "d6fa93caace255574166262ff0efc9c46625af95f6226fffe6999f82b0dbeee7",
-      "bytes": 4138
+      "gitBlob": "ba73644a83b6e28029cba6403606a23f17f09a9c",
+      "sha256": "5c56c1b1e27af91abb92e1c46442e7c3c565361efed1f1e652845702f0911088",
+      "bytes": 5763
     },
     {
       "path": "solver-pipeline/webgpu-md-runtime/fixture-coverage.mjs",

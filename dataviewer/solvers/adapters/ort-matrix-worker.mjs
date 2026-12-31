@@ -13,7 +13,21 @@ self.addEventListener('message', async ({ data }) => {
     };
     if (request.provider === 'webgpu') {
       code = 'ORT_ADAPTER';
-      adapter = await navigator.gpu?.requestAdapter();
+      const requestNativeAdapter = navigator.gpu.requestAdapter.bind(navigator.gpu);
+      // Hardware trials use Intel. Hosted SwiftShader is a software control only.
+      async function requestIntelAdapter(options = {}) {
+        const adapter = await requestNativeAdapter({ ...options, powerPreference: 'low-power' });
+        const info = adapter?.info ?? await adapter?.requestAdapterInfo?.();
+        const identity = [info?.vendor, info?.architecture, info?.device, info?.description].join(' ');
+        const fallback = info?.isFallbackAdapter ?? adapter?.isFallbackAdapter;
+        if (/nvidia|geforce|\brtx\b|\bamd\b|advanced micro devices|apple|qualcomm|\barm\b/i.test(identity)) return null;
+        // The pinned headless GitHub controls serve software-only fixtures on loopback.
+        if (fallback === true && /swiftshader/i.test(identity) && self.location.hostname === '127.0.0.1') return adapter;
+        if (fallback !== false || /swiftshader|software|llvmpipe|lavapipe|\bwarp\b/i.test(identity)) return null;
+        return /\bintel\b|\b0x8086\b/i.test(identity) ? adapter : null;
+      }
+      Object.defineProperty(navigator.gpu, 'requestAdapter', { value: requestIntelAdapter, configurable: true });
+      adapter = await navigator.gpu.requestAdapter();
       if (!adapter) throw Error();
       code = 'ORT_DEVICE';
       const prototype = GPUComputePassEncoder.prototype, dispatch = prototype.dispatchWorkgroups;

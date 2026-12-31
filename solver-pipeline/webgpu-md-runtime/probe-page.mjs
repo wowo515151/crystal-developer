@@ -52,7 +52,7 @@ try {
   report.stage='adapter';
   if(!navigator.gpu) report.stage='no-api';
   else {
-    const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+    const adapter=await navigator.gpu.requestAdapter({powerPreference:'low-power'});
     if(!adapter) report.stage='no-adapter';
     else {
       const info=adapter.info;

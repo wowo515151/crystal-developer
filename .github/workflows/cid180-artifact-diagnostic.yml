@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-cid180-artifact-diagnostic/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '01d5f199e0d6e6a53f7da9142d69ebd94cd774dba84a8bbae980597b70173d24' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'aa5377ceb676ab92544a2026f7d7a88336e3c581bb563efff56eb0f4e5bebf9a' ]]
           jq -e '.version == 1 and (.files | length) == 410 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/cid180-artifact-diagnostic.yml')
           while IFS= read -r file; do

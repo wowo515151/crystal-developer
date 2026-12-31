@@ -167,7 +167,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/jax-webgpu-worker.mjs",
-      "sha256": "71a53c6af2f9d9a7bf29f8735167eb5b8d24d09acac76ffa0646bc593f5f60fa"
+      "sha256": "690c77c95290af72ad60a7e9e5466538d13f695bc03af1c1a3a0e63d4329fa90"
     },
     {
       "path": "dataviewer/solvers/adapters/lammps-dispatcher.mjs",

@@ -169,9 +169,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js",
-      "gitBlob": "8daf833119c65f1fe2a078363dbc289ebb6d457c",
-      "sha256": "e7b628301b8990ecde1c63df1632faa8b8b35f557a5eac072775a1a3b99b3de3",
-      "bytes": 7661
+      "gitBlob": "f72b0533a0cc35228e531f858dafa8d8ce34862b",
+      "sha256": "7b4e69fcdb41088727172b1a8ee0f852c5cb23edc7a36a83dcec1917df012756",
+      "bytes": 9232
     },
     {
       "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",

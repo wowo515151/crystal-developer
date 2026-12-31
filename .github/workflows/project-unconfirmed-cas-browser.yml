@@ -49,7 +49,7 @@ jobs:
           profile='solver-pipeline/hosted-project-unconfirmed-cas-browser/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '29282cccb964ce2d59161899e7cb9666b437a3ab7dae25e507ad83cef90a85d1' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '37a9377f171199744e232d59f924bd539259b2ef7939dccde2be1dee00a08f9c' ]]
           jq -e '.version == 1 and (.files | length) == 354 and (.assets | length) == 24' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do

@@ -463,8 +463,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
-      "gitBlob": "d001b32b11c9767d4eb64033e95eb8f43d5b019e",
-      "sha256": "6c641dafe9c0563c954c6c12a76af51da1ed4d45d6f5b499e807a6e8ec8cfdf7"
+      "gitBlob": "0cff3e01a1ce010b2af0df0c31148984f5afd014",
+      "sha256": "0fd51c6841ef5dd41a538ca86a0c710a7f62c9151e6826a73492ef5a5d66c43b"
     },
     {
       "path": "dataviewer/solvers/adapters/highs-lp-contract.mjs",
@@ -523,8 +523,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/jax-webgpu-worker.mjs",
-      "gitBlob": "4cd6732222c14a1e65cd753d1157554a6d5d62d7",
-      "sha256": "71a53c6af2f9d9a7bf29f8735167eb5b8d24d09acac76ffa0646bc593f5f60fa"
+      "gitBlob": "97b244f06d1c5cd21265c772acccd795a62453db",
+      "sha256": "690c77c95290af72ad60a7e9e5466538d13f695bc03af1c1a3a0e63d4329fa90"
     },
     {
       "path": "dataviewer/solvers/adapters/lammps-dispatcher.mjs",
@@ -698,8 +698,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/ort-matrix-worker.mjs",
-      "gitBlob": "df7a4c6d1b15b307f1a3b0857fd44232ad3a665d",
-      "sha256": "9ffbc38abf41f5665f8d344d1ec6f7e96c6a3f95b1e1cabaab97c3998ff87a9c"
+      "gitBlob": "debf1d1d244bb2f79812fdd66a08929b7c688e7f",
+      "sha256": "8b6fdaf735726eb70092dd889c3951b2e94756acb0d55aea05cba0f6a166ebd3"
     },
     {
       "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-adapter.mjs",

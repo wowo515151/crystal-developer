@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-cid180-field-phases/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'a926a0ef4c137d1fcfab1866aaa22b5a49ebff2824d23531dbb3f146ec759734' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '572eb17f172a71f8473c95b54f076459d63e2136e4f4bab625768123b5b258f9' ]]
           jq -e '.version == 1 and (.files | length) == 429 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/cid180-field-phases.yml')
           while IFS= read -r file; do

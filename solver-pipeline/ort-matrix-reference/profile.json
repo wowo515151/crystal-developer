@@ -255,7 +255,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/ort-matrix-worker.mjs",
-      "sha256": "9ffbc38abf41f5665f8d344d1ec6f7e96c6a3f95b1e1cabaab97c3998ff87a9c"
+      "sha256": "8b6fdaf735726eb70092dd889c3951b2e94756acb0d55aea05cba0f6a166ebd3"
     },
     {
       "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-adapter.mjs",

@@ -53,18 +53,23 @@ export function mountBrowserComputeCheck(root, signal, env = globalThis) {
               signal.addEventListener('abort', cancel, { once: true });
               timer = setTimeout(cancel, 3000);
             });
-            const adapter = await Promise.race([api.requestAdapter(), deadline]);
+            const adapter = await Promise.race([api.requestAdapter({ powerPreference: 'low-power' }), deadline]);
             if (signal.aborted) return;
             if (adapter === timeout) gpu = 'Adapter check timed out. Availability is unknown.';
             else if (!adapter) gpu = 'The browser returned no WebGPU adapter.';
             else {
-              const fallback = adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter;
-              gpu = fallback === true ? 'The browser reported a fallback adapter.'
-                : fallback === false ? 'The browser reported a non-fallback adapter.'
-                : 'Adapter found. The browser did not classify it.';
+              const info = adapter.info;
+              const identity = ['vendor', 'architecture', 'device', 'description']
+                .map(key => typeof info?.[key] === 'string' ? info[key] : '').join(' ').trim().toLowerCase();
+              const fallback = info?.isFallbackAdapter ?? adapter.isFallbackAdapter;
+              const intel = /\bintel\b|0x8086/u.test(identity);
+              const conflictingVendor = /nvidia|geforce|\brtx\b|\bamd\b|advanced micro devices|apple|qualcomm|\barm\b|imagination|swiftshader|llvmpipe|lavapipe|software|\bwarp\b/u.test(identity);
+              gpu = intel && !conflictingVendor && fallback === false
+                ? 'Low-power preference returned a reported Intel non-fallback adapter. The preference is advisory; this report does not establish hardware speed or qualification.'
+                : 'Intel GPU unavailable or unverified: the browser did not report a clearly identified Intel non-fallback adapter. No RTX or software fallback is accepted for this trial.';
             }
           }
-        } catch { gpu = 'The browser could not complete the adapter check.'; }
+        } catch { gpu = 'Intel GPU unavailable or unverified: the low-power adapter check failed or returned unsupported identity metadata. No RTX or software fallback is accepted for this trial.'; }
       }
       if (signal.aborted) return;
       output.textContent = [
@@ -121,10 +126,10 @@ export function mountGpuJsWorkbench(container, { save, list, changed }) {
   const root = document.createElement('section');
   root.setAttribute('data-gpujs-workbench', ''); root.setAttribute('data-independent-chain-view', '');
   root.innerHTML = `<h2>Bounded GPU matrix product</h2>
-    <p>Dimensionless square matrices, size 2–8, entries within ±16. The fixed browser GPU.js worker checks its WebGPU adapter and f32 reference. Availability is preliminary.</p>
+    <p>Dimensionless square matrices, size 2–8, entries within ±16. The worker requests a low-power Intel adapter and refuses non-Intel, software, fallback, or ambiguous adapters. The low-power hint is advisory, and reported adapter identity is not hardware qualification. RTX cards remain available for your other work.</p>
     <details>
       <summary>Browser support for workers and graphics</summary>
-      <p>Check the current page for worker support, shared memory and a WebGPU adapter. The check stays in this tab and does not run a study. Adapter classification alone cannot establish hardware speed or numerical accuracy.</p>
+      <p>Check the current page for worker support, shared memory and a clearly reported Intel non-fallback WebGPU adapter using a low-power preference. The check stays in this tab and does not run a study. The preference is advisory, and adapter classification alone cannot establish hardware speed or numerical accuracy.</p>
       <button data-part="check-compute" type="button">Check browser features</button>
       <pre data-part="compute-report" role="status" aria-live="polite"></pre>
     </details>

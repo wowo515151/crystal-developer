@@ -2,7 +2,22 @@
 self.onmessage = async ({ data }) => {
   let gpu, response;
   try {
-    if (!navigator.gpu || !await navigator.gpu.requestAdapter()) throw Error('GPUJS_UNAVAILABLE');
+    if (!navigator.gpu) throw Error('GPUJS_UNAVAILABLE');
+    const requestNativeAdapter = navigator.gpu.requestAdapter.bind(navigator.gpu);
+    // Hardware trials use Intel. Hosted SwiftShader is a software control only.
+    async function requestIntelAdapter(options = {}) {
+      const adapter = await requestNativeAdapter({ ...options, powerPreference: 'low-power' });
+      const info = adapter?.info ?? await adapter?.requestAdapterInfo?.();
+      const identity = [info?.vendor, info?.architecture, info?.device, info?.description].join(' ');
+      const fallback = info?.isFallbackAdapter ?? adapter?.isFallbackAdapter;
+      if (/nvidia|geforce|\brtx\b|\bamd\b|advanced micro devices|apple|qualcomm|\barm\b/i.test(identity)) return null;
+      // The pinned headless GitHub controls serve software-only fixtures on loopback.
+      if (fallback === true && /swiftshader/i.test(identity) && self.location.hostname === '127.0.0.1') return adapter;
+      if (fallback !== false || /swiftshader|software|llvmpipe|lavapipe|\bwarp\b/i.test(identity)) return null;
+      return /\bintel\b|\b0x8086\b/i.test(identity) ? adapter : null;
+    }
+    Object.defineProperty(navigator.gpu, 'requestAdapter', { value: requestIntelAdapter, configurable: true });
+    if (!await navigator.gpu.requestAdapter()) throw Error('GPUJS_UNAVAILABLE');
     const n = data?.n;
     if (!Number.isInteger(n) || n < 2 || n > 8 || ![data.a, data.b].every(m =>
       Array.isArray(m) && m.length === n && m.every(r => Array.isArray(r) && r.length === n

@@ -720,8 +720,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
-      "sha256": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e",
-      "bytes": 2492
+      "sha256": "0fd51c6841ef5dd41a538ca86a0c710a7f62c9151e6826a73492ef5a5d66c43b",
+      "bytes": 3728
     },
     {
       "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",

@@ -4,7 +4,8 @@ const safe = value => typeof value === 'string' ? value.replace(/[^a-zA-Z0-9 ._+
 let device;
 try {
   if (navigator.gpu) {
-    const adapter = await navigator.gpu.requestAdapter();
+    // Only the hosted software control may allocate a device on this page.
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'low-power' });
     if (adapter) {
       report.adapter = true;
       const info = adapter.info;
@@ -13,6 +14,7 @@ try {
       for (const key of ['maxBufferSize','maxComputeWorkgroupSizeX','maxComputeInvocationsPerWorkgroup','maxStorageBufferBindingSize']) {
         const n = adapter.limits[key]; if (Number.isSafeInteger(n) && n >= 0) report.limits[key] = n;
       }
+      if (report.info.fallback !== true || !/swiftshader/i.test(Object.values(report.info).join(' '))) throw Error();
       device = await adapter.requestDevice(); report.device = true;
       device.pushErrorScope('validation');
       const input = device.createBuffer({size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC});
