@@ -151,9 +151,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs",
-      "gitBlob": "68b4ecf67da86e43780a7f4589ab446b82b8fb36",
-      "sha256": "dae1d568ef0805a50f660a6f77591b77586056dc7bc2294edb6156c0e9caebee",
-      "bytes": 26378
+      "gitBlob": "5a01acdcadf5c23d2238b6db60d5ea5120b72701",
+      "sha256": "6ea31385445672f4894a0d7b3b36b70772925c01e24dd2445c3b0794bd694fad",
+      "bytes": 26797
     },
     {
       "path": "dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs",
@@ -288,10 +288,22 @@
       "bytes": 7226
     },
     {
+      "path": "scripts/version-dataviewer-assets.mjs",
+      "gitBlob": "819cecccf947fbe6e51066e132345f615048aa03",
+      "sha256": "7ac4d7ce4825d060d277ac33d7fbb83bc7be79a48d1b0b88bf76c070eb007544",
+      "bytes": 1583
+    },
+    {
       "path": "tests/cafes-grid-receipt.test.mjs",
       "gitBlob": "a3153d0da123d87df95983bd38256c21807665df",
       "sha256": "da8e8071f14f738415b11679d86a39803c14de39369e8012426e3e9a78500634",
       "bytes": 34174
+    },
+    {
+      "path": "tests/cafes-pages-route.test.mjs",
+      "gitBlob": "61d3a762bd31b73f7b00883b0315f656d66243fc",
+      "sha256": "52d3a4190abd0757db14062c48e8c54963bc5876f8ad08884abe4898de77ce0b",
+      "bytes": 4981
     }
   ]
 }

@@ -309,14 +309,23 @@ export async function loadCafesQh9DeploymentEvidence({ fetchImpl = globalThis.fe
     || inventory.value?.source?.commit !== sourceCommit || artifacts.some(value => value === null)) {
     throw Object.assign(Error('DEPLOYMENT_EVIDENCE_INVALID'), { code: 'DEPLOYMENT_EVIDENCE_INVALID' });
   }
-  const moduleArtifact = artifacts.find(row => row.path === requiredPaths[0]);
-  const workerArtifact = artifacts.find(row => row.path === requiredPaths[1]);
-  if (!moduleUrl || !workerUrl || new URL(moduleUrl).href !== new URL(moduleArtifact.path, base).href
-    || new URL(workerUrl).href !== new URL(workerArtifact.path, base).href)
+  // Pages stamps the dynamic import and the worker constructor with the
+  // same commit. Plain inventory paths identify bytes, not the module URLs.
+  const entries = [moduleUrl, workerUrl].map((url, i) => {
+    const asset = artifacts[i];
+    return { asset, url: url && new URL(url).href, plain: new URL(asset.path, base).href };
+  });
+  const suffix = '?v=' + sourceCommit;
+  const versioned = entries.every(entry => entry.url === entry.plain + suffix);
+  if (!versioned && !entries.every(entry => entry.url === entry.plain))
     throw Object.assign(Error('DEPLOYMENT_EVIDENCE_INVALID'), { code: 'DEPLOYMENT_EVIDENCE_INVALID' });
-  // Check every listed dependency before retaining its digest in the receipt.
-  await Promise.all(artifacts.map(asset =>
-    verifyAsset(fetchImpl, new URL(asset.path, base), asset, locationRef.origin, signal)));
+  // A cache may serve different bytes for the stamped request. Check the
+  // exact pair as well as every canonical file bound by the inventory.
+  const checks = artifacts.map(asset =>
+    verifyAsset(fetchImpl, new URL(asset.path, base), asset, locationRef.origin, signal));
+  if (versioned) for (const {asset,url} of entries)
+    checks.push(verifyAsset(fetchImpl, url, asset, locationRef.origin, signal));
+  await Promise.all(checks);
   return Object.freeze({ origin: locationRef.origin, sourceCommit, releaseId: release.value.releaseId ?? null,
     releasePath: 'site-release.json', releaseSHA256: releaseHash, inventoryPath: 'site-inventory.json',
     inventorySHA256: inventoryHash, inventoryBindsRelease: true, artifacts,
