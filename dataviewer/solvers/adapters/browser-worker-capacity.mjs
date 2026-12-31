@@ -6,7 +6,14 @@ const queue = [];
 const active = new Map();
 let nextId = 0, admitted = 0, released = 0, cancelled = 0;
 
-const failure = code => Object.assign(new Error(code), { code });
+// Keep the lease code for schedulers and the browser abort name for callers
+// that cancel before the adapter has installed its own abort handler.
+function failure(code) {
+  const error = new Error(code);
+  error.code = code;
+  if (code === 'CANCELLED') error.name = 'AbortError';
+  return error;
+}
 const owners = new Set(['chain-b-captured', 'histogram', 'openchemlib-mmff94', 'pubchem-mmff94-batch', 'cafes-qh9-orbital']);
 
 export function browserWorkerCapacitySnapshot() {

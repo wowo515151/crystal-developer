@@ -70,7 +70,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(sha256sum solver-pipeline/hosted-cafes-qh9-gpujs-pages/profile.json | cut -d ' ' -f 1)" == '18e364c64156a8e0cbbe04575446b4d19c3ed9673b9aa5be9c3179d3a51c582a' ]]
+          [[ "$(sha256sum solver-pipeline/hosted-cafes-qh9-gpujs-pages/profile.json | cut -d ' ' -f 1)" == '7739c16f9011d83fe230538cbfff152ae4e9c7f12b55ef906e399a9808f62fb7' ]]
           [[ "$(sha256sum scripts/verify-cafes-qh9-gpujs-pages-profile.mjs | cut -d ' ' -f 1)" == '6ddf49b2bbd268f67a57def09c2286d1c72a102b87b3ee684b490d4ae5e2dde7' ]]
           node scripts/verify-cafes-qh9-gpujs-pages-profile.mjs
           node --test tests/cafes-grid-receipt.test.mjs

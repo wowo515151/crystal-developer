@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { acquireBrowserWorkerSlot, browserWorkerCapacitySnapshot, runBrowserWorkerUntilSettled }
+import { acquireBrowserWorkerSlot, browserWorkerCapacitySnapshot, runBrowserWorkerUntilSettled, startBrowserWorkerTask }
   from '../dataviewer/solvers/adapters/browser-worker-capacity.mjs';
 
 const owner = 'cafes-qh9-orbital';
@@ -9,6 +9,34 @@ function occupancy(active, queued, orbital) {
   assert.deepEqual([snap.capacity, snap.active, snap.queued, snap.owners[owner]], [2, active, queued, orbital]);
   assert.equal(snap.admitted - snap.released, active);
 }
+
+test('Clear and replacement abort before posting work, including while waiting for capacity', async () => {
+  const called = () => assert.fail('a retired selection cannot start a worker');
+  const ownerId = 'openchemlib-mmff94';
+  const expected = { name:'AbortError', code:'CANCELLED' };
+  const cancelled = new AbortController();
+  cancelled.abort();
+  await assert.rejects(acquireBrowserWorkerSlot(ownerId, cancelled.signal), expected);
+  for (const blocked of [false,true]) {
+    const leases = [];
+    try {
+      if (blocked) {
+        leases.push(await acquireBrowserWorkerSlot('histogram'));
+        leases.push(await acquireBrowserWorkerSlot('chain-b-captured'));
+      }
+      const controller = new AbortController();
+      const task = startBrowserWorkerTask(ownerId,controller.signal,called);
+      occupancy(blocked ? 2 : 1,blocked ? 1 : 0,0);
+      controller.abort();
+      await assert.rejects(task.result, expected);
+      await task.settled;
+      occupancy(leases.length,0,0);
+    } finally {
+      for (const lease of leases) lease.release();
+    }
+  }
+  occupancy(0,0,0);
+});
 
 test('two other owners block orbital admission and abort removes only its waiter', async () => {
   const histogram = await acquireBrowserWorkerSlot('histogram');

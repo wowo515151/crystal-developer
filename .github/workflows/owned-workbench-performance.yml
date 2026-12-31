@@ -48,7 +48,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'f2272d656f3c30c0b40a239a98a4bf04207a48c2433c8da8fa76217e20d69c53' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '972d141d23c47f3ca6ae77430e253aed5562ab608f4a5358020e216584ea2de7' ]]
           jq -e '.version == 1 and .scope == "owned-workbench-performance" and (.files | length) == 486 and (.assets | length) == 25' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do

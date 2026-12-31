@@ -775,8 +775,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/browser-worker-capacity.mjs",
-      "sha256": "01249d0abdc4e77100fa2d1af097f4c45f26daf5531931ef0ae8c0d972ed7023",
-      "bytes": 6568
+      "sha256": "017ac500e637e9f0fbb41f6d5f6f606a6984e34a08c7fd50039f4a6d6dd01459",
+      "bytes": 6802
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
@@ -2390,9 +2390,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "65aec7cf0c3f218c5754355aeb145eac430beabd957d41f2e06773aa7e80d604",
+      "sha256": "449704baeb14e84181a31faa06c4bd0b4a36d8e7a498a58d5e8c97476399e243",
       "bytes": 81111,
-      "gitBlob": "c75e14fe51886a87b495a283d8d318b205c8dfe8"
+      "gitBlob": "1e746c1077ebe528f565720fad9da9d2d5ecfcc2"
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",

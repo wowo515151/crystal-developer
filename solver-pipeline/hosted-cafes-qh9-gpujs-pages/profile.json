@@ -145,9 +145,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/browser-worker-capacity.mjs",
-      "sha256": "01249d0abdc4e77100fa2d1af097f4c45f26daf5531931ef0ae8c0d972ed7023",
-      "bytes": 6568,
-      "gitBlob": "1c39fa0aa12bce91ddeca094999cd844483e8475"
+      "sha256": "017ac500e637e9f0fbb41f6d5f6f606a6984e34a08c7fd50039f4a6d6dd01459",
+      "bytes": 6802,
+      "gitBlob": "e3474efc1d538a2aed761e6261c902add4d00e9d"
     },
     {
       "path": "dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs",
