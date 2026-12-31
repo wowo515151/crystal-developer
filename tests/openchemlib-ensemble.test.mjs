@@ -206,12 +206,24 @@ test('actual owned worker metrics satisfy the hosted ensemble checker with fake 
   const finite = (value, label) => { assert.equal(Number.isFinite(value), true, `${label} must be finite`); return value; };
   const parseXyz = new Function('assert', 'finite', `${checkerText.slice(parseStart, parseEnd)}; return parseXyz;`)(assert, finite);
   const checkResult = new Function('assert', 'finite', 'parseXyz', `${checkerText.slice(helperStart, helperEnd)}; return assertOpenChemLibEnsembleResult;`)(assert, finite, parseXyz);
-  let messageHandler;
-  let posted;
-  const self = {
-    addEventListener(type, handler) { assert.equal(type, 'message'); messageHandler = handler; },
-    postMessage(message) { posted = message; },
-  };
+  // Browser workers deliver a structured clone in the receiving realm.
+  // Passing VM objects directly leaves the worker's prototypes on provenance.
+  function receiver() {
+    let listener, reply;
+    const port = {
+      addEventListener(type, handler) { assert.equal(type, 'message'); listener = handler; },
+      postMessage(message) { reply = structuredClone(message); },
+    };
+    return {
+      port,
+      async run(data) {
+        assert.equal(typeof listener, 'function');
+        await listener({ data });
+        return reply;
+      },
+    };
+  }
+  const normal = receiver();
   let transformed = workerText
     .replace(/^import \* as OCL from .*;\r?$/mu, 'const OCL = globalThis.__fakeOCL;')
     .replace(/^import \{ runOpenChemLibSingle, openChemLibXyz as xyzFor \} from .*;\r?$/mu,
@@ -222,12 +234,12 @@ test('actual owned worker metrics satisfy the hosted ensemble checker with fake 
     .replace('    await initialize();', '    await Promise.resolve(); // Test seam: skip resource registration for fake OCL.');
   assert.doesNotMatch(transformed, /^import /mu, 'worker imports are replaced only in the owned-text test seam');
   const fakeOCL = stubOCL({ heavyAtoms: 7, energyBySeed: { 1: -1, 2: -2 } });
-  runInNewContext(transformed, { self, __fakeOCL: fakeOCL,
+  runInNewContext(transformed, { self: normal.port, __fakeOCL: fakeOCL,
     __fakeSingle: { openChemLibXyz }, __fakeCore: { runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount } });
-  assert.equal(typeof messageHandler, 'function');
-  await messageHandler({ data: { smiles: 'CCO', maxIterations: 1000, forceFieldTable: 'MMFF94', conformerCount: 2 } });
+  const posted = await normal.run({ smiles: 'CCO', maxIterations: 1000, forceFieldTable: 'MMFF94', conformerCount: 2 });
   assert.equal(posted?.ok, true, posted?.error || 'the owned worker must produce a result');
   const result = posted.result;
+  assert.equal(Object.getPrototypeOf(result.provenance), Object.prototype);
   const contract = checkResult(result, 'fake owned-worker output');
   assert.equal(contract.selectedSeed, 2);
   for (const seed of [1, 2]) {
@@ -285,15 +297,11 @@ test('actual owned worker metrics satisfy the hosted ensemble checker with fake 
   mismatchedSelection.metrics.find(item => item.label === 'Selected energy change').value += 1;
   assert.throws(() => checkResult(mismatchedSelection, 'selected metric mismatch'), /matches its attempt/u);
 
-  let filteredHandler, filteredPosted;
-  const filteredSelf = {
-    addEventListener(type, handler) { assert.equal(type, 'message'); filteredHandler = handler; },
-    postMessage(message) { filteredPosted = message; },
-  };
+  const filtered = receiver();
   const filteredOCL = stubOCL({ heavyAtoms: 7, noConformerSeeds: [2], energyBySeed: { 1: -1, 3: -3 } });
-  runInNewContext(transformed, { self: filteredSelf, __fakeOCL: filteredOCL,
+  runInNewContext(transformed, { self: filtered.port, __fakeOCL: filteredOCL,
     __fakeSingle: { openChemLibXyz }, __fakeCore: { runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount } });
-  await filteredHandler({ data: { smiles: 'CCO', maxIterations: 1000, forceFieldTable: 'MMFF94', conformerCount: 3 } });
+  const filteredPosted = await filtered.run({ smiles: 'CCO', maxIterations: 1000, forceFieldTable: 'MMFF94', conformerCount: 3 });
   assert.equal(filteredPosted?.ok, true, filteredPosted?.error || 'mock worker with one unavailable candidate returns successful views');
   assert.deepEqual(filteredPosted.result.conformerViews.map(view => view.key), ['seed-1', 'seed-3']);
   assert.equal(filteredPosted.result.provenance.candidateStatuses, '1:success;2:conformer-unavailable;3:success');
