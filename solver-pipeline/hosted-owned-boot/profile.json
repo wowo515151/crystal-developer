@@ -779,8 +779,8 @@
     },
     {
       "path": "dataviewer/orbitals/stored-qh9.mjs",
-      "sha256": "f7842a6c52ba32a54e00b558dc6378503d5982d6358801694c222007cbb9bf7a",
-      "bytes": 24097
+      "sha256": "26c2b90a3523b704d8b01523f71616d779ec7834c02016a589140fb515334619",
+      "bytes": 28164
     },
     {
       "path": "dataviewer/orbitals/volume.mjs",
@@ -789,13 +789,13 @@
     },
     {
       "path": "dataviewer/solvers/adapter-contract.mjs",
-      "sha256": "88c42d5fe2d1c4251093e2790f7c2a10693e790051222e51f561548185f6de90",
-      "bytes": 48044
+      "sha256": "1904c2831c73a47d04bf6ab71e36a6908cd5cc20b1a901ec18533c57b31d8b0e",
+      "bytes": 48941
     },
     {
       "path": "dataviewer/solvers/adapters/browser-worker-capacity.mjs",
-      "sha256": "7cd9d8ea3d9fc3309193725f889181553b8438bad55abbd3d55c817115e70895",
-      "bytes": 3236
+      "sha256": "01249d0abdc4e77100fa2d1af097f4c45f26daf5531931ef0ae8c0d972ed7023",
+      "bytes": 6568
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
@@ -869,8 +869,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs",
-      "sha256": "0386e7edc88e898ed5573661101b657f65a925aaf23165a02d235e430563d61f",
-      "bytes": 9025
+      "sha256": "80c74e1969ebb180c550b9931fac776f901b249dd97c9050efe67db8a294c7bc",
+      "bytes": 11521
     },
     {
       "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
@@ -2443,8 +2443,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "a4bd4420d4c7da6c42f9cdf214df4000f239325a",
-      "sha256": "43107dd08fa5d21d1674f9da01ea2aed4e9a6486bc5c961b0986db241e9030b0",
+      "gitBlob": "230debe810564b41faa26d953110eea60e7f288b",
+      "sha256": "52aa742ee93a8c9a70cb3bf4d95e3ed11318d90883cee568290d828e817e6800",
       "bytes": 81111
     },
     {
