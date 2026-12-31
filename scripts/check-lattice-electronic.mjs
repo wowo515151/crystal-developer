@@ -4,6 +4,8 @@ import { createServer } from 'node:http';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { controlledCheckLocation } from './controlled-check-location.mjs';
+import { withPendingLookup } from './controlled-cancellation.mjs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { bandInkMetrics, decodePngRgb, sceneInkMetrics } from './dataviewer-band-metrics.mjs';
 import { RENDER_IMAGE_BUDGET_NAMES, recordRenderImage } from './render-image-budget.mjs';
@@ -528,7 +530,7 @@ async function main() {
   async function searchAllSources(query, kind, timeoutMs = 60_000) {
     await ensureSearchWorkspace();
     if (kind && await page.locator('#data-kind').inputValue() !== kind) await page.locator('#data-kind').selectOption(kind);
-    const all = page.locator('#source-list .source-row').filter({ hasText: 'All available sources' });
+    const all = page.locator('#source-list .source-row').filter({ hasText: 'All searchable sources' });
     await all.waitFor({ state: 'visible', timeout: 15_000 });
     if (await all.getAttribute('aria-pressed') !== 'true') await all.click();
     assert.equal(await all.getAttribute('aria-pressed'), 'true', 'all-source search must use every available source in this data type');
@@ -1152,7 +1154,7 @@ async function main() {
   assert.deepEqual(znORepresentationObservations.map(item => [item.recordType, item.status]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
     [['2d', 200], ['3d', 404]], 'ZnO must use the one observed same-CID 2D fallback after the genuine 3D-missing response');
   loadedSourceIds.add('pubchem');
-  evidence.znOSelection = { query: 'ZnO', kind: 'structures', sourceSelection: 'All available sources', exactCards: znOCardCount, currentOdbxZnOOutcome,
+  evidence.znOSelection = { query: 'ZnO', kind: 'structures', sourceSelection: 'All searchable sources', exactCards: znOCardCount, currentOdbxZnOOutcome,
     selectedCard: { source: 'pubchem', recordId: '3007857', title: await pubChemZnO.locator('.result-title').innerText(), metadata: await pubChemZnO.locator('.result-meta').innerText() },
     loadedRepresentation: { dimension: 2, label: await page.locator('#model-summary').innerText(), sourceId: await page.locator('#detail-source').innerText(), recordId: await page.locator('#detail-id').innerText(), atoms: 2,
       status: await page.locator('#search-status').innerText(), canvasBeforeSHA256: sha256(waterPixelsBeforeZnO), canvasAfterSHA256: sha256(waterToZnOPixels) },
@@ -1480,11 +1482,11 @@ async function main() {
   await page.locator('#search-mode').selectOption('exact');
   check('related-text-mentions-stay-separate-from-exact-identity-cards', evidence.resultsWorkspace.related);
 
-  const cancelFixtureUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-cancel-fixture/cids/JSON';
-  const cancelFixture = async route => { await new Promise(resolve => setTimeout(resolve, 1_200)); try { await route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [] } }) }); } catch { /* cancellation may dispose of the pending route */ } };
-  await page.route(cancelFixtureUrl, cancelFixture);
-  try {
-    await selectSource('pubchem', 'structures'); await page.locator('#query').fill('controlled-cancel-fixture'); await page.locator('#search-form button[type="submit"]').click();
+  await selectSource('pubchem', 'structures');
+  await withPendingLookup(page, async waitForLookup => {
+    await page.locator('#query').fill('controlled-cancel-fixture');
+    await page.locator('#search-form button[type="submit"]').click();
+    await waitForLookup();
     await page.locator('#cancel-search').waitFor({ state: 'visible', timeout: 5_000 });
     assert.equal(await page.locator('#search-status').innerText(), 'Searching available sources…');
     assert.equal(await page.locator('#search-tab').isDisabled(), true, 'Search cannot hide the only Cancel control while a request is pending');
@@ -1493,8 +1495,8 @@ async function main() {
     assert.equal(await page.locator('#search-tab').isDisabled(), false, 'cancel restores access to the Search tab');
     assert.equal(await page.locator('#result-list .result-card').count(), 0);
     assert.equal((await page.evaluate(() => window.__dataViewer.getState())).atomCount, 3);
-    evidence.resultsWorkspace.cancelled = { kind: 'controlled delayed browser route fixture, not a provider observation', modelAtomsPreserved: 3 };
-  } finally { await page.unroute(cancelFixtureUrl, cancelFixture); }
+    evidence.resultsWorkspace.cancelled = { kind: 'controlled pending browser route fixture, not a provider observation', modelAtomsPreserved: 3 };
+  });
 
   let controlledFailureRequests = 0;
   const genericErrorFixture = async route => {
@@ -1522,7 +1524,7 @@ async function main() {
   await page.route(partialPubChemPropertiesUrl, partialPubChemPropertiesFixture);
   try {
     await page.locator('#edit-search').click();
-    const allSourcesRow = page.locator('#source-list .source-row').filter({ hasText: 'All available sources' });
+    const allSourcesRow = page.locator('#source-list .source-row').filter({ hasText: 'All searchable sources' });
     await allSourcesRow.click();
     assert.equal(await allSourcesRow.getAttribute('aria-pressed'), 'true', 'partial-failure fixture must search every available source');
     await page.locator('#query').fill('H2O'); await page.locator('#search-form button[type="submit"]').click();
@@ -2362,6 +2364,7 @@ async function main() {
 
 try { await main(); }
 catch (error) {
+  if (publicProfile) console.error(controlledCheckLocation(error, 'check-lattice-electronic.mjs'));
   evidence.state = 'failed'; evidence.error = { name: error?.name || 'Error', message: String(error?.message || error).slice(0, 1000) };
   if (page) {
     try {

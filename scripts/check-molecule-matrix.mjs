@@ -178,7 +178,7 @@ async function chooseSource(sourceId, kind) {
 async function chooseAllSources(kind) {
   await ensureSearchWorkspace();
   if (await page.locator('#data-kind').inputValue() !== kind) await page.locator('#data-kind').selectOption(kind);
-  const all = page.locator('#source-list .source-row').filter({ hasText: 'All available sources' });
+  const all = page.locator('#source-list .source-row').filter({ hasText: 'All searchable sources' });
   await all.waitFor({ state: 'visible', timeout: 15_000 });
   if (await all.getAttribute('aria-pressed') !== 'true') await all.click();
   assert.equal(await all.getAttribute('aria-pressed'), 'true');

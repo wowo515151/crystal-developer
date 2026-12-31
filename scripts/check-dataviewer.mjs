@@ -7,6 +7,8 @@ import { assertHostedEnvironment } from './acquisition.mjs';
 import { createBrowserResourceDiagnostics } from './browser-resource-diagnostics.mjs';
 import { isPublicProfileVerification, isPublicPagesProfileCheck } from './public-profile-verification-identity.mjs';
 import { inflateSync } from 'node:zlib';
+import { controlledCheckLocation } from './controlled-check-location.mjs';
+import { withPendingLookup, requireCancelledSearch } from './controlled-cancellation.mjs';
 
 assertHostedEnvironment();
 const verificationScope = process.env.DATAVIEWER_VERIFY_SCOPE ?? 'live';
@@ -250,9 +252,23 @@ try {
   const sourceButton = page.locator('[data-source-id="pubchem"]');
   await sourceButton.click();
   assert.equal(await sourceButton.getAttribute('aria-pressed'), 'true', 'source selection should be exposed accessibly');
-  await page.evaluate(() => { void window.__dataViewer.search('bounded cancellation test'); });
-  await page.waitForFunction(() => document.querySelector('#viewer-host')?.dataset.status === 'searching', null, { timeout: 5_000 });
-  await page.evaluate(() => window.__dataViewer.cancelSearch());
+  if (verificationScope === 'controlled-static') {
+    await withPendingLookup(page, async waitForLookup => {
+      const search = await page.evaluateHandle(() => ({ settled: window.__dataViewer.search('controlled-cancel-fixture') }));
+      try {
+        await waitForLookup();
+        await page.locator('#cancel-search').click({ timeout: 5_000 });
+        await requireCancelledSearch(search);
+        assert.equal(await page.locator('#result-list .result-card').count(), 0);
+      } finally {
+        await search.dispose();
+      }
+    });
+  } else {
+    await page.evaluate(() => { void window.__dataViewer.search('bounded cancellation test'); });
+    await page.waitForFunction(() => document.querySelector('#viewer-host')?.dataset.status === 'searching', null, { timeout: 5_000 });
+    await page.evaluate(() => window.__dataViewer.cancelSearch());
+  }
   await page.waitForFunction(() => !document.querySelector('#cancel-search') || document.querySelector('#cancel-search').hidden, null, { timeout: 5_000 });
   assert.equal(await page.locator('#search-status').innerText(), 'Search cancelled. No results from this search are shown.', 'cancel action must expose its settled state and clarify that partial results are not shown');
   await page.locator('#import-button').click();
@@ -439,6 +455,7 @@ try {
   }
   evidence.state = verificationScope === 'controlled-static' ? 'passed-scoped' : 'passed'; evidence.finishedAt = new Date().toISOString();
 } catch (error) {
+  if (publicControlled) console.error(controlledCheckLocation(error, 'check-dataviewer.mjs'));
   evidence.state = 'failed'; evidence.error = { name: error?.name ?? 'Error', message: String(error?.message ?? error).slice(0, 800) };
   evidence.finishedAt = new Date().toISOString();
   throw error;

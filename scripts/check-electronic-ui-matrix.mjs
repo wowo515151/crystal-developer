@@ -146,7 +146,7 @@ async function ensureSearch() {
 async function search(query, sourceId, kind, timeoutMs = 30_000) {
   await ensureSearch();
   if (await page.locator('#data-kind').inputValue() !== kind) await page.locator('#data-kind').selectOption(kind);
-  const row = sourceId === 'all' ? page.locator('#source-list .source-row').filter({ hasText: 'All available sources' })
+  const row = sourceId === 'all' ? page.locator('#source-list .source-row').filter({ hasText: 'All searchable sources' })
     : page.locator(`#source-list [data-source-id="${sourceId}"]`);
   await row.waitFor({ state: 'visible', timeout: 15_000 });
   if (await row.getAttribute('aria-pressed') !== 'true') await row.click();
