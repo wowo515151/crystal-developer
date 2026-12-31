@@ -1,5 +1,6 @@
 self.onmessage = async ({ data }) => {
   let gpu, response, actualAdapter, actualDevice, dispatches = 0, submissions = 0, readbacks = 0, deviceLost = false;
+  let cleanupStarted = false;
   const restorers = [];
   const fail = code => { throw Object.assign(Error(code), { code }); };
   const track = (prototype, key, count) => {
@@ -32,7 +33,9 @@ self.onmessage = async ({ data }) => {
     adapterPrototype.requestDevice = function (...args) {
       actualAdapter = this;
       return originalRequestDevice.apply(this, args).then(device => { actualDevice = device;
-        device.lost.then(info => { if (info?.reason !== 'destroyed') deviceLost = true; }).catch(() => { deviceLost = true; });
+        device.lost.then(info => {
+          if (!cleanupStarted || info?.reason !== 'destroyed') deviceLost = true;
+        }, () => { deviceLost = true; });
         return device; });
     };
     restorers.push(() => { adapterPrototype.requestDevice = originalRequestDevice; });
@@ -85,8 +88,15 @@ self.onmessage = async ({ data }) => {
     response = { ok: false, code, dispatches, submissions, readbacks };
   } finally {
     for (let i = restorers.length - 1; i >= 0; i--) { try { restorers[i](); } catch {} }
+    cleanupStarted = true;
     try { await gpu?.destroy(); response.cleanup = 'completed'; }
     catch { response = { ok: false, code: 'GPUJS_CLEANUP', cleanup: 'unconfirmed', dispatches, submissions, readbacks }; }
+  }
+  // Adapter lookup, hashing and cleanup all yield after the kernel check.
+  // A late loss also overrides an apparent pre-dispatch fallback. An
+  // unconfirmed teardown must still quarantine the host's slot.
+  if (deviceLost && response.cleanup === 'completed') {
+    response = { ok: false, code: 'GPUJS_DEVICE_LOST', cleanup: 'completed', dispatches, submissions, readbacks };
   }
   self.postMessage(response);
 };

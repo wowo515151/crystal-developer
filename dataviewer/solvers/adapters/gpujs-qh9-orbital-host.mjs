@@ -1,3 +1,5 @@
+import { runBrowserWorkerUntilSettled } from './browser-worker-capacity.mjs';
+import { createPrivateOrbitalClock } from './browser-worker-capacity.mjs';
 import { NativeScheduler, NativeTaskError } from '../../../packages/runner/src/scheduler.ts';
 
 const scheduler = new NativeScheduler({ concurrency: 1, maxQueued: 2 });
@@ -74,40 +76,76 @@ function cpuFallback(input, reason) {
 }
 
 /** Fixed GPU.js WebGPU kernel for the stored CAFES-QM9 RHF MO AO contraction. */
-export async function projectGpuJsQh9OrbitalBatch(raw, { signal } = {}) {
+export function projectGpuJsQh9OrbitalBatch(raw, { signal } = {}) {
+  return projectBatch(raw,signal);
+}
+
+// The diagnostic clock is created here, never supplied by the caller or worker.
+export function createPrivateOrbitalHostTiming() {
+  const clock = createPrivateOrbitalClock();
+  let field = 0;
+  const projector = Object.freeze({ id:cafesQh9GpuJsProjector.id,
+    project:input=>timedBatch(input,input.signal,clock.begin(field)) });
+  return Object.freeze({ projector, nextField(){ field++; }, read:clock.read });
+}
+
+async function timedBatch(raw,signal,timing) {
+  if (!timing) return projectBatch(raw,signal);
+  try {
+    const reply = await projectBatch(raw,signal,timing);
+    timing.returned(reply.receipt.backend);
+    return reply;
+  } catch (error) {
+    timing.returned(error?.code === 'CANCELLED' ? 'cancelled' : error?.code === 'TIMED_OUT' ? 'timed-out' : 'rejected');
+    throw error;
+  }
+}
+
+async function projectBatch(raw,signal,timing) {
   const started = performance.now();
   let input;
   try { input = validateGpuJsQh9OrbitalBatch(raw); } catch (error) { return Promise.reject(error); }
   if (signal?.aborted) return Promise.reject(new NativeTaskError('CANCELLED', 'CAFES orbital projection cancelled.'));
-  if (typeof Worker !== 'function' || !globalThis.navigator?.gpu)
+  if (typeof Worker !== 'function' || !globalThis.navigator?.gpu) {
+    timing?.mark('fallback');
     return cpuFallback(input, typeof Worker !== 'function' ? 'browser-worker-unavailable' : 'webgpu-api-unavailable');
+  }
   if (sequence === Number.MAX_SAFE_INTEGER) return Promise.reject(Object.assign(Error('RESOURCE_LIMIT'), { code: 'RESOURCE_LIMIT' }));
   let notifyFailure;
   const failureNotice = new Promise((_, reject) => { notifyFailure = reject; });
-  const tracked = scheduler.scheduleTracked(active => new Promise((resolve, reject) => {
+  const runUntilCleanup = active => new Promise((resolve, reject) => {
     if (active.aborted) { reject(new NativeTaskError('CANCELLED', 'CAFES orbital projection cancelled.')); return; }
     let worker, cleanupTimer, done = false, waiting = false;
     const detach = () => { active.removeEventListener('abort', onAbort); if (cleanupTimer !== undefined) clearTimeout(cleanupTimer);
       if (waiting) { waiting = false; awaitingCleanup--; } };
     const complete = (error, value) => { if (done) return; done = true; detach(); try { worker?.terminate(); } catch {}
+      timing?.mark('hostCleanup');
       if (error) reject(error); else resolve(value); };
-    const quarantineHost = code => { if (done) return; done = true; detach(); quarantined++;
+    const quarantineHost = code => { if (done) return; done = true; detach(); quarantined++; timing?.mark('quarantine');
       try { worker?.terminate(); } catch {} notifyFailure(Object.assign(Error(code), { code })); scheduler.close(); };
-    const onAbort = () => { if (!done && !waiting) { waiting = true; awaitingCleanup++;
+    const onAbort = () => { if (!done && !waiting) { waiting = true; awaitingCleanup++; timing?.mark('cancelRequested');
       cleanupTimer = setTimeout(() => quarantineHost('GPUJS_CLEANUP'), 30000); } };
-    try { worker = new Worker(new URL('./gpujs-qh9-orbital-worker.js', import.meta.url)); workersStarted++; }
-    catch { complete(null, cpuFallback(input, 'gpu-worker-construction-unavailable')); return; }
+    timing?.mark('constructionStart');
+    try { worker = new Worker(new URL('./gpujs-qh9-orbital-worker.js', import.meta.url)); workersStarted++; timing?.mark('constructed'); }
+    catch { timing?.mark('fallback'); complete(null, cpuFallback(input, 'gpu-worker-construction-unavailable')); return; }
     active.addEventListener('abort', onAbort, { once: true });
     worker.onerror = () => quarantineHost('GPUJS_RUNTIME');
     worker.addEventListener('messageerror', () => quarantineHost('GPUJS_RESULT'));
     worker.onmessage = ({ data }) => {
       if (done) return;
+      timing?.mark('firstReply');
       if (!data || data.cleanup !== 'completed' || typeof data.ok !== 'boolean') { quarantineHost('GPUJS_CLEANUP'); return; }
-      cleanupAcknowledged++;
+      cleanupAcknowledged++; timing?.mark('acknowledged');
       if (active.aborted) { complete(new NativeTaskError('CANCELLED', 'CAFES orbital projection cancelled.')); return; }
+      // Keep failure and success envelopes disjoint. Never convert a mixed
+      // reply into a fresh CPU observation or a completed GPU measurement.
       if (!data.ok) {
+        if (Object.keys(data).some(key => !['ok','cleanup','code','dispatches','submissions','readbacks'].includes(key))) {
+          complete(Object.assign(Error('GPUJS_RESULT'), { code: 'GPUJS_RESULT' })); return;
+        }
         if (['GPUJS_UNAVAILABLE','GPUJS_RUNTIME','GPUJS_FALLBACK'].includes(data.code) &&
             data.submissions === 0 && data.dispatches === 0 && data.readbacks === 0) {
+          timing?.mark('fallback');
           complete(null, cpuFallback(input, data.code.toLowerCase().replaceAll('_','-'))); return;
         }
         complete(Object.assign(Error(['GPUJS_LIMIT','GPUJS_DEVICE_IDENTITY_UNAVAILABLE','GPUJS_DEVICE_LOST',
@@ -115,11 +153,17 @@ export async function projectGpuJsQh9OrbitalBatch(raw, { signal } = {}) {
           { code: data.code })); return;
       }
       try {
+        if (Object.keys(data).some(key => !['ok','cleanup','backend','values','deviceIdentitySHA256','adapter',
+            'adapterClass','fallbackAdapterStatus','hardwareGainEligible','limits','requiredBytes','dispatches',
+            'submissions','readbacks','inputSHA256'].includes(key)) || data.hardwareGainEligible !== false) fail('GPUJS_RESULT');
         if (data.backend !== 'webgpu' || !/^[a-f0-9]{64}$/.test(data.deviceIdentitySHA256) ||
             !['reported-fallback','reported-not-fallback','not-exposed'].includes(data.fallbackAdapterStatus) ||
             !['reported-fallback','software','physical-candidate-unverified','unclassified'].includes(data.adapterClass) ||
             ![data.dispatches, data.submissions, data.readbacks].every(v => Number.isSafeInteger(v) && v > 0)) fail('GPUJS_RESULT');
-        const maxReferenceError = checkGpuJsQh9OrbitalReference(input.rows, input.coefficients, data.values);
+        timing?.mark('referenceStart');
+        let maxReferenceError;
+        try { maxReferenceError = checkGpuJsQh9OrbitalReference(input.rows, input.coefficients, data.values); }
+        finally { timing?.mark('referenceEnd'); }
         complete(null, { values: data.values, receipt: { backend: 'webgpu', deviceIdentitySHA256: data.deviceIdentitySHA256,
           limits: data.limits, dispatches: data.dispatches, submissions: data.submissions,
           readbacks: data.readbacks, maxReferenceError, cleanup: data.cleanup, inputSHA256: data.inputSHA256,
@@ -129,7 +173,14 @@ export async function projectGpuJsQh9OrbitalBatch(raw, { signal } = {}) {
     };
     try { worker.postMessage({ rows: input.rows, coefficients: input.coefficients, source: input.source }); }
     catch { quarantineHost('GPUJS_RUNTIME'); }
-  }), { runId: 'gpujs-qh9-orbital-' + (++sequence), signal, timeoutMs: 30000 });
+  });
+  // Quarantine reports failure independently and deliberately never settles this work.
+  timing?.mark('enqueue');
+  const tracked = scheduler.scheduleTracked(active => {
+    timing?.grant(active);
+    return runBrowserWorkerUntilSettled('cafes-qh9-orbital', active, runUntilCleanup);
+  },
+    { runId: 'gpujs-qh9-orbital-' + (++sequence), signal, timeoutMs: 30000 });
   return Promise.race([tracked.result, failureNotice]);
 }
 

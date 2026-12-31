@@ -12,8 +12,14 @@ export const requiredPaths = Object.freeze([
   'dataviewer/index.html', 'dataviewer/solvers/index.html', 'dataviewer/solvers/app.mjs',
   'dataviewer/solvers/registry.mjs', 'dataviewer/solvers/public-runtime-availability.mjs',
   'dataviewer/solvers/adapter-contract.mjs',
+  'dataviewer/solvers/solver-export.mjs',
+  'dataviewer/solvers/solver-result-copy.mjs',
+  'dataviewer/solvers/adapters/molstar-view-contract.mjs',
+  'scripts/audit-cafes-worker-trace.mjs',
+  'tests/cafes-grid-receipt.test.mjs',
   'dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs',
   'dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs',
+  'dataviewer/solvers/adapters/browser-worker-capacity.mjs',
   'dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs',
   'dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js',
   'dataviewer/orbitals/library.mjs', 'dataviewer/orbitals/volume.mjs',
@@ -72,6 +78,13 @@ export function verifyCafesQh9GpuPagesProfile(root = rootDefault) {
   const benchmarkEvidence = text('dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs');
   const adapterContract = text('dataviewer/solvers/adapter-contract.mjs');
   const host = text('dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs');
+  const capacity = text('dataviewer/solvers/adapters/browser-worker-capacity.mjs');
+  includesOnce(host, "import { runBrowserWorkerUntilSettled } from './browser-worker-capacity.mjs';", 'shared worker broker');
+  includesOnce(host, "scheduler.scheduleTracked(active => {\n    timing?.grant(active);\n    return runBrowserWorkerUntilSettled('cafes-qh9-orbital', active, runUntilCleanup)", 'orbital lease inside scheduler');
+  includesOnce(host, 'new Worker(', 'single worker constructor');
+  for (const needle of ["'cafes-qh9-orbital'", 'const capacity = 2;', 'const maxQueued = 64;',
+    'const lease = await acquireBrowserWorkerSlot(owner, signal);', 'return await work(signal);', 'lease.release();'])
+    if (!capacity.includes(needle)) fail('missing shared admission binding ' + needle);
   const worker = text('dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js');
   const library = text('dataviewer/orbitals/library.mjs');
   const build = text('scripts/build-dataviewer-site.mjs');

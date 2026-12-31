@@ -205,7 +205,9 @@ test('deployment receipt requires exact same-origin release, inventory, running 
     ['dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js','self.onmessage = () => {};'],
     ['dataviewer/solvers/app.mjs','export const appFixture = true;'],
     ['dataviewer/solvers/index.html','<!doctype html><title>fixture</title>'],
-    ['dataviewer/orbitals/library.json','{"datasets":[]}']
+    ['dataviewer/orbitals/library.json','{"datasets":[]}'],
+    ['dataviewer/solvers/adapter-contract.mjs','fixture validator'],
+    ['dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs','fixture comparison']
   ]);
   const payloadBeforeSiteMetadata=[...contents].map(([path,text])=>{
     const bytes=new TextEncoder().encode(text);
@@ -223,7 +225,7 @@ test('deployment receipt requires exact same-origin release, inventory, running 
     moduleUrl:root+'dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs',
     workerUrl:root+'dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js'});
   assert.equal(evidence.sourceCommit,'a'.repeat(40));
-  assert.equal(evidence.artifacts.length,5);
+  assert.equal(evidence.artifacts.length,7);
   assert.equal(evidence.inventoryBindsRelease,true);
   const badFetch=async url=>String(url).endsWith('gpujs-qh9-orbital-worker.js')
     ? new Response(new TextEncoder().encode('wrong worker bytes'),{status:200}) : fetchImpl(url);

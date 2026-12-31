@@ -226,6 +226,95 @@ function fillAOs(ao, preparedShells, centers, x, y, z) {
 
 function abortError() { return new DOMException('Stored QH9 field evaluation was cancelled.', 'AbortError'); }
 
+const projectionCounts = ['dispatches', 'submissions', 'readbacks'];
+const receiptKeys = ['backend', 'deviceIdentitySHA256', 'adapterClass', 'hardwareGainEligible',
+  ...projectionCounts, 'maxReferenceError', 'elapsedMs'];
+const gpuKeys = [...receiptKeys, 'fallbackAdapterStatus', 'cleanup', 'inputSHA256', 'limits'];
+const cpuKeys = [...receiptKeys, 'fallbackReason'];
+const limitKeys = ['maxBufferSize', 'maxStorageBufferBindingSize', 'maxComputeWorkgroupSizeX',
+  'maxComputeInvocationsPerWorkgroup', 'maxComputeWorkgroupsPerDimension'];
+
+function requireProjection(condition) {
+  if (!condition) throw new Error('Stored QH9 projection has incomplete or inconsistent batch evidence.');
+}
+
+function receiptCopy(record, fields) {
+  requireProjection(record && typeof record === 'object' && !Array.isArray(record)
+    && [Object.prototype, null].includes(Object.getPrototypeOf(record))
+    && Reflect.ownKeys(record).length === fields.length);
+  const copy = {};
+  for (const key of fields) {
+    const descriptor = Object.getOwnPropertyDescriptor(record, key);
+    requireProjection(descriptor?.enumerable && Object.hasOwn(descriptor, 'value'));
+    copy[key] = descriptor.value;
+  }
+  return copy;
+}
+
+function projectionSnapshot(receipt) {
+  requireProjection(receipt && typeof receipt === 'object');
+  const gpu = Object.getOwnPropertyDescriptor(receipt, 'backend')?.value === 'webgpu';
+  const item = receiptCopy(receipt, gpu ? gpuKeys : cpuKeys);
+  const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  requireProjection(item.hardwareGainEligible === false && Number.isFinite(item.elapsedMs)
+    && item.elapsedMs >= 0 && Number.isFinite(item.maxReferenceError) && item.maxReferenceError >= 0);
+  if (gpu) {
+    requireProjection(item.cleanup === 'completed' && hash(item.inputSHA256) && hash(item.deviceIdentitySHA256)
+      && ['physical-candidate-unverified', 'software', 'reported-fallback', 'unclassified'].includes(item.adapterClass)
+      && ['reported-not-fallback', 'not-exposed', 'reported-fallback'].includes(item.fallbackAdapterStatus)
+      && (item.adapterClass === 'reported-fallback') === (item.fallbackAdapterStatus === 'reported-fallback')
+      && projectionCounts.every(key => Number.isSafeInteger(item[key]) && item[key] > 0));
+    item.limits = Object.freeze(receiptCopy(item.limits, limitKeys));
+    requireProjection(limitKeys.every(key => Number.isSafeInteger(item.limits[key]) && item.limits[key] > 0));
+  } else {
+    requireProjection(item.backend === 'cpu-fallback' && item.deviceIdentitySHA256 === null
+      && item.adapterClass === 'not-used' && item.maxReferenceError === 0
+      && projectionCounts.every(key => item[key] === 0)
+      && ['browser-worker-unavailable', 'webgpu-api-unavailable', 'gpu-worker-construction-unavailable',
+        'gpujs-unavailable', 'gpujs-runtime', 'gpujs-fallback'].includes(item.fallbackReason));
+  }
+  return item;
+}
+
+/** Passive metadata only. A projector may recycle both the receipt and its nested limits. */
+export function createStoredQh9ProjectionLedger() {
+  const batchInputSHA256 = [];
+  let summary = null, usable = true;
+  return Object.freeze({
+    append(receipt) {
+      // Keep the ledger closed after any rejected batch, even if a caller catches the error.
+      requireProjection(usable);
+      usable = false;
+      const item = projectionSnapshot(receipt);
+      if (item.backend === 'webgpu') batchInputSHA256.push(item.inputSHA256);
+      if (!summary) {
+        // Preserve the existing first-batch elapsedMs and inputSHA256. Neither covers the whole grid.
+        summary = { ...item, batches:1, projectionBatchElapsedMs:item.elapsedMs };
+        usable = true;
+        return;
+      }
+      requireProjection(item.backend === summary.backend && item.deviceIdentitySHA256 === summary.deviceIdentitySHA256
+        && item.adapterClass === summary.adapterClass && item.fallbackAdapterStatus === summary.fallbackAdapterStatus
+        && item.fallbackReason === summary.fallbackReason
+        && (item.backend !== 'webgpu' || limitKeys.every(key => item.limits[key] === summary.limits[key])));
+      const elapsed = summary.projectionBatchElapsedMs + item.elapsedMs;
+      requireProjection(Number.isFinite(elapsed) &&
+        projectionCounts.every(key => Number.isSafeInteger(summary[key] + item[key])));
+      for (const key of projectionCounts) summary[key] += item[key];
+      summary.batches++;
+      summary.projectionBatchElapsedMs = elapsed;
+      summary.maxReferenceError = Math.max(summary.maxReferenceError, item.maxReferenceError);
+      usable = true;
+    },
+    finish(gridElapsedMs) {
+      requireProjection(usable && summary && Number.isFinite(gridElapsedMs) && gridElapsedMs >= 0);
+      usable = false;
+      if (summary.backend === 'webgpu') summary.batchInputSHA256 = Object.freeze(batchInputSHA256);
+      return Object.freeze({ ...summary, gridElapsedMs });
+    }
+  });
+}
+
 async function evaluate(payload, { signal, gridPolicy, valueUnits, sampleValue, projectBatch, maxOpsPerVoxel = Infinity }) {
   const started = performance.now();
   const aoCount = payload.basisFunctions;
@@ -238,7 +327,7 @@ async function evaluate(payload, { signal, gridPolicy, valueUnits, sampleValue, 
   const ao = new Float64Array(aoCount);
   const [nx, ny, nz] = spec.dimensions;
   let min = Infinity, max = -Infinity;
-  const projectionReceipts = [];
+  const ledger = projectBatch ? createStoredQh9ProjectionLedger() : null;
   let pendingRows = [], pendingIndices = [];
   const saveValue = (index, value) => {
     if (!Number.isFinite(value) || Math.abs(value) > 3.4e38) throw new Error('Stored QH9 evaluation produced a non-finite or out-of-range value.');
@@ -250,11 +339,11 @@ async function evaluate(payload, { signal, gridPolicy, valueUnits, sampleValue, 
     const reply = await projectBatch({ rows: pendingRows, indices: pendingIndices, payload, signal });
     if (signal?.aborted) throw abortError();
     if (!reply || !Array.isArray(reply.values) || reply.values.length !== pendingRows.length ||
-        reply.values.some(value => !Number.isFinite(value) || Math.abs(value) > 3.4e38) || !reply.receipt) {
+        reply.values.some(value => !Number.isFinite(value) || Math.abs(value) > 3.4e38)) {
       throw new Error('Projected stored-QH9 batch result is malformed.');
     }
+    ledger.append(Object.getOwnPropertyDescriptor(reply, 'receipt')?.value);
     reply.values.forEach((value, offset) => saveValue(pendingIndices[offset], value));
-    projectionReceipts.push(reply.receipt);
     pendingRows = []; pendingIndices = [];
   };
   for (let ix = 0; ix < nx; ix++) {
@@ -276,23 +365,7 @@ async function evaluate(payload, { signal, gridPolicy, valueUnits, sampleValue, 
     if ((ix + 1) % 1 === 0) await new Promise(resolve => setTimeout(resolve, 0));
   }
   if (signal?.aborted) throw abortError();
-  let projection = null;
-  if (projectBatch) {
-    const first = projectionReceipts[0];
-    if (!first || projectionReceipts.some(item => item.backend !== first.backend ||
-        item.deviceIdentitySHA256 !== first.deviceIdentitySHA256)) {
-      throw new Error('Projected stored-QH9 batches changed compute backend or device identity.');
-    }
-    projection = Object.freeze({ ...first,
-      batches: projectionReceipts.length,
-      dispatches: projectionReceipts.reduce((sum, item) => sum + item.dispatches, 0),
-      submissions: projectionReceipts.reduce((sum, item) => sum + item.submissions, 0),
-      readbacks: projectionReceipts.reduce((sum, item) => sum + item.readbacks, 0),
-      maxReferenceError: Math.max(...projectionReceipts.map(item => item.maxReferenceError)),
-      projectionBatchElapsedMs: projectionReceipts.reduce((sum, item) => sum + item.elapsedMs, 0),
-      gridElapsedMs: performance.now() - started,
-      hardwareGainEligible: false });
-  }
+  const projection = ledger?.finish(performance.now() - started);
   return Object.freeze({ ...spec, values, valueUnits, minimum: min, maximum: max,
     ...(projection ? { projection } : {}),
     sourceGeometry: payload.source.geometryBinding,

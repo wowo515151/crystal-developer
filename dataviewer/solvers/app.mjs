@@ -38,6 +38,7 @@ import { firstPartyDebyeDecompositionRows } from './adapters/first-party-debye-p
 import { createOpenMMForceOverlayState, drawOpenMMForceArrows, hasOpenMMForceVectors } from './adapters/openmm-force-view.mjs';
 import { selectMolstarTraceView } from './adapters/molstar-view-contract.mjs';
 import { downloadSolverResultJson } from './solver-export.mjs';
+import { cafesComparisonSummary } from './adapters/cafes-qh9-benchmark-evidence.mjs';
 
 const $ = id => document.getElementById(id);
 const el = {
@@ -51,6 +52,9 @@ const el = {
   nmaModeHelp: $('nmajs-mode-help'),
   openMMForceControl: $('openmm-force-control'), openMMForceChoice: $('openmm-force-choice'),
   cafesGpuBenchmarkControl: $('cafes-gpu-benchmark-control'), cafesGpuTwoSample: $('cafes-gpu-two-sample'),
+  cafesCaptureTrace: $('cafes-capture-trace'), cafesDownloadTrace: $('cafes-download-trace'),
+  cafesTraceStatus: $('cafes-trace-status'),
+  cafesSummaryControl: $('cafes-summary-control'), cafesSummary: $('cafes-summary-button'),
   molstarViewControl: $('molstar-trace-view-control'), molstarViewChoice: $('molstar-trace-view-choice'),
   oclViewControl: $('openchemlib-view-control'), oclViewChoice: $('openchemlib-view-choice'),
   run: $('run-button'), cancel: $('cancel-button'), clear: $('clear-button'), status: $('run-status'),
@@ -64,6 +68,7 @@ const el = {
 let activeController = null;
 let runGeneration = 0;
 let activeResult = null;
+let privateCafesTrace = null;
 let activeViewKey = null;
 let activeMolstarViewKey = null;
 let viewer = null;
@@ -464,6 +469,10 @@ function renderDisplayedResult(solverId) {
   }
   el.raw.textContent = JSON.stringify(result, null, 2);
   el.rawDetails.open = false;
+  const paired = solverId === 'cafes-qh9-rhf-mo-gpujs';
+  el.cafesSummaryControl.hidden = !paired;
+  el.cafesSummary.disabled = !paired;
+  el.export.textContent = paired ? 'Download private JSON' : 'Download JSON';
   el.export.disabled = false;
   if (result.sphereGeometry) renderSphereGeometry(result.sphereGeometry);
   else if (result.network) renderNetwork(result.network, result.pairMeasurement ?? null, result.forceVectors ?? null, forceView.enabled);
@@ -527,6 +536,14 @@ function showFailure(error) {
 }
 
 function clearOutput(statusMessage = 'Output cleared.') {
+  privateCafesTrace = null;
+  el.cafesDownloadTrace.hidden = true;
+  el.cafesDownloadTrace.disabled = true;
+  el.cafesTraceStatus.hidden = true;
+  el.cafesTraceStatus.textContent = '';
+  el.cafesSummaryControl.hidden = true;
+  el.cafesSummary.disabled = true;
+  el.export.textContent = 'Download JSON';
   runGeneration++;
   activeController?.abort(); activeController = null;
   el.run.disabled = !getSolver(new URL(location.href).searchParams.get('solver'));
@@ -715,12 +732,28 @@ async function runSolver(solverId, rawInput) {
   el.run.disabled = true; el.cancel.disabled = false;
   setStatus('Running in the browser…');
   try {
-    const result = validateSolverResult(await entry.run(input, { signal: controller.signal }), {
+    const options = { signal: controller.signal };
+    let captured = null;
+    if (selectedCafesGpuOrbital(solverId) && el.cafesCaptureTrace.checked) {
+      el.cafesCaptureTrace.checked = false;
+      options.onPrivateTrace = trace => { captured = trace; };
+    }
+    const result = validateSolverResult(await entry.run(input, options), {
       allowCafesGpuPairedQualification: solverId === 'cafes-qh9-rhf-mo-gpujs'
     });
     if (controller.signal.aborted) throw new DOMException('Run cancelled.', 'AbortError');
     if (generation !== runGeneration) return cloneSolverResult(result);
-    showResult(result, solverId); setStatus('Run completed.', 'success');
+    showResult(result, solverId);
+    if (options.onPrivateTrace) {
+      privateCafesTrace = captured;
+      el.cafesDownloadTrace.hidden = !captured;
+      el.cafesDownloadTrace.disabled = !captured;
+      el.cafesTraceStatus.hidden = false;
+      el.cafesTraceStatus.textContent = captured
+        ? 'Private trace recorded. Save both private files from this run for offline review.'
+        : 'Trace unavailable. Use a fresh tab and run both samples on WebGPU. Check the private result for fallback.';
+    }
+    setStatus('Run completed.', 'success');
     return cloneSolverResult(displayedResult());
   } catch (error) {
     if (generation === runGeneration) {
@@ -813,6 +846,17 @@ el.camera.addEventListener('click', () => { viewer?.zoomTo(); if (viewerZoomFact
 el.export.addEventListener('click', () => {
   if (!activeResult) return;
   downloadSolverResultJson(displayedResult());
+});
+
+el.cafesDownloadTrace.addEventListener('click', () => {
+  if (!activeResult || !privateCafesTrace || el.cafesDownloadTrace.disabled) return;
+  downloadSolverResultJson(privateCafesTrace, { privateWorkerTrace: true });
+});
+
+el.cafesSummary.addEventListener('click', () => {
+  if (!activeResult || el.cafesSummary.disabled) return;
+  try { downloadSolverResultJson(cafesComparisonSummary(displayedResult())); }
+  catch (error) { setStatus(error.message, 'error'); }
 });
 
 window.CrystalSolvers = Object.freeze({

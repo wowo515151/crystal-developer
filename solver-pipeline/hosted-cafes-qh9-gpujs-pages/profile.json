@@ -127,9 +127,9 @@
     },
     {
       "path": "dataviewer/orbitals/stored-qh9.mjs",
-      "gitBlob": "e34cfcc1820f8d0b40fbc2be551819bac6a4bb60",
-      "sha256": "f7842a6c52ba32a54e00b558dc6378503d5982d6358801694c222007cbb9bf7a",
-      "bytes": 24097
+      "gitBlob": "8af62574fc573cae8a1b6933472f8820485cdb69",
+      "sha256": "26c2b90a3523b704d8b01523f71616d779ec7834c02016a589140fb515334619",
+      "bytes": 28164
     },
     {
       "path": "dataviewer/orbitals/volume.mjs",
@@ -139,45 +139,57 @@
     },
     {
       "path": "dataviewer/solvers/adapter-contract.mjs",
-      "gitBlob": "fa199f8cfafd4c58cc6bb1dce187e1de8d97f1cc",
-      "sha256": "88c42d5fe2d1c4251093e2790f7c2a10693e790051222e51f561548185f6de90",
-      "bytes": 48044
+      "gitBlob": "56adb01e17665c87c3d79b32b052e2cde92f4542",
+      "sha256": "1904c2831c73a47d04bf6ab71e36a6908cd5cc20b1a901ec18533c57b31d8b0e",
+      "bytes": 48941
+    },
+    {
+      "path": "dataviewer/solvers/adapters/browser-worker-capacity.mjs",
+      "sha256": "01249d0abdc4e77100fa2d1af097f4c45f26daf5531931ef0ae8c0d972ed7023",
+      "bytes": 6568,
+      "gitBlob": "1c39fa0aa12bce91ddeca094999cd844483e8475"
     },
     {
       "path": "dataviewer/solvers/adapters/cafes-qh9-benchmark-evidence.mjs",
-      "gitBlob": "c9222975473266cba72e8a8ddd7e87b7f0f5c8c3",
-      "sha256": "76e019b3592e99c2d4fe5808ab84282472faea7ea6e56bca7be07b3bd75f1add",
-      "bytes": 12463
+      "gitBlob": "68b4ecf67da86e43780a7f4589ab446b82b8fb36",
+      "sha256": "dae1d568ef0805a50f660a6f77591b77586056dc7bc2294edb6156c0e9caebee",
+      "bytes": 26378
     },
     {
       "path": "dataviewer/solvers/adapters/cafes-qh9-orbital-gpujs-adapter.mjs",
-      "gitBlob": "61c01c75df0c7ff6aaaa0584353cc3b606e746f6",
-      "sha256": "65cac44abb6d9950fbd3e115d89df630a5741709a37d0ca778363f5e33f7164a",
-      "bytes": 8748
+      "gitBlob": "d94afecb0d6bc2906a2c39401af9d504fe893a71",
+      "sha256": "0b91e7fbd87d1e0fed3c0802ea20923a31a9aa26d63cd74850d1f960d77f8817",
+      "bytes": 10972
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-host.mjs",
-      "gitBlob": "56416039b84e9db16fad1b7b3f732e0fcfa9b313",
-      "sha256": "0386e7edc88e898ed5573661101b657f65a925aaf23165a02d235e430563d61f",
-      "bytes": 9025
+      "gitBlob": "b1f02a8315add5cff0f8e7f5e7e110bdcd9fcef5",
+      "sha256": "80c74e1969ebb180c550b9931fac776f901b249dd97c9050efe67db8a294c7bc",
+      "bytes": 11521
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-qh9-orbital-worker.js",
-      "gitBlob": "aea25baa20204be41b436c46e61b5ee597531a77",
-      "sha256": "42792f5551f0fdd71e40cd3f8ba2334b7382a73ce78d4a38955acde82a2fc66f",
-      "bytes": 7188
+      "gitBlob": "8daf833119c65f1fe2a078363dbc289ebb6d457c",
+      "sha256": "e7b628301b8990ecde1c63df1632faa8b8b35f557a5eac072775a1a3b99b3de3",
+      "bytes": 7661
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
+      "gitBlob": "f741be0ca84e17429f5380a1694ecf48d6ce338b",
+      "sha256": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4",
+      "bytes": 12677
     },
     {
       "path": "dataviewer/solvers/app.mjs",
-      "gitBlob": "424dc6f09ada4637418e484eaeddc719423c6fbf",
-      "sha256": "c405ffb3aa10b483cd1e97787831535d8b8de7b6ea93b93af0c192b88ef0c313",
-      "bytes": 49504
+      "gitBlob": "8b9e976185b03f9c9cdc342e07fbc6f1ad15f334",
+      "sha256": "8ae69f78589b2fa394ee7ec82bcb9e4ae753cba2f96499d4982a4e4dca0f5a54",
+      "bytes": 51564
     },
     {
       "path": "dataviewer/solvers/index.html",
-      "gitBlob": "bd187ebd6252a2770ef5a3d655f8cb79d432d5ee",
-      "sha256": "ee0ad313960fb6b90d8df0c6c27eae835a9851fc45283cbae7a8c0dab85eeacc",
-      "bytes": 14919
+      "gitBlob": "271c40beabd19c82e56f6a771c14a63d623e1797",
+      "sha256": "790a234f979ef6fe544ab9a36e08366e10e1dbb5f0510b830257c962190b2ee0",
+      "bytes": 15841
     },
     {
       "path": "dataviewer/solvers/public-runtime-availability.mjs",
@@ -190,6 +202,18 @@
       "gitBlob": "e0ebd5ada2339e8f582d66c173aed4262b9f7f5b",
       "sha256": "02bf08865752b72ecfbbfcdf0996e191b72eab785cfbd793774bfe687440a0b4",
       "bytes": 103853
+    },
+    {
+      "path": "dataviewer/solvers/solver-export.mjs",
+      "gitBlob": "0c3e469432b0cc6f18cdeb35c4a874402fc5ce08",
+      "sha256": "634679b8bd848745ed43299911d9af21d7db7eed6c59f691b5be13cbc5028075",
+      "bytes": 814
+    },
+    {
+      "path": "dataviewer/solvers/solver-result-copy.mjs",
+      "gitBlob": "667d6511e9f4607835d80c60a1fa3d84dc56a935",
+      "sha256": "6c578436674e83506d617e00dc0097291602a0220a3cac1a9b6a8448607c8d00",
+      "bytes": 221
     },
     {
       "path": "electronic-pipeline/fixtures/cafes-qm9/NOTICE.md",
@@ -228,6 +252,12 @@
       "bytes": 6879
     },
     {
+      "path": "scripts/audit-cafes-worker-trace.mjs",
+      "gitBlob": "356ebe0578e0fb9634d256791d4aabff40ef9f70",
+      "sha256": "53e5870598ef291fae9556f3947ec5d24186f7a2b1a569d163632b8c0e2da4fb",
+      "bytes": 9415
+    },
+    {
       "path": "scripts/build-cafes-spatial-library.mjs",
       "gitBlob": "a437a5f6e78550fb9cb3eef5886d2c9457c3e75d",
       "sha256": "b7b58816d74a8dd4891bf2e168467a28a34f1058022437388602b0aa98449b86",
@@ -256,6 +286,12 @@
       "gitBlob": "1fcc9a01d7c99504dba8570460fc79a9e1461239",
       "sha256": "7441d146ca92e32ddf3132a473005d542d006de858b1e305b8010ae8b2288627",
       "bytes": 7226
+    },
+    {
+      "path": "tests/cafes-grid-receipt.test.mjs",
+      "gitBlob": "a3153d0da123d87df95983bd38256c21807665df",
+      "sha256": "da8e8071f14f738415b11679d86a39803c14de39369e8012426e3e9a78500634",
+      "bytes": 34174
     }
   ]
 }

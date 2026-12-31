@@ -61,6 +61,8 @@
           <div id="openmm-force-control" class="curated-example-picker" hidden><label><input id="openmm-force-choice" type="checkbox"> Show computed force direction arrows</label><p class="help" role="note">Native force components are in kJ/(mol nm), with exact values in the numeric results. Arrow lengths are display glyphs in the Å-coordinate view (0.55–1.2 Å display units by relative magnitude), not physical displacement. Very small nonzero forces still get a visible glyph; zero vectors draw no arrow.</p></div>
           <div id="cafes-gpu-benchmark-control" class="curated-example-picker" hidden>
             <button id="cafes-gpu-two-sample" class="quiet-button" type="button">Load two retained samples</button>
+            <label><input type="checkbox" id="cafes-capture-trace" autocomplete="off"> Record private worker diagnostics for this run</label>
+            <p class="help">Use both retained samples in a fresh tab. Capture adds overhead and keeps input and adapter hashes in memory. Save the trace separately and keep it private.</p>
             <p class="help" role="note">Each explicit Run compares a full CPU field with a full GPU field for one or two selected retained samples. The JSON readback binds source hashes, the same-origin deployed release/inventory, per-sample timing and cleanup, and device identity when WebGPU is used. Timings include payload read and evaluation; browser cache state is uncontrolled. Numerical agreement is an implementation screen only. No hardware gain or scientific accuracy is qualified.</p>
           </div>
           <label for="input-json">JSON input</label>
@@ -72,6 +74,12 @@
         </section>
         <section class="card results-card" aria-labelledby="results-title">
           <div class="card-heading"><div><p class="eyebrow">RESULTS</p><h3 id="results-title">Numeric output</h3></div><button id="export-button" class="quiet-button" type="button" disabled>Download JSON</button></div>
+          <div id="cafes-summary-control" hidden>
+            <p>The private JSON includes selected values, source identifiers, device metadata and timings. The summary includes backend counts, comparison limits and attribution.</p>
+            <button id="cafes-download-trace" class="quiet-button" type="button" hidden disabled>Download private worker trace</button>
+            <p id="cafes-trace-status" class="help" role="status" hidden></p>
+            <button id="cafes-summary-button" class="quiet-button" type="button" disabled>Download comparison summary</button>
+          </div>
           <div id="result-summary" class="result-summary">Results will appear when a supported adapter runs.</div>
           <section id="openchemlib-view-control" class="curated-example-picker" hidden aria-labelledby="openchemlib-view-label">
             <label id="openchemlib-view-label" for="openchemlib-view-choice">Displayed successful conformer</label>

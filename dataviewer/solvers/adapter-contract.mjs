@@ -389,9 +389,17 @@ function validateProvenance(value, { allowCafesGpuPairedQualification = false } 
     throw new TypeError('Nested provenance is limited to the exact CAFES paired qualification receipt.');
   const seen = new Set();
   let itemCount = 0;
-  const copy = (item, depth) => {
+  // Only samples[i].grid.axesAngstrom[row][column] needs a sixth level.
+  const copy = (item, depth, field = 'receipt') => {
     itemCount++;
-    if (itemCount > 512 || depth > 5) throw new RangeError('Result provenance exceeds its nested data limit.');
+    if (itemCount > 512) throw new RangeError('Result provenance exceeds its nested data limit.');
+    if (field === 'coordinate') {
+      if (!Number.isFinite(item)) throw new TypeError('Grid coordinates must be finite numbers.');
+      return item;
+    }
+    if (depth > 5) throw new RangeError('Result provenance exceeds its nested data limit.');
+    if ((field === 'axes' || field === 'axis') && (!Array.isArray(item) || Object.getOwnPropertyDescriptor(item, 'length')?.value !== 3))
+      throw new TypeError('Grid axes must be a 3 by 3 matrix.');
     if (item === null || typeof item === 'boolean') return item;
     if (typeof item === 'number' && Number.isFinite(item)) return item;
     if (typeof item === 'string' && item.length <= 4000) return item;
@@ -406,11 +414,12 @@ function validateProvenance(value, { allowCafesGpuPairedQualification = false } 
         throw new TypeError('Result provenance array is sparse or exceeds its item limit.');
       seen.add(item);
       const result = new Array(length);
+      const child = field === 'samples' ? 'sample' : field === 'axes' ? 'axis' : field === 'axis' ? 'coordinate' : null;
       for (let index = 0; index < length; index++) {
         const descriptor = Object.getOwnPropertyDescriptor(item, String(index));
         if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable)
           throw new TypeError('Result provenance arrays must contain data properties only.');
-        result[index] = copy(descriptor.value, depth + 1);
+        result[index] = copy(descriptor.value, depth + 1, child);
       }
       seen.delete(item);
       return result;
@@ -424,7 +433,11 @@ function validateProvenance(value, { allowCafesGpuPairedQualification = false } 
       const descriptor = Object.getOwnPropertyDescriptor(item, key);
       if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable)
         throw new TypeError('Result provenance objects must contain data properties only.');
-      result[key] = copy(descriptor.value, depth + 1);
+      let child = null;
+      if (field === 'receipt' && key === 'samples') child = 'samples';
+      if (field === 'sample' && key === 'grid') child = 'grid';
+      if (field === 'grid' && key === 'axesAngstrom') child = 'axes';
+      result[key] = copy(descriptor.value, depth + 1, child);
     }
     seen.delete(item);
     return result;

@@ -3,6 +3,7 @@ export function downloadSolverResultJson(result, {
   BlobConstructor = Blob,
   URLApi = URL,
   documentRef = document,
+  privateWorkerTrace = false,
   schedule = globalThis.setTimeout,
 } = {}) {
   if (!result) return false;
@@ -11,7 +12,7 @@ export function downloadSolverResultJson(result, {
   const url = URLApi.createObjectURL(blob);
   const link = documentRef.createElement('a');
   link.href = url;
-  link.download = 'solver-result.json';
+  link.download = privateWorkerTrace === true ? 'cafes-worker-trace.json' : 'solver-result.json';
   try {
     documentRef.body.append(link);
     link.click();
